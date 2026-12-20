@@ -26,6 +26,7 @@ import id.filekit.app.core.Recents
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
 import id.filekit.app.ui.BaseActivity
+import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.FilesView
 import id.filekit.app.ui.HomeView
 import id.filekit.app.ui.color
@@ -48,6 +49,7 @@ class MainActivity : BaseActivity() {
     private var tab = Tab.HOME
     private var filesPath: File = root
 
+    private val actions by lazy { FileActions(this) }
     private var home: HomeView? = null
     private var files: FilesView? = null
     private lateinit var content: FrameLayout
@@ -84,6 +86,7 @@ class MainActivity : BaseActivity() {
     @Deprecated("Framework Activity back handling")
     override fun onBackPressed() {
         when {
+            tab == Tab.FILES && files?.isSelecting == true -> files?.clearSelection()
             tab == Tab.FILES && files?.up() == true -> Unit
             tab == Tab.FILES && home != null -> select(Tab.HOME)
             else -> super.onBackPressed()
@@ -93,10 +96,14 @@ class MainActivity : BaseActivity() {
     // --- Shell -----------------------------------------------------------------
 
     private fun showShell() {
-        home = HomeView(this, onTool = ::onTool, onRecent = ::openWithOtherApp).apply {
+        home = HomeView(this, onTool = ::onTool, onRecent = actions::open).apply {
             showRecents(Recents(this@MainActivity).list())
         }
-        files = FilesView(this, root, filesPath) { entry -> openWithOtherApp(File(entry.path)) }
+        files = FilesView(
+            this, root, filesPath, actions,
+            onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
+            onSelectionChanged = { updateFab() },
+        )
 
         content = FrameLayout(this)
         fab = ImageButton(this).apply {
@@ -107,8 +114,10 @@ class MainActivity : BaseActivity() {
                 setColor(color(R.color.accent))
             }
             elevation = dp(6).toFloat()
-            contentDescription = getString(R.string.new_job)
-            setOnClickListener { chooseTool() }
+            setOnClickListener {
+                if (tab == Tab.HOME) chooseTool()
+                else files?.let { f -> actions.newFolder(f.current) { f.refresh() } }
+            }
         }
         content.addView(home)
         content.addView(files)
@@ -170,13 +179,22 @@ class MainActivity : BaseActivity() {
         tab = t
         home?.visibility = if (t == Tab.HOME) View.VISIBLE else View.GONE
         files?.visibility = if (t == Tab.FILES) View.VISIBLE else View.GONE
-        fab.visibility = if (t == Tab.HOME) View.VISIBLE else View.GONE
+        updateFab()
         tabViews.forEach { (key, item) ->
             val c = color(if (key == t) R.color.accent_text else R.color.muted)
             (item.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(c)
             (item.getChildAt(1) as TextView).setTextColor(c)
             item.isSelected = key == t
         }
+    }
+
+    /** "+" starts a job on Home and makes a folder in Files; hidden while selecting. */
+    private fun updateFab() {
+        if (!::fab.isInitialized) return
+        val onFiles = tab == Tab.FILES
+        fab.setImageResource(if (onFiles) R.drawable.ic_new_folder else R.drawable.ic_add)
+        fab.contentDescription = getString(if (onFiles) R.string.new_folder else R.string.new_job)
+        fab.visibility = if (onFiles && files?.isSelecting == true) View.GONE else View.VISIBLE
     }
 
     // --- Tools -----------------------------------------------------------------
@@ -201,13 +219,6 @@ class MainActivity : BaseActivity() {
             return
         }
         // TODO(#6): start the tool's job.
-    }
-
-    // --- Files -----------------------------------------------------------------
-
-    @Suppress("UNUSED_PARAMETER")
-    private fun openWithOtherApp(file: File) {
-        // TODO(#7): hand the file to another app through a content:// URI.
     }
 
     // --- Permission ------------------------------------------------------------
