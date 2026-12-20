@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.PopupMenu
 import android.widget.TextView
 import id.filekit.app.R
 import id.filekit.app.core.FileEntry
@@ -25,6 +26,7 @@ class FilesView(
     private val actions: FileActions,
     private val onOpenTrash: () -> Unit,
     private val onSelectionChanged: (Boolean) -> Unit,
+    private val onTransfer: (sources: List<File>, destination: File, move: Boolean) -> Unit,
 ) : LinearLayout(context) {
 
     private val repository = FileRepository()
@@ -34,6 +36,10 @@ class FilesView(
         private set
 
     val isSelecting get() = adapter.selected.isNotEmpty()
+
+    /** Items picked for Copy or Move, waiting for "Paste here" in another folder. */
+    private var pending: Pair<List<File>, Boolean>? = null
+    val isPasting get() = pending != null
 
     private val pathView = TextView(context).apply {
         textSize = 12f
@@ -62,9 +68,7 @@ class FilesView(
         context.iconButton(icon, context.getString(label)) { run() }
             .apply { imageTintList = ColorStateList.valueOf(context.color(R.color.on_accent)) }
 
-    private val renameButton = barAction(R.drawable.ic_edit, R.string.rename) {
-        selectedFiles().singleOrNull()?.let { actions.rename(it) { clearSelection(); refresh() } }
-    }
+    private lateinit var moreButton: View
 
     private val selectionBar: LinearLayout = LinearLayout(context).apply {
         orientation = HORIZONTAL
@@ -75,11 +79,42 @@ class FilesView(
         val action = ::barAction
         addView(action(R.drawable.ic_close, R.string.close) { clearSelection() })
         addView(countView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(action(R.drawable.ic_select_all, R.string.select_all) { adapter.selectAll(); onSelection() })
+        addView(action(R.drawable.ic_copy, R.string.copy) { startPaste(move = false) })
+        addView(action(R.drawable.ic_move, R.string.move) { startPaste(move = true) })
         addView(action(R.drawable.ic_share, R.string.share) { actions.share(selectedFiles()) })
-        addView(renameButton)
         addView(action(R.drawable.ic_delete, R.string.delete) {
             actions.moveToTrash(selectedFiles()) { clearSelection(); refresh() }
+        })
+        moreButton = action(R.drawable.ic_more, R.string.more) { showMore() }
+        addView(moreButton)
+    }
+
+    private val pasteText = TextView(context).apply {
+        textSize = 14f
+        setTypeface(typeface, Typeface.BOLD)
+        setTextColor(context.color(R.color.on_accent))
+        setPadding(context.dp(4), 0, context.dp(8), 0)
+    }
+
+    private val pasteBar: LinearLayout = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = context.rounded(context.color(R.color.accent), 14)
+        setPadding(context.dp(4), context.dp(2), context.dp(4), context.dp(2))
+        visibility = GONE
+        addView(barAction(R.drawable.ic_close, R.string.close) { cancelPaste() })
+        addView(pasteText, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(TextView(context).apply {
+            text = context.getString(R.string.paste_here)
+            textSize = 14f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(context.color(R.color.accent))
+            background = context.rounded(context.color(R.color.on_accent), 10)
+            setPadding(context.dp(14), context.dp(10), context.dp(14), context.dp(10))
+            isClickable = true
+            setOnClickListener { paste() }
+        }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            setMargins(0, context.dp(4), context.dp(4), context.dp(4))
         })
     }
 
@@ -100,7 +135,8 @@ class FilesView(
                 }
             }
             setOnItemLongClickListener { _, _, position, _ ->
-                toggle(this@FilesView.adapter.getItem(position))
+                // While a copy/move waits for its destination, taps only navigate.
+                if (!isPasting) toggle(this@FilesView.adapter.getItem(position))
                 true
             }
         }
@@ -118,6 +154,9 @@ class FilesView(
             setMargins(context.dp(16), 0, context.dp(16), context.dp(12))
         })
         addView(selectionBar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            setMargins(context.dp(12), 0, context.dp(12), context.dp(12))
+        })
+        addView(pasteBar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
             setMargins(context.dp(12), 0, context.dp(12), context.dp(12))
         })
         open(start)
@@ -161,7 +200,46 @@ class FilesView(
         val count = adapter.selected.size
         selectionBar.visibility = if (count > 0) VISIBLE else GONE
         countView.text = context.getString(R.string.selected_count, count)
-        renameButton.visibility = if (count == 1) VISIBLE else GONE
-        onSelectionChanged(count > 0)
+        onSelectionChanged(count > 0 || isPasting)
+    }
+
+    private fun showMore() {
+        val single = selectedFiles().singleOrNull()
+        PopupMenu(context, moreButton).apply {
+            menu.add(0, 1, 0, R.string.select_all)
+            if (single != null) menu.add(0, 2, 1, R.string.rename)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> { adapter.selectAll(); onSelection() }
+                    2 -> single?.let { actions.rename(it) { clearSelection(); refresh() } }
+                }
+                true
+            }
+        }.show()
+    }
+
+    // --- Copy / move: pick items, go to the folder, paste ----------------------
+
+    private fun startPaste(move: Boolean) {
+        val files = selectedFiles()
+        if (files.isEmpty()) return
+        pending = files to move
+        val res = if (move) R.plurals.paste_move else R.plurals.paste_copy
+        pasteText.text = context.resources.getQuantityString(res, files.size, files.size)
+        adapter.clearSelection()
+        pasteBar.visibility = VISIBLE
+        onSelection()
+    }
+
+    fun cancelPaste() {
+        pending = null
+        pasteBar.visibility = GONE
+        onSelection()
+    }
+
+    private fun paste() {
+        val (files, move) = pending ?: return
+        cancelPaste()
+        onTransfer(files, current, move)
     }
 }

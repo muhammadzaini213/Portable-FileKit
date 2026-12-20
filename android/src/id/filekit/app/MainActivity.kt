@@ -26,7 +26,10 @@ import id.filekit.app.core.Recents
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
 import id.filekit.app.ui.BaseActivity
+import id.filekit.app.core.jobs.JobEngine
+import id.filekit.app.core.jobs.TransferTask
 import id.filekit.app.ui.FileActions
+import id.filekit.app.ui.JobText
 import id.filekit.app.ui.FilesView
 import id.filekit.app.ui.HomeView
 import id.filekit.app.ui.color
@@ -56,12 +59,44 @@ class MainActivity : BaseActivity() {
     private lateinit var fab: ImageButton
     private val tabViews = mutableMapOf<Tab, LinearLayout>()
 
+    private val jobListener = JobEngine.Listener { finished ->
+        home?.showJobs(JobEngine.snapshot())
+        if (finished != null) {
+            home?.showRecents(Recents(this).list())
+            files?.refresh()
+            val text = if (finished.errors.isEmpty()) JobText.state(this, finished.state)
+            else JobText.error(this, finished.errors.first())
+            Toast.makeText(this, "${JobText.title(this, finished)}: $text", Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let { state ->
             state.getString(KEY_TAB)?.let { name -> tab = Tab.values().firstOrNull { it.name == name } ?: Tab.HOME }
             state.getString(KEY_PATH)?.let { filesPath = File(it) }
         }
+        JobEngine.init(this)
+        openFolderFrom(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFolderFrom(intent)
+    }
+
+    /** "Show in Files" from a job result. */
+    private fun openFolderFrom(intent: Intent?) {
+        val path = intent?.getStringExtra(EXTRA_OPEN_FOLDER) ?: return
+        intent.removeExtra(EXTRA_OPEN_FOLDER)
+        filesPath = File(path)
+        tab = Tab.FILES
+        files?.let { it.open(filesPath); select(Tab.FILES) }
+    }
+
+    override fun onPause() {
+        JobEngine.removeListener(jobListener)
+        super.onPause()
     }
 
     override fun onResume() {
@@ -75,6 +110,8 @@ class MainActivity : BaseActivity() {
             home?.showRecents(Recents(this).list())
             files?.refresh()
         }
+        JobEngine.addListener(jobListener)
+        home?.showJobs(JobEngine.snapshot())
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -88,6 +125,7 @@ class MainActivity : BaseActivity() {
         when {
             tab == Tab.FILES && files?.isSelecting == true -> files?.clearSelection()
             tab == Tab.FILES && files?.up() == true -> Unit
+            tab == Tab.FILES && files?.isPasting == true -> files?.cancelPaste()
             tab == Tab.FILES && home != null -> select(Tab.HOME)
             else -> super.onBackPressed()
         }
@@ -103,6 +141,7 @@ class MainActivity : BaseActivity() {
             this, root, filesPath, actions,
             onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onSelectionChanged = { updateFab() },
+            onTransfer = ::startTransfer,
         )
 
         content = FrameLayout(this)
@@ -135,6 +174,9 @@ class MainActivity : BaseActivity() {
     }
 
     private fun appBar() = topBar(getString(R.string.app_name), wordmark = true).apply {
+        addView(iconButton(R.drawable.ic_history, getString(R.string.history)) {
+            startActivity(Intent(this@MainActivity, JobsActivity::class.java))
+        })
         addView(iconButton(R.drawable.ic_settings, getString(R.string.settings)) {
             startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
         })
@@ -194,7 +236,8 @@ class MainActivity : BaseActivity() {
         val onFiles = tab == Tab.FILES
         fab.setImageResource(if (onFiles) R.drawable.ic_new_folder else R.drawable.ic_add)
         fab.contentDescription = getString(if (onFiles) R.string.new_folder else R.string.new_job)
-        fab.visibility = if (onFiles && files?.isSelecting == true) View.GONE else View.VISIBLE
+        val busy = files?.isSelecting == true || files?.isPasting == true
+        fab.visibility = if (onFiles && busy) View.GONE else View.VISIBLE
     }
 
     // --- Tools -----------------------------------------------------------------
@@ -219,6 +262,18 @@ class MainActivity : BaseActivity() {
             return
         }
         // TODO(#6): start the tool's job.
+    }
+
+    // --- Jobs ------------------------------------------------------------------
+
+    private fun startTransfer(sources: List<File>, destination: File, move: Boolean) {
+        // Progress lives in a notification; ask once on Android 13+, the job runs either way.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
+        JobEngine.submit(this, TransferTask(sources, destination, move))
     }
 
     // --- Permission ------------------------------------------------------------
@@ -291,9 +346,11 @@ class MainActivity : BaseActivity() {
         if (code == REQUEST_STORAGE && hasStorageAccess()) showShell()
     }
 
-    private companion object {
-        const val KEY_TAB = "tab"
-        const val KEY_PATH = "current_path"
-        const val REQUEST_STORAGE = 1
+    companion object {
+        const val EXTRA_OPEN_FOLDER = "open_folder"
+        private const val KEY_TAB = "tab"
+        private const val KEY_PATH = "current_path"
+        private const val REQUEST_STORAGE = 1
+        private const val REQUEST_NOTIFICATIONS = 2
     }
 }

@@ -83,4 +83,52 @@
     <string name="empty_trash">Empty trash</string>
     <string name="empty_trash_confirm">Delete everything in the trash for good? This cannot be undone.</string>
     <string name="deleted_from">From %1$s</string>
+
+    <!-- Copy / move -->
+    <string name="copy">Copy</string>
+    <string name="move">Move</string>
+    <string name="more">More</string>
+    <string name="paste_here">Paste here</string>
+    <plurals name="paste_copy">
+        <item quantity="one">Copy %1$d item to…</item>
+        <item quantity="other">Copy %1$d items to…</item>
+    </plurals>
+    <plurals name="paste_move">
+        <item quantity="one">Move %1$d item to…</item>
+        <item quantity="other">Move %1$d items to…</item>
+    </plurals>
+
+    <!-- Jobs -->
+    <string name="jobs">Jobs</string>
+    <string name="history">History</string>
+    <string name="history_empty">No jobs yet</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_confirm">Clear the list of finished jobs? Your files stay where they are.</string>
+    <string name="cancel_job">Cancel</string>
+    <string name="job_progress">%1$d of %2$d · %3$s</string>
+    <string name="state_queued">Waiting</string>
+    <string name="state_running">Running</string>
+    <string name="state_done">Done</string>
+    <string name="state_failed">Failed</string>
+    <string name="state_cancelled">Cancelled</string>
+    <plurals name="job_copy">
+        <item quantity="one">Copy %1$d item</item>
+        <item quantity="other">Copy %1$d items</item>
+    </plurals>
+    <plurals name="job_move">
+        <item quantity="one">Move %1$d item</item>
+        <item quantity="other">Move %1$d items</item>
+    </plurals>
+    <plurals name="job_with_errors">
+        <item quantity="one">Done with %1$d problem</item>
+        <item quantity="other">Done with %1$d problems</item>
+    </plurals>
+    <string name="job_outputs">Output</string>
+    <string name="job_errors">Problems</string>
+    <string name="show_in_files">Show in Files</string>
+    <string name="job_error_missing">it is gone</string>
+    <string name="job_error_into_itself">a folder cannot go inside itself</string>
+    <string name="job_error_same_folder">it is already in this folder</string>
+    <string name="job_error_source_kept">copied, but the original could not be removed</string>
+    <string name="job_error_interrupted">FileKit was closed before the job finished</string>
 </resources>
