@@ -18,6 +18,8 @@ import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobRecord
 import id.filekit.app.core.jobs.JobState
 import id.filekit.app.core.jobs.TransferTask
+import id.filekit.app.core.media.AudioTask
+import id.filekit.app.core.media.VideoTask
 
 /** Words for jobs: title, state and errors in the current language. */
 object JobText {
@@ -32,6 +34,8 @@ object JobText {
         if (record.kind == ImageEditTask.KIND) return context.resources.getQuantityString(R.plurals.job_image_edit, n, n)
         if (record.kind == CreateArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_create, n, n)
         if (record.kind == ExtractArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_extract, n, n)
+        if (record.kind == AudioTask.KIND) return context.resources.getQuantityString(R.plurals.job_audio, n, n)
+        if (record.kind == VideoTask.KIND) return context.resources.getQuantityString(R.plurals.job_video, n, n)
         val pdfRes = when (record.kind) {
             ImagesToPdfTask.KIND -> R.plurals.job_images_to_pdf
             PdfToImagesTask.KIND -> R.plurals.job_pdf_to_images
@@ -85,6 +89,11 @@ object JobText {
             "archive_unsafe" -> context.getString(R.string.job_error_archive_unsafe, error.detail)
             "archive_bomb" -> context.getString(R.string.job_error_archive_bomb)
             "archive_unreadable" -> context.getString(R.string.job_error_archive_unreadable)
+            "not_audio" -> context.getString(R.string.job_error_not_audio)
+            "not_video" -> context.getString(R.string.job_error_not_video)
+            "media_no_audio" -> context.getString(R.string.job_error_media_no_audio)
+            "media_unsupported" -> context.getString(R.string.job_error_media_unsupported)
+            "media_unreadable" -> context.getString(R.string.job_error_media_unreadable)
             else -> context.getString(R.string.error_failed, error.detail.ifBlank { error.code })
         }
         return if (error.file.isBlank()) text else "${error.file}: $text"

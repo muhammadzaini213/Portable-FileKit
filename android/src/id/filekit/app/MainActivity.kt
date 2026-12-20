@@ -41,6 +41,10 @@ import id.filekit.app.core.pdf.PdfToImagesTask
 import id.filekit.app.core.pdf.SplitPdfTask
 import id.filekit.app.core.archive.CreateArchiveTask
 import id.filekit.app.core.archive.ExtractArchiveTask
+import id.filekit.app.core.media.AudioTask
+import id.filekit.app.core.media.VideoTask
+import id.filekit.app.ui.AudioDialog
+import id.filekit.app.ui.VideoDialog
 import id.filekit.app.ui.ArchiveCreateDialog
 import id.filekit.app.ui.ExtractArchiveDialog
 import id.filekit.app.ui.MergePdfDialog
@@ -139,6 +143,18 @@ class MainActivity : BaseActivity() {
             submit(ExtractArchiveTask(Registry.get(this), sources, password))
         }
     }
+    private val audioDialog by lazy {
+        AudioDialog(this) { sources, target, level, mono, keep ->
+            files?.clearSelection()
+            submit(AudioTask(Registry.get(this), sources, target, level, mono, keep, root))
+        }
+    }
+    private val videoDialog by lazy {
+        VideoDialog(this) { sources, mode, level, startUs, endUs, keep ->
+            files?.clearSelection()
+            submit(VideoTask(Registry.get(this), sources, mode, level, startUs, endUs, keep, root))
+        }
+    }
     private var home: HomeView? = null
     private var files: FilesView? = null
     private lateinit var content: FrameLayout
@@ -232,7 +248,16 @@ class MainActivity : BaseActivity() {
                 when (id) {
                     "convert" -> convertFlow.start(picked)
                     "images" -> imageTools.start(picked)
-                    "compress" -> compressDialog.start(picked)
+                    "compress" -> {
+                        val kinds = picked.filter { it.isFile }.mapNotNull { Registry.get(this).formatOf(it)?.kind }
+                        when {
+                            "video" in kinds -> videoDialog.start(picked)
+                            "audio" in kinds -> audioDialog.start(picked)
+                            else -> compressDialog.start(picked)
+                        }
+                    }
+                    "audio" -> audioDialog.start(picked)
+                    "video" -> videoDialog.start(picked)
                     "images_to_pdf" -> imagesToPdf.start(picked)
                     "pdf_to_images" -> pdfToImages.start(picked)
                     "merge_pdf" -> mergePdf.start(picked)
@@ -367,6 +392,8 @@ class MainActivity : BaseActivity() {
             "pdf_pages" -> R.string.pdf_edit_pick
             "zip" -> R.string.archive_pick
             "extract" -> R.string.archive_extract_pick
+            "audio" -> R.string.audio_pick
+            "video" -> R.string.video_pick
             else -> null
         }
         if (hint != null && tool.available) {

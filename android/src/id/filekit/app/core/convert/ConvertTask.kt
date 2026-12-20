@@ -14,6 +14,10 @@ import id.filekit.app.core.jobs.JobResult
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.core.jobs.Outputs
 import id.filekit.app.core.jobs.Progress
+import id.filekit.app.core.media.MediaNoAudio
+import id.filekit.app.core.media.MediaOps
+import id.filekit.app.core.media.MediaUnreadable
+import id.filekit.app.core.media.MediaUnsupported
 import id.filekit.app.core.pdf.PdfEncrypted
 import id.filekit.app.core.pdf.PdfPageSize
 import id.filekit.app.core.pdf.PdfRender
@@ -59,6 +63,12 @@ class ConvertTask(
                 errors += JobError(source.name, "archive_bomb")
             } catch (e: ArchiveUnreadable) {
                 errors += JobError(source.name, "archive_unreadable", e.message.orEmpty())
+            } catch (e: MediaNoAudio) {
+                errors += JobError(source.name, "media_no_audio")
+            } catch (e: MediaUnsupported) {
+                errors += JobError(source.name, "media_unsupported", e.message.orEmpty())
+            } catch (e: MediaUnreadable) {
+                errors += JobError(source.name, "media_unreadable", e.message.orEmpty())
             } catch (e: PdfEncrypted) {
                 errors += JobError(source.name, "pdf_encrypted")
             } catch (e: PdfUnreadable) {
@@ -83,6 +93,7 @@ class ConvertTask(
         if ("pdf-writer" in engines) return imageToPdf(source, from, ctx)
         if ("pdf-renderer" in engines) return pdfToImages(source, ctx)
         if ("zip" in engines || "commons-compress" in engines) return archiveToArchive(source, from, ctx)
+        if ("mediacodec" in engines || "pcm-writer" in engines) return mediaConvert(source, from, target, ctx)
 
         val bitmap = route.edges.firstOrNull { it.engine == "image" && it.to == "hub:bitmap" }
             ?.let { ImageCodec.decode(source, it.from) } ?: throw UnsupportedRoute()
@@ -117,6 +128,21 @@ class ConvertTask(
         }
         ctx.checkCancelled()
         return outputs
+    }
+
+    private fun mediaConvert(source: File, from: Format, target: Format, ctx: JobContext): List<File> {
+        val ext = target.extensions.first()
+        val temp = File(ctx.workspace, "out.$ext")
+        when {
+            target.id == "mp4" && from.kind == "video" ->
+                MediaOps.transcodeVideo(source, temp, Level.MEDIUM, 0L, 0L, ctx.workspace) { ctx.checkCancelled() }
+            target.kind == "audio" && target.id in setOf("aac", "wav") ->
+                MediaOps.transcodeAudio(source, temp, target.id, Level.MEDIUM, false, 0L, 0L) { ctx.checkCancelled() }
+            else -> throw UnsupportedRoute()
+        }
+        ctx.checkCancelled()
+        val dir = source.parentFile ?: throw UnsupportedRoute()
+        return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext"))
     }
 
     private fun archiveToArchive(source: File, from: Format, ctx: JobContext): List<File> {

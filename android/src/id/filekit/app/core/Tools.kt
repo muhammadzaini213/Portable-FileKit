@@ -29,8 +29,8 @@ object Tools {
         Tool("pdf_to_images", R.string.tool_pdf_to_images, R.drawable.ic_tool_image, "0.4", available = true),
         Tool("zip", R.string.tool_zip, R.drawable.ic_tool_archive, "0.5", available = true),
         Tool("extract", R.string.tool_extract, R.drawable.ic_tool_unarchive, "0.5", available = true),
-        Tool("audio", R.string.tool_audio, R.drawable.ic_tool_audio, "0.6"),
-        Tool("video", R.string.tool_video, R.drawable.ic_tool_video, "0.6"),
+        Tool("audio", R.string.tool_audio, R.drawable.ic_tool_audio, "0.6", available = true),
+        Tool("video", R.string.tool_video, R.drawable.ic_tool_video, "0.6", available = true),
         Tool("office_to_pdf", R.string.tool_office_to_pdf, R.drawable.ic_tool_office, AFTER_V1),
     )
 }
