@@ -8,6 +8,7 @@ import id.filekit.app.core.convert.Format
 import id.filekit.app.core.convert.Planner
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.convert.Route
+import id.filekit.app.core.plugins.Plugins
 import java.io.File
 
 /**
@@ -19,7 +20,28 @@ class ConvertFlow(
     private val onConvert: (sources: List<File>, target: Format) -> Unit,
 ) {
 
+    /** A conversion waiting for a plugin install; it continues on the next resume. */
+    private data class Pending(val sources: Map<File, Format>, val targetId: String)
+    private var pending: Pending? = null
+
+    /**
+     * Call from onResume: if the plugin the pending conversion waited for is now installed,
+     * carry on where the user left off (spec/PLUGINS.md#ux).
+     */
+    fun resumePending() {
+        val p = pending ?: return
+        val registry = Registry.get(activity)
+        val target = registry.formats[p.targetId] ?: return run { pending = null }
+        val routes = Planner(registry).commonTargets(p.sources.values.toList()).firstOrNull { it.first.id == target.id }?.second
+            ?: return run { pending = null }
+        if (routes.any { it.lockedBy(registry).isNotEmpty() }) return
+        pending = null
+        val todo = p.sources.filterValues { it.id != target.id }.keys.filter { it.isFile }
+        if (todo.isNotEmpty()) confirm(todo, target, routes)
+    }
+
     fun start(files: List<File>) {
+        pending = null
         val registry = Registry.get(activity)
         val known = files.filter { it.isFile }.associateWith { registry.formatOf(it) }
         val unknown = known.filterValues { it == null }.keys
@@ -47,8 +69,8 @@ class ConvertFlow(
                 val (format, routes) = targets[which]
                 val locked = routes.flatMap { it.lockedBy(registry) }.distinct()
                 if (locked.isNotEmpty()) {
-                    val plugin = registry.plugins[locked.first()]
-                    toast(activity.getString(R.string.needs_plugin, pluginName(locked.first()), plugin?.sizeMb ?: 0, plugin?.version ?: ""))
+                    if (registry.plugins[locked.first()]?.released == true) pending = Pending(sources, format.id)
+                    PluginSheet(activity).show(locked.first())
                 } else {
                     // Files already in the target format are left alone.
                     val todo = sources.filterValues { it.id != format.id }.keys.toList()
@@ -82,7 +104,7 @@ class ConvertFlow(
         if (routes.any { r -> r.edges.any { it.note?.contains("per page") == true } }) add(R.string.warn_many)
     }
 
-    private fun pluginName(id: String) = id.replaceFirstChar { it.uppercase() }
+    private fun pluginName(id: String) = Plugins.displayName(id)
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 

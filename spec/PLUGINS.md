@@ -6,7 +6,7 @@ what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIO
 | Plugin | Package id | Size (arm64) | Adds | When |
 |---|---|---|---|---|
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
-| Media | `id.filekit.app.plugin.media` | ~20 MB | ffmpeg: MP3, OGG, Opus, FLAC, WEBM, MKV, MOV, GIF, HEIC/AVIF encode | v0.7 |
+| Media | `id.filekit.app.plugin.media` | ~1 MB now, ~20 MB with ffmpeg | v0.7.0: Opus and FLAC with Android's codecs. With ffmpeg: MP3, OGG, WEBM, MKV, MOV, GIF, HEIC/AVIF encode | v0.7 |
 | Office | `id.filekit.app.plugin.office` | ~140 MB | LibreOfficeKit + fonts: Office → PDF, Office ↔ Office | after v1.0 |
 | OCR | `id.filekit.app.plugin.ocr` | ~25 MB | Tesseract + English and Indonesian models | after v1.0 |
 
@@ -74,15 +74,34 @@ can bind. All of them, and CI, sign with the shared debug key.
 
 - FileKit binds the plugin's service with an explicit component name. This also works for a plugin
   that was never opened (stopped state).
-- Protocol: a `Messenger` with `Bundle` messages: `describe` (converters, versions), `run` (job id,
-  input URIs, output URI, options), `progress`, `cancel`, `done` / `error`.
+- The contract lives in [`android/plugin-api/`](../android/plugin-api/src/id/filekit/plugin/Protocol.kt)
+  and is compiled into FileKit and into every plugin, so both sides share one set of constants.
+- Protocol: a `Messenger` with `Bundle` messages. Every message after `describe` carries the job id.
+
+  | Message | Direction | Data |
+  |---|---|---|
+  | `DESCRIBE` → `DESCRIPTION` | FileKit → plugin → FileKit | `api`, `version`, `converters` (`from>to`) |
+  | `RUN` | FileKit → plugin | `job`, `input` + `input_format`, `output` + `output_format`, `options` |
+  | `PROGRESS` | plugin → FileKit | `progress` (0–1) |
+  | `CANCEL` | FileKit → plugin | `job` |
+  | `DONE` / `ERROR` | plugin → FileKit | `ERROR`: `code` (`unsupported`, `unreadable`, `failed`, `cancelled`, `busy`) and `detail` |
+
+- A route that contains a plugin edge runs **whole** in the plugin: the plugin gets the source file
+  and writes the target format, because its engine (ffmpeg, LibreOffice) reads the source itself.
+- `input` is a read-only `content://` URI of the source; `output` is a file in FileKit's job
+  workspace with a temporary write grant. Both grants are revoked when the job ends. FileKit then
+  moves the result next to the source, as with any other conversion.
 - The plugin runs in its own process: a crash or out-of-memory in ffmpeg or LibreOffice does not take
-  FileKit down; the job fails with a clear message.
+  FileKit down; the job fails with "the plugin stopped unexpectedly" and leaves no partial file.
 
 ### Discovery and versions
 
 - On start and on every resume, FileKit queries services for `id.filekit.action.PLUGIN`, reads
-  `id.filekit.plugin.api` and the converter list, and rebuilds the graph.
+  `id.filekit.plugin.api` and the converter list, and rebuilds the graph. A service is used only
+  if its package starts with `id.filekit.app.plugin.`, it is protected by the plugin permission,
+  and its signature matches FileKit's.
+- Only the edges a plugin lists in its converter XML unlock: the first Media plugin lists
+  `hub:pcm>opus` and `hub:pcm>flac`, so MP3 stays locked until a version that can write it.
 - A plugin whose `plugin.api` differs from the app's is listed as "Needs update" and its edges stay locked.
 - Plugins use the same `vMAJOR.MINOR.PATCH+BUILD_COUNT` versioning, with their own `BUILD_COUNT`
   as `versionCode`.
@@ -95,11 +114,23 @@ can bind. All of them, and CI, sign with the shared debug key.
 3. Android installs the APK. Its **Open** button is disabled (nothing to open), so the sheet says:
    "When it's done, tap Done and come back to FileKit."
 4. Back in FileKit, the plugin is detected and **the pending conversion continues by itself**.
-   With "Install from file", FileKit gets the install result directly and continues without the
-   user switching apps.
+   While FileKit is open it also listens for plugin installs, because Android's install screen
+   can close before the package is registered.
 5. **Settings → Plugins** lists installed plugins (version, size, compatible or not), offers
    **Remove** (system uninstall screen), **Check for updates** (opens Releases in the browser),
    and **Remove all plugins** (plugins stay behind if FileKit itself is uninstalled).
+6. **Install from file** checks the APK before Android's install screen: it must be a
+   `id.filekit.app.plugin.*` package signed with FileKit's key; anything else is refused.
+
+### Building a plugin
+
+```bash
+plugins/build-plugin.sh plugins/media            # plugins/media/build/FileKit-Media.apk
+plugins/build-plugin.sh plugins/media install    # adb install
+```
+
+Each plugin folder has its own `VERSION`, `AndroidManifest.xml`, `res/` and `src/`. The script signs
+with the same key as `android/build.sh`.
 
 ## Desktop
 

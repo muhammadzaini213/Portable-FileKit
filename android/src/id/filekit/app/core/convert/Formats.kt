@@ -2,6 +2,9 @@ package id.filekit.app.core.convert
 
 import android.content.Context
 import android.os.Build
+import id.filekit.app.core.plugins.InstalledPlugin
+import id.filekit.app.core.plugins.Plugins
+import id.filekit.plugin.Protocol
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -33,7 +36,10 @@ data class Edge(
     val weight get() = 1000 * (if (lossy) 1 else 0) + cost
 }
 
-data class PluginInfo(val id: String, val sizeMb: Int, val version: String)
+/** A plugin from formats.json: [apk] is its release asset name, empty until it is published. */
+data class PluginInfo(val id: String, val sizeMb: Int, val version: String, val apk: String = "") {
+    val released get() = apk.isNotEmpty()
+}
 
 /**
  * The format registry for this device: formats, and the edges whose platform is Android,
@@ -44,8 +50,13 @@ class Registry(
     val formats: Map<String, Format>,
     val edges: List<Edge>,
     val plugins: Map<String, PluginInfo>,
-    val installedPlugins: Set<String>,
+    /** Plugins found on the device, by plugin id (compatible or not). */
+    val installed: Map<String, InstalledPlugin> = emptyMap(),
 ) {
+    /** Edges each compatible installed plugin can run, as "from>to". */
+    private val pluginEdges: Map<String, Set<String>> =
+        installed.values.filter { it.compatible }.associate { it.id to it.converters }
+
     /** First declared wins: ".gif" is the still image, not "gif-anim" (a video-kind format that also uses .gif). */
     private val byExtension: Map<String, Format> = LinkedHashMap<String, Format>().apply {
         formats.values.forEach { f -> f.extensions.forEach { putIfAbsent(it.lowercase(), f) } }
@@ -60,20 +71,39 @@ class Registry(
             ?.let(byExtension::get)
     }
 
-    fun isLocked(edge: Edge) = edge.plugin != null && edge.plugin !in installedPlugins
+    /** A plugin edge is open only when a compatible installed plugin lists it. */
+    fun isLocked(edge: Edge) =
+        edge.plugin != null && Protocol.edge(edge.from, edge.to) !in pluginEdges[edge.plugin].orEmpty()
+
+    fun withPlugins(found: List<InstalledPlugin>) = Registry(formats, edges, plugins, found.associateBy { it.id })
 
     companion object {
         /** Engines this build can run. Grows with each milestone. */
         val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer", "zip", "commons-compress", "mediacodec", "pcm-writer")
 
+        @Volatile private var base: Registry? = null
         @Volatile private var cached: Registry? = null
 
         fun get(context: Context): Registry = cached ?: synchronized(this) {
-            cached ?: context.assets.open("formats.json").bufferedReader().use { parse(it.readText()) }
-                .also { cached = it }
+            cached ?: base(context).withPlugins(Plugins.scan(context)).also { cached = it }
         }
 
-        fun parse(json: String, sdk: Int = Build.VERSION.SDK_INT, installed: Set<String> = emptySet()): Registry {
+        /**
+         * Rescans plugins (on start and every resume). Returns true when the set of plugins,
+         * their versions or their converters changed, so the graph was rebuilt.
+         */
+        fun refresh(context: Context): Boolean = synchronized(this) {
+            val found = Plugins.scan(context)
+            val old = cached
+            if (old != null && old.installed.values.sortedBy { it.id } == found.sortedBy { it.id }) return false
+            cached = base(context).withPlugins(found)
+            old != null
+        }
+
+        private fun base(context: Context): Registry = base
+            ?: context.assets.open("formats.json").bufferedReader().use { parse(it.readText()) }.also { base = it }
+
+        fun parse(json: String, sdk: Int = Build.VERSION.SDK_INT): Registry {
             val root = JSONObject(json)
             val hubs = root.getJSONObject("hubs")
             val formats = linkedMapOf<String, Format>()
@@ -126,10 +156,10 @@ class Registry(
             val plugins = root.optJSONObject("plugins")?.let { p ->
                 p.keys().asSequence().associateWith { id ->
                     val o = p.getJSONObject(id)
-                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"))
+                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"), o.optString("apk"))
                 }
             } ?: emptyMap()
-            return Registry(formats, edges, plugins, installed)
+            return Registry(formats, edges, plugins)
         }
 
         private fun JSONArray.strings() = List(length()) { getString(it) }

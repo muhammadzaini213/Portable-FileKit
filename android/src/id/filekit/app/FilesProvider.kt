@@ -13,9 +13,12 @@ import java.io.File
 import java.io.FileNotFoundException
 
 /**
- * Read-only content:// access to files under shared storage, for "Open with" and "Share"
- * (Android 7+ forbids file:// URIs between apps). Not exported: other apps only get the
- * URIs FileKit hands them, with a one-time read grant. Same job as AndroidX FileProvider.
+ * content:// access for other apps (Android 7+ forbids file:// URIs between apps). Not
+ * exported: other apps only get the URIs FileKit hands them, with a temporary grant.
+ *
+ * - Shared storage: read-only, for "Open with", "Share" and plugin inputs.
+ * - Job workspaces (cache/jobs/<id>): read and write, so a plugin can write its output
+ *   there; FileKit then moves the finished file into place.
  */
 class FilesProvider : ContentProvider() {
 
@@ -24,8 +27,9 @@ class FilesProvider : ContentProvider() {
     override fun getType(uri: Uri): String = mimeOf(fileFor(uri))
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        if (mode != "r") throw SecurityException("read-only")
-        return ParcelFileDescriptor.open(fileFor(uri), ParcelFileDescriptor.MODE_READ_ONLY)
+        if (mode == "r") return ParcelFileDescriptor.open(fileFor(uri), ParcelFileDescriptor.MODE_READ_ONLY)
+        val file = workspaceFile(uri) ?: throw SecurityException("read-only")
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode) or ParcelFileDescriptor.MODE_CREATE)
     }
 
     override fun query(
@@ -50,14 +54,24 @@ class FilesProvider : ContentProvider() {
     override fun delete(uri: Uri, s: String?, a: Array<out String>?) = throw UnsupportedOperationException()
 
     private fun fileFor(uri: Uri): File {
+        workspaceFile(uri)?.let { if (it.isFile) return it }
         val path = uri.path ?: throw FileNotFoundException()
         val file = File(path).canonicalFile
         val root = Environment.getExternalStorageDirectory().canonicalFile
-        // Only shared storage, never app-private files, and no ../ tricks (canonical paths).
+        // Only shared storage, never other app-private files, and no ../ tricks (canonical paths).
         if (!file.path.startsWith(root.path + File.separator) || !file.isFile) {
             throw FileNotFoundException(uri.toString())
         }
         return file
+    }
+
+    /** The file when [uri] points inside a job workspace (it may not exist yet), else null. */
+    private fun workspaceFile(uri: Uri): File? {
+        val path = uri.path ?: return null
+        val jobs = File(context?.cacheDir ?: return null, "jobs").canonicalFile
+        val file = File(path).canonicalFile
+        // At least <jobs>/<job id>/<name>: never the jobs folder itself.
+        return file.takeIf { it.path.startsWith(jobs.path + File.separator) && it.parentFile != jobs }
     }
 
     companion object {

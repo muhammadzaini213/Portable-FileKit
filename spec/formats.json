@@ -60,8 +60,9 @@
   "plugins": {
     "media": {
       "android": "id.filekit.app.plugin.media",
-      "sizeMB": 20,
-      "version": "v0.7"
+      "sizeMB": 1,
+      "version": "v0.7",
+      "apk": "FileKit-Media.apk"
     },
     "office": {
       "android": "id.filekit.app.plugin.office",
