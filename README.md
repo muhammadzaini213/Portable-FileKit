@@ -26,7 +26,9 @@
 
 **Manage files (Android):** browse, multi-select, copy, move, rename, new folder, share and open with — delete goes to a FileKit trash you can restore from for 30 days.
 
-**Background jobs (Android):** copies and moves run with progress in a notification, cancel removes partial output, and a history keeps every result.
+**Background jobs (Android):** copies, moves, conversions, edits and compression run with progress in a notification, cancel removes partial output, and a history keeps every result.
+
+**Images (Android):** convert JPG, PNG, WebP, GIF, BMP, ICO and TIFF (HEIC and AVIF are read), resize, crop, rotate or flip, and remove metadata. Compress with High / Medium / Low, a target size, or custom quality and resolution, with an estimated output size before you start.
 
 **English and Indonesian, light and dark:** follows the system by default, with an in-app switch in Settings.
 
@@ -36,7 +38,7 @@
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
-**Coming next:** the format graph and image tools (`v0.3`), then PDF, archives and audio/video — Android first, desktop follows.
+**Coming next:** PDF tools (`v0.4`), then archives and audio/video — Android first, desktop follows.
 
 ## Download
 
