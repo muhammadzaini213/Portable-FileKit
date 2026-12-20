@@ -67,3 +67,15 @@ fun Context.sectionLabel(text: String): TextView = TextView(this).apply {
     setTextColor(color(R.color.muted))
     setPadding(dp(4), dp(20), dp(4), dp(8))
 }
+
+/** Plain rounded fill, optional 1dp border. */
+fun Context.rounded(fill: Int, radiusDp: Int, stroke: Int? = null): GradientDrawable =
+    GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(radiusDp).toFloat()
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+/** Milestone label for a tool that is not out yet: "v0.4" or "After v1.0". */
+fun Context.milestoneLabel(since: String): String =
+    if (since == id.filekit.app.core.Tools.AFTER_V1) getString(R.string.after_v1) else "v$since"

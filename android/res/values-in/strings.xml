@@ -25,4 +25,28 @@
     <string name="settings_about">Tentang</string>
     <string name="about_version">Versi %1$s</string>
     <string name="about_offline">Bekerja offline. FileKit tidak punya izin internet.</string>
+
+    <!-- Kerangka -->
+    <string name="home">Beranda</string>
+    <string name="files">File</string>
+    <string name="tools">Alat</string>
+    <string name="recent">Terbaru</string>
+    <string name="recent_empty">File yang kamu buat dengan FileKit muncul di sini.</string>
+    <string name="new_job">Tugas baru</string>
+    <string name="choose_tool">Pilih alat</string>
+    <string name="coming_in">Hadir di v%1$s</string>
+    <string name="after_v1">Setelah v1.0</string>
+
+    <!-- Alat -->
+    <string name="tool_convert">Konversi</string>
+    <string name="tool_compress">Kompres</string>
+    <string name="tool_images">Edit gambar</string>
+    <string name="tool_images_to_pdf">Gambar ke PDF</string>
+    <string name="tool_merge_pdf">Gabung PDF</string>
+    <string name="tool_split_pdf">Pisah PDF</string>
+    <string name="tool_zip">Zip</string>
+    <string name="tool_extract">Ekstrak</string>
+    <string name="tool_audio">Audio</string>
+    <string name="tool_video">Video</string>
+    <string name="tool_office_to_pdf">Office ke PDF</string>
 </resources>

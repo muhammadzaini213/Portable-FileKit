@@ -1,0 +1,152 @@
+package id.filekit.app.ui
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import id.filekit.app.R
+import id.filekit.app.core.Tool
+import id.filekit.app.core.Tools
+import id.filekit.app.core.formatSize
+import java.io.File
+
+/** Home tab: grid of tools and the recent output files. */
+class HomeView(
+    context: Context,
+    private val onTool: (Tool) -> Unit,
+    private val onRecent: (File) -> Unit,
+) : ScrollView(context) {
+
+    private val recentBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+
+    init {
+        isFillViewport = true
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            // Bottom padding leaves room for the "+" button.
+            setPadding(context.dp(16), 0, context.dp(16), context.dp(96))
+            addView(context.sectionLabel(context.getString(R.string.tools)))
+            addView(toolGrid())
+            addView(context.sectionLabel(context.getString(R.string.recent)))
+            addView(recentBox)
+        })
+    }
+
+    fun showRecents(files: List<File>) {
+        recentBox.removeAllViews()
+        if (files.isEmpty()) {
+            recentBox.addView(TextView(context).apply {
+                text = context.getString(R.string.recent_empty)
+                textSize = 14f
+                setTextColor(context.color(R.color.muted))
+                gravity = Gravity.CENTER
+                background = context.cardBackground()
+                setPadding(context.dp(16), context.dp(24), context.dp(16), context.dp(24))
+            })
+            return
+        }
+        recentBox.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = context.cardBackground()
+            clipToOutline = true
+            files.forEach { addView(recentRow(it)) }
+        })
+    }
+
+    private fun toolGrid(): View {
+        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        Tools.all.chunked(COLUMNS).forEach { rowTools ->
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            repeat(COLUMNS) { i ->
+                val cell = rowTools.getOrNull(i)?.let(::toolTile) ?: View(context)
+                row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    val gap = context.dp(4)
+                    setMargins(gap, gap, gap, gap)
+                })
+            }
+            grid.addView(row)
+        }
+        return grid
+    }
+
+    private fun toolTile(tool: Tool): View = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        background = context.cardBackground()
+        setPadding(context.dp(8), context.dp(14), context.dp(8), context.dp(12))
+        isClickable = true
+        isFocusable = true
+        foreground = context.getDrawable(android.R.drawable.list_selector_background)
+        contentDescription = context.getString(tool.name)
+        setOnClickListener { onTool(tool) }
+
+        addView(FrameLayout(context).apply {
+            background = context.rounded(context.color(R.color.accent_bg), 12)
+            addView(ImageView(context).apply {
+                setImageResource(tool.icon)
+                imageTintList = ColorStateList.valueOf(context.color(R.color.accent_text))
+            }, FrameLayout.LayoutParams(context.dp(24), context.dp(24), Gravity.CENTER))
+        }, LinearLayout.LayoutParams(context.dp(44), context.dp(44)))
+
+        addView(TextView(context).apply {
+            text = context.getString(tool.name)
+            textSize = 13f
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(context.color(R.color.text))
+            setPadding(0, context.dp(8), 0, context.dp(4))
+        })
+
+        if (!tool.available) addView(TextView(context).apply {
+            text = context.milestoneLabel(tool.since)
+            textSize = 10f
+            typeface = Typeface.MONOSPACE
+            setTextColor(context.color(R.color.muted))
+            background = context.rounded(context.color(R.color.panel2), 6)
+            setPadding(context.dp(6), context.dp(1), context.dp(6), context.dp(1))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun recentRow(file: File): View = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
+        isClickable = true
+        foreground = context.getDrawable(android.R.drawable.list_selector_background)
+        setOnClickListener { onRecent(file) }
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_file)
+            imageTintList = ColorStateList.valueOf(context.color(R.color.accent_text))
+        }, LinearLayout.LayoutParams(context.dp(22), context.dp(22)))
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(context.dp(12), 0, 0, 0)
+            addView(TextView(context).apply {
+                text = file.name
+                textSize = 15f
+                setSingleLine()
+                ellipsize = TextUtils.TruncateAt.MIDDLE
+                setTextColor(context.color(R.color.text))
+            })
+            addView(TextView(context).apply {
+                text = "${formatSize(file.length())} · ${file.parentFile?.name ?: ""}"
+                textSize = 12f
+                typeface = Typeface.MONOSPACE
+                setTextColor(context.color(R.color.muted))
+            })
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    }
+
+    private companion object {
+        const val COLUMNS = 3
+    }
+}

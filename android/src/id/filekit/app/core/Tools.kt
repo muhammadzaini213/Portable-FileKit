@@ -1,0 +1,34 @@
+package id.filekit.app.core
+
+import id.filekit.app.R
+
+/**
+ * One entry in the home grid. [since] is the milestone that ships it (spec/ROADMAP.md);
+ * a tool is usable once [available] is true. Until then the tile says when it arrives.
+ */
+data class Tool(
+    val id: String,
+    val name: Int,
+    val icon: Int,
+    val since: String,
+    val available: Boolean = false,
+)
+
+object Tools {
+    /** "after-1.0" marks tools planned after v1.0 (Office plugin). */
+    const val AFTER_V1 = "after-1.0"
+
+    val all: List<Tool> = listOf(
+        Tool("convert", R.string.tool_convert, R.drawable.ic_tool_convert, "0.3"),
+        Tool("compress", R.string.tool_compress, R.drawable.ic_tool_compress, "0.3"),
+        Tool("images", R.string.tool_images, R.drawable.ic_tool_image, "0.3"),
+        Tool("images_to_pdf", R.string.tool_images_to_pdf, R.drawable.ic_tool_pdf, "0.4"),
+        Tool("merge_pdf", R.string.tool_merge_pdf, R.drawable.ic_tool_merge, "0.4"),
+        Tool("split_pdf", R.string.tool_split_pdf, R.drawable.ic_tool_split, "0.4"),
+        Tool("zip", R.string.tool_zip, R.drawable.ic_tool_archive, "0.5"),
+        Tool("extract", R.string.tool_extract, R.drawable.ic_tool_unarchive, "0.5"),
+        Tool("audio", R.string.tool_audio, R.drawable.ic_tool_audio, "0.6"),
+        Tool("video", R.string.tool_video, R.drawable.ic_tool_video, "0.6"),
+        Tool("office_to_pdf", R.string.tool_office_to_pdf, R.drawable.ic_tool_office, AFTER_V1),
+    )
+}
