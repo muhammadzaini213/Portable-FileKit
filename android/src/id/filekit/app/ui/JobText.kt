@@ -3,6 +3,7 @@ package id.filekit.app.ui
 import android.content.Context
 import id.filekit.app.R
 import id.filekit.app.core.convert.ConvertTask
+import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobRecord
@@ -18,6 +19,7 @@ object JobText {
             val to = record.options["to"]?.let { Registry.get(context).formats[it]?.name } ?: record.options["to"].orEmpty()
             return context.resources.getQuantityString(R.plurals.job_convert, n, n, to)
         }
+        if (record.kind == ImageEditTask.KIND) return context.resources.getQuantityString(R.plurals.job_image_edit, n, n)
         val res = when (record.kind) {
             TransferTask.KIND_COPY -> R.plurals.job_copy
             TransferTask.KIND_MOVE -> R.plurals.job_move
