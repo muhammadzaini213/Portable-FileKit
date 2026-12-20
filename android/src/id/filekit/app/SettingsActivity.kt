@@ -1,0 +1,109 @@
+package id.filekit.app
+
+import android.content.res.ColorStateList
+import android.os.Build
+import android.os.Bundle
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.TextView
+import id.filekit.app.core.Language
+import id.filekit.app.core.Prefs
+import id.filekit.app.core.ThemeMode
+import id.filekit.app.ui.BaseActivity
+import id.filekit.app.ui.cardBackground
+import id.filekit.app.ui.color
+import id.filekit.app.ui.dp
+import id.filekit.app.ui.sectionLabel
+import id.filekit.app.ui.topBar
+
+/** Language, theme and about. Changing a choice applies it at once. */
+class SettingsActivity : BaseActivity() {
+
+    private lateinit var prefs: Prefs
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, dp(16), dp(24))
+
+            addView(sectionLabel(getString(R.string.settings_language)))
+            addView(choiceCard(
+                listOf(
+                    Language.SYSTEM to R.string.follow_system,
+                    Language.ENGLISH to R.string.language_en,
+                    Language.INDONESIAN to R.string.language_id,
+                ),
+                selected = prefs.language,
+            ) { prefs.language = it; recreate() })
+
+            addView(sectionLabel(getString(R.string.settings_theme)))
+            addView(choiceCard(
+                listOf(
+                    ThemeMode.SYSTEM to R.string.follow_system,
+                    ThemeMode.LIGHT to R.string.theme_light,
+                    ThemeMode.DARK to R.string.theme_dark,
+                ),
+                selected = prefs.theme,
+            ) { prefs.theme = it; recreate() })
+
+            addView(sectionLabel(getString(R.string.settings_about)))
+            addView(aboutCard())
+        }
+
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(topBar(getString(R.string.settings), wordmark = false) { finish() })
+            addView(ScrollView(context).apply { addView(content) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        })
+    }
+
+    private fun <T> choiceCard(options: List<Pair<T, Int>>, selected: T, onPick: (T) -> Unit) =
+        RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            background = cardBackground()
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            options.forEach { (value, label) ->
+                addView(RadioButton(context).apply {
+                    id = android.view.View.generateViewId()
+                    text = getString(label)
+                    textSize = 16f
+                    setTextColor(color(R.color.text))
+                    buttonTintList = ColorStateList.valueOf(color(R.color.accent_text))
+                    minHeight = dp(48)
+                    isChecked = value == selected
+                    setOnClickListener { if (value != selected) onPick(value) }
+                })
+            }
+        }
+
+    private fun aboutCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = cardBackground()
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        addView(TextView(context).apply {
+            text = getString(R.string.about_version, versionText())
+            textSize = 16f
+            setTextColor(color(R.color.text))
+        })
+        addView(TextView(context).apply {
+            text = getString(R.string.about_offline)
+            textSize = 14f
+            setTextColor(color(R.color.muted))
+            setPadding(0, dp(4), 0, 0)
+        })
+    }
+
+    /** "0.2.0+2": versionName + versionCode, the same as VERSION. */
+    @Suppress("DEPRECATION")
+    private fun versionText(): String {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        return "${info.versionName}+$code"
+    }
+}

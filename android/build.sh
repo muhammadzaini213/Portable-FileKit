@@ -74,11 +74,16 @@ check_tools() {
 # --- Steps -------------------------------------------------------------------
 build() {
     check_tools
-    rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk "$OUT/res.zip"
+    rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk "$OUT/res.zip" "$OUT/res"
     mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
     log "aapt2: compile resources"
-    "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
+    # Indonesian is kept once in values-in/; Android also looks up values-id/ for "id".
+    rm -rf "$OUT/res" && cp -r res "$OUT/res"
+    for d in "$OUT"/res/values-in*; do
+        [[ -d "$d" ]] && cp -r "$d" "${d/values-in/values-id}"
+    done
+    "$BT/aapt2" compile --dir "$OUT/res" -o "$OUT/res.zip"
 
     log "aapt2: link manifest + resources"
     "$BT/aapt2" link \
@@ -114,7 +119,10 @@ build() {
         --min-api "$MIN_SDK" \
         --lib "$ANDROID_JAR" \
         --output "$OUT/dex" \
-        "$OUT/classes.jar" "$KOTLIN_STDLIB"
+        "$OUT/classes.jar" "$KOTLIN_STDLIB" 2>&1 \
+        | { grep -vE 'kotlin\.Metadata|kotlin metadata|Kotlin metadata|R8_[0-9]|^\s+at |Should never be called|kotlin-d8-r8-versions|^\s*$' || true; }
+    # build-tools 34 (R8 8.2) predates Kotlin 2.x metadata: those warnings are harmless
+    # (metadata only matters for kotlin-reflect, which the app does not use) and filtered above.
 
     log "package dex into APK"
     (cd "$OUT/dex" && zip -q -u "../$(basename "$APK_UNSIGNED")" classes*.dex)
