@@ -36,7 +36,8 @@ OUT="build"
 APK_UNSIGNED="$OUT/$APP_NAME-unsigned.apk"
 APK_ALIGNED="$OUT/$APP_NAME-aligned.apk"
 APK="$OUT/$APP_NAME-debug.apk"
-KEYSTORE="${KEYSTORE:-$OUT/debug.keystore}"
+# Outside build/ so "clean" keeps it: every update must be signed with the same key.
+KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -54,8 +55,11 @@ find_kotlin_lib() {
             KOTLIN_HOME="$(cd "$(dirname "$(readlink -f "$KOTLINC")")/.." && pwd)"
         fi
     fi
-    KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
-    [[ -f "$KOTLIN_STDLIB" ]] || die "kotlin-stdlib.jar not found at $KOTLIN_STDLIB"
+    # Plain zip installs have lib/ at the top; mise nests everything under kotlinc/.
+    for KOTLIN_STDLIB in "$KOTLIN_HOME/lib/kotlin-stdlib.jar" "$KOTLIN_HOME/kotlinc/lib/kotlin-stdlib.jar"; do
+        [[ -f "$KOTLIN_STDLIB" ]] && return
+    done
+    die "kotlin-stdlib.jar not found under $KOTLIN_HOME"
 }
 
 check_tools() {
@@ -120,6 +124,7 @@ build() {
 
     if [[ ! -f "$KEYSTORE" ]]; then
         log "keytool: create debug keystore ($KEYSTORE)"
+        mkdir -p "$(dirname "$KEYSTORE")"
         keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US" >/dev/null
@@ -144,7 +149,8 @@ run() {
 
 clean() { rm -rf "$OUT"; log "cleaned"; }
 
-case "${1:-build}" in
-    build|install|run|clean) "$1" ;;
-    *) die "unknown command '$1' (use build|install|run|clean)" ;;
+cmd="${1:-build}"
+case "$cmd" in
+    build|install|run|clean) "$cmd" ;;
+    *) die "unknown command '$cmd' (use build|install|run|clean)" ;;
 esac

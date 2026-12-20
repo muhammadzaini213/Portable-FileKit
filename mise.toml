@@ -2,4 +2,4 @@
 [tools]
 java = "21.0.13.1+2.0.LTS"   # javac / jar / keytool for android/build.sh
 node = "22"                  # desktop frontend + Tauri CLI
-# kotlin = "2"               # kotlinc for android/build.sh: not installed yet
+kotlin = "2.5.0"             # kotlinc for android/build.sh
