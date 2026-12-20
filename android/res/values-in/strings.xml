@@ -49,4 +49,37 @@
     <string name="tool_audio">Audio</string>
     <string name="tool_video">Video</string>
     <string name="tool_office_to_pdf">Office ke PDF</string>
+
+    <!-- Operasi file -->
+    <string name="selected_count">%1$d dipilih</string>
+    <string name="share">Bagikan</string>
+    <string name="rename">Ganti nama</string>
+    <string name="delete">Hapus</string>
+    <string name="select_all">Pilih semua</string>
+    <string name="close">Tutup</string>
+    <string name="new_folder">Folder baru</string>
+    <string name="name_hint">Nama</string>
+    <string name="create">Buat</string>
+    <string name="open_with">Buka dengan</string>
+    <string name="no_app">Tidak ada aplikasi di perangkat ini yang bisa membuka file ini.</string>
+    <string name="share_folders">Folder tidak bisa dibagikan. Pilih file saja.</string>
+    <string name="error_name_invalid">Pakai nama tanpa “/” dan bukan hanya titik.</string>
+    <string name="error_name_exists">Sudah ada item dengan nama itu di sini.</string>
+    <string name="error_failed">Tidak bisa diselesaikan: %1$s</string>
+    <plurals name="delete_confirm">
+        <item quantity="other">Pindahkan %1$d item ke Sampah?</item>
+    </plurals>
+    <string name="moved_to_trash">Dipindahkan ke Sampah</string>
+
+    <!-- Sampah -->
+    <string name="trash">Sampah</string>
+    <string name="trash_empty">Sampah kosong</string>
+    <string name="trash_note">Item yang dihapus disimpan di sini selama %1$d hari, lalu dihapus permanen.</string>
+    <string name="restore">Pulihkan</string>
+    <string name="restored">Dipulihkan ke %1$s</string>
+    <string name="delete_forever">Hapus permanen</string>
+    <string name="delete_forever_confirm">Hapus “%1$s” permanen? Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="empty_trash">Kosongkan Sampah</string>
+    <string name="empty_trash_confirm">Hapus permanen semua isi Sampah? Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="deleted_from">Dari %1$s</string>
 </resources>

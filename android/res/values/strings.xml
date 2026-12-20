@@ -49,4 +49,38 @@
     <string name="tool_audio">Audio</string>
     <string name="tool_video">Video</string>
     <string name="tool_office_to_pdf">Office to PDF</string>
+
+    <!-- File operations -->
+    <string name="selected_count">%1$d selected</string>
+    <string name="share">Share</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="select_all">Select all</string>
+    <string name="close">Close</string>
+    <string name="new_folder">New folder</string>
+    <string name="name_hint">Name</string>
+    <string name="create">Create</string>
+    <string name="open_with">Open with</string>
+    <string name="no_app">No app on this device can open this file.</string>
+    <string name="share_folders">Folders cannot be shared. Select files instead.</string>
+    <string name="error_name_invalid">Use a name without “/” that is not only dots.</string>
+    <string name="error_name_exists">Something with that name is already here.</string>
+    <string name="error_failed">Could not finish: %1$s</string>
+    <plurals name="delete_confirm">
+        <item quantity="one">Move %1$d item to the trash?</item>
+        <item quantity="other">Move %1$d items to the trash?</item>
+    </plurals>
+    <string name="moved_to_trash">Moved to the trash</string>
+
+    <!-- Trash -->
+    <string name="trash">Trash</string>
+    <string name="trash_empty">The trash is empty</string>
+    <string name="trash_note">Deleted items stay here for %1$d days, then they are removed for good.</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Restored to %1$s</string>
+    <string name="delete_forever">Delete for good</string>
+    <string name="delete_forever_confirm">Delete “%1$s” for good? This cannot be undone.</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash_confirm">Delete everything in the trash for good? This cannot be undone.</string>
+    <string name="deleted_from">From %1$s</string>
 </resources>

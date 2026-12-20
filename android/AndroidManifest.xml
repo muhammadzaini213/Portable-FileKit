@@ -33,5 +33,17 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".TrashActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <!-- Read-only content:// URIs for "Open with" and "Share"; not exported. -->
+        <provider
+            android:name=".FilesProvider"
+            android:authorities="id.filekit.app.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
