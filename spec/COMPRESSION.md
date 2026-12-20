@@ -59,6 +59,9 @@ with masks, or in colour spaces other than DeviceRGB and DeviceGray, are left as
 | Channels | original | original | mono (optional) |
 | Sample rate | original | original | 32 kHz |
 
+WAV output ignores the levels: it is always 16-bit PCM at the original sample rate and channels.
+Mono at Low is a choice; the other levels keep the original channels.
+
 ### Video
 
 | | High | Medium | Low |
@@ -68,6 +71,10 @@ with masks, or in colour spaces other than DeviceRGB and DeviceGray, are left as
 | Bitrate (Android MediaCodec) | 0.10 bits/pixel/frame | 0.07 | 0.045 |
 | Frame rate | original | original | max 30 fps |
 | Audio | 160 kbps AAC | 128 kbps | 64 kbps |
+
+On Android, MP4 is H.264 video with AAC audio, and the output bitrate is resolution × frame rate ×
+the bits/pixel/frame value above. Trimming from a start and end point cuts both the video and the
+audio to the same range. Audio extracted from a video uses the audio row of the Audio table above.
 
 ### Archives
 

@@ -184,10 +184,10 @@
 
     <!-- Kompres -->
     <string name="compress">Kompres</string>
-    <string name="compress_pick_files">Pilih gambar atau PDF di sini, lalu ketuk ⋮ › Kompres.</string>
-    <string name="compress_none">Untuk sekarang hanya gambar JPG, PNG, dan WebP yang bisa dikompres.</string>
+    <string name="compress_pick_files">Pilih gambar, PDF, audio, atau video di sini, lalu ketuk ⋮ › Kompres.</string>
+    <string name="compress_none">Untuk sekarang hanya gambar, PDF, audio, dan video yang bisa dikompres.</string>
     <plurals name="compress_skipped">
-        <item quantity="other">%1$d file dilewati: untuk sekarang hanya JPG, PNG, dan WebP.</item>
+        <item quantity="other">%1$d file dilewati: untuk sekarang hanya gambar, PDF, audio, dan video.</item>
     </plurals>
     <plurals name="compress_title">
         <item quantity="other">Kompres %1$d file</item>
@@ -351,4 +351,53 @@
     <string name="job_error_archive_unsafe">dilewati: arsip mencoba menulis di luar folder (%1$s)</string>
     <string name="job_error_archive_bomb">dihentikan: arsip mengembang terlalu besar (kemungkinan zip bomb)</string>
     <string name="job_error_archive_unreadable">arsip ini tidak bisa dibuka (rusak, atau tidak didukung)</string>
+
+    <!-- Audio dan video -->
+    <plurals name="job_audio">
+        <item quantity="other">Audio: %1$d file</item>
+    </plurals>
+    <plurals name="job_video">
+        <item quantity="other">Video: %1$d file</item>
+    </plurals>
+    <string name="job_error_not_audio">bukan file audio</string>
+    <string name="job_error_not_video">bukan file video</string>
+    <string name="job_error_media_no_audio">file ini tidak punya trek audio</string>
+    <string name="job_error_media_unsupported">perangkat ini tidak bisa memproses format ini (codec tidak ada atau gagal mulai)</string>
+    <string name="job_error_media_unreadable">file media ini tidak bisa dibuka (rusak, atau tidak didukung)</string>
+    <string name="audio_pick">Pilih file audio di File, lalu ketuk ⋮ › Audio.</string>
+    <string name="video_pick">Pilih file video di File, lalu ketuk ⋮ › Video.</string>
+    <string name="audio_none">Tidak ada audio yang dipilih.</string>
+    <string name="video_none">Tidak ada video yang dipilih.</string>
+    <plurals name="media_skipped">
+        <item quantity="other">%1$d file dilewati: jenis medianya tidak cocok.</item>
+    </plurals>
+    <plurals name="audio_title">
+        <item quantity="other">Audio: %1$d file</item>
+    </plurals>
+    <plurals name="video_title">
+        <item quantity="other">Video: %1$d file</item>
+    </plurals>
+    <string name="audio_note">Hasil disimpan di samping file asli. M4A memakai AAC; WAV tidak dikompres.</string>
+    <string name="audio_output">Keluaran</string>
+    <string name="audio_m4a">M4A (AAC)</string>
+    <string name="audio_wav">WAV</string>
+    <string name="audio_high_hint">256 kbps — suara terbaik</string>
+    <string name="audio_medium_hint">128 kbps — pas untuk berbagi</string>
+    <string name="audio_low_hint">64 kbps, 32 kHz — terkecil</string>
+    <string name="audio_mono">Mono (Rendah)</string>
+    <string name="video_note">MP4 memakai video H.264 dan audio AAC. Pilihan audio mengambil jalur suara dari video.</string>
+    <string name="video_output">Keluaran</string>
+    <string name="video_mp4">MP4 (H.264)</string>
+    <string name="video_audio_m4a">Audio M4A</string>
+    <string name="video_audio_wav">Audio WAV</string>
+    <string name="video_high_hint">Sampai 1080p — tampilan terbaik</string>
+    <string name="video_medium_hint">Sampai 720p — pas untuk berbagi</string>
+    <string name="video_low_hint">Sampai 480p, maks 30 fps — terkecil</string>
+    <string name="video_trim">Potong</string>
+    <string name="video_length">Durasi: %1$s</string>
+    <string name="video_trim_start">Mulai dalam detik (kosong: awal)</string>
+    <string name="video_trim_end">Selesai dalam detik (kosong: akhir)</string>
+    <string name="video_trim_note">Biarkan kosong untuk memakai klip penuh. Memotong juga memotong audionya.</string>
+    <string name="video_trim_error">Masukkan detik; akhir harus setelah awal.</string>
+    <string name="video_trim_range">Masukkan waktu dalam durasi klip (%1$s).</string>
 </resources>

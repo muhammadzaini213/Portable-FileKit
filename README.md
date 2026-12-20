@@ -42,7 +42,9 @@
 
 **Archives (Android):** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. All archive libraries are pure-Java jars vendored in `android/libs`.
 
-**Coming next:** audio/video (`v0.6`), then plugins — Android first, desktop follows.
+**Audio and video (Android):** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. Everything uses Android's built-in MediaCodec — no bundled codecs.
+
+**Coming next:** plugins for Media, Office and OCR (`v0.7`) — Android first, desktop follows.
 
 ## Download
 
@@ -144,7 +146,7 @@ Portable-FileKit/
 │       ├── JobsActivity.kt          # running jobs, history, results
 │       ├── JobService.kt            # foreground service, progress notification
 │       ├── FilesProvider.kt         # read-only content:// for share / open with
-│       ├── core/                    # files, trash, prefs, tools; jobs/ = engine + tasks
+│       ├── core/                    # files, trash, prefs, tools; media/ = MediaCodec audio/video; jobs/ = engine + tasks
 │       └── ui/                      # views, adapters, dialogs
 ├── desktop/
 │   ├── index.html, src/             # frontend, vanilla JS + Vite

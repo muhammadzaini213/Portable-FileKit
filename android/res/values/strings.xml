@@ -195,11 +195,11 @@
 
     <!-- Compress -->
     <string name="compress">Compress</string>
-    <string name="compress_pick_files">Select images or PDFs here, then tap ⋮ › Compress.</string>
-    <string name="compress_none">Only JPG, PNG and WebP images can be compressed for now.</string>
+    <string name="compress_pick_files">Select images, PDFs, audio or video here, then tap ⋮ › Compress.</string>
+    <string name="compress_none">Only images, PDFs, audio and video can be compressed for now.</string>
     <plurals name="compress_skipped">
-        <item quantity="one">%1$d file is skipped: only JPG, PNG and WebP for now.</item>
-        <item quantity="other">%1$d files are skipped: only JPG, PNG and WebP for now.</item>
+        <item quantity="one">%1$d file is skipped: only images, PDFs, audio and video for now.</item>
+        <item quantity="other">%1$d files are skipped: only images, PDFs, audio and video for now.</item>
     </plurals>
     <plurals name="compress_title">
         <item quantity="one">Compress %1$d file</item>
@@ -384,4 +384,58 @@
     <string name="job_error_archive_unsafe">skipped: the archive tries to write outside the folder (%1$s)</string>
     <string name="job_error_archive_bomb">stopped: the archive expands too much (possible zip bomb)</string>
     <string name="job_error_archive_unreadable">this archive could not be opened (damaged, or not supported)</string>
+
+    <!-- Audio and video -->
+    <plurals name="job_audio">
+        <item quantity="one">Audio: %1$d file</item>
+        <item quantity="other">Audio: %1$d files</item>
+    </plurals>
+    <plurals name="job_video">
+        <item quantity="one">Video: %1$d file</item>
+        <item quantity="other">Video: %1$d files</item>
+    </plurals>
+    <string name="job_error_not_audio">not an audio file</string>
+    <string name="job_error_not_video">not a video file</string>
+    <string name="job_error_media_no_audio">this file has no audio track</string>
+    <string name="job_error_media_unsupported">this device cannot process this format (codec missing or cannot start)</string>
+    <string name="job_error_media_unreadable">this media file could not be opened (damaged, or not supported)</string>
+    <string name="audio_pick">Select audio files in Files, then tap ⋮ › Audio.</string>
+    <string name="video_pick">Select video files in Files, then tap ⋮ › Video.</string>
+    <string name="audio_none">No audio selected.</string>
+    <string name="video_none">No video selected.</string>
+    <plurals name="media_skipped">
+        <item quantity="one">%1$d file is skipped: not the right media type.</item>
+        <item quantity="other">%1$d files are skipped: not the right media type.</item>
+    </plurals>
+    <plurals name="audio_title">
+        <item quantity="one">Audio: %1$d file</item>
+        <item quantity="other">Audio: %1$d files</item>
+    </plurals>
+    <plurals name="video_title">
+        <item quantity="one">Video: %1$d file</item>
+        <item quantity="other">Video: %1$d files</item>
+    </plurals>
+    <string name="audio_note">The result is saved next to the original. M4A uses AAC; WAV is uncompressed.</string>
+    <string name="audio_output">Output</string>
+    <string name="audio_m4a">M4A (AAC)</string>
+    <string name="audio_wav">WAV</string>
+    <string name="audio_high_hint">256 kbps — best sound</string>
+    <string name="audio_medium_hint">128 kbps — good for sharing</string>
+    <string name="audio_low_hint">64 kbps, 32 kHz — smallest</string>
+    <string name="audio_mono">Mono (Low)</string>
+    <string name="video_note">MP4 uses H.264 video and AAC audio. The audio options take the soundtrack out of the video.</string>
+    <string name="video_output">Output</string>
+    <string name="video_mp4">MP4 (H.264)</string>
+    <string name="video_audio_m4a">Audio M4A</string>
+    <string name="video_audio_wav">Audio WAV</string>
+    <string name="video_high_hint">Up to 1080p — best looks</string>
+    <string name="video_medium_hint">Up to 720p — good for sharing</string>
+    <string name="video_low_hint">Up to 480p, max 30 fps — smallest</string>
+    <string name="video_trim">Trim</string>
+    <string name="video_length">Length: %1$s</string>
+    <string name="video_trim_start">Start in seconds (empty: start)</string>
+    <string name="video_trim_end">End in seconds (empty: end)</string>
+    <string name="video_trim_note">Leave empty to keep the whole clip. Trimming also cuts the audio.</string>
+    <string name="video_trim_error">Enter seconds; the end must be after the start.</string>
+    <string name="video_trim_range">Enter a time within the clip length (%1$s).</string>
 </resources>
