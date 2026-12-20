@@ -125,4 +125,29 @@
     <string name="job_error_same_folder">sudah ada di folder ini</string>
     <string name="job_error_source_kept">sudah disalin, tapi file aslinya tidak bisa dihapus</string>
     <string name="job_error_interrupted">FileKit ditutup sebelum tugas selesai</string>
+
+    <!-- Konversi -->
+    <string name="convert">Konversi</string>
+    <string name="convert_to">Konversi ke…</string>
+    <string name="convert_pick_files">Pilih file di sini, lalu ketuk Konversi.</string>
+    <string name="convert_none">File ini belum bisa dikonversi ke format apa pun.</string>
+    <string name="convert_unknown">Tidak didukung: %1$s</string>
+    <string name="convert_lossy_tag">kualitas sedikit turun</string>
+    <string name="convert_locked">butuh plugin %1$s</string>
+    <string name="needs_plugin">Butuh plugin %1$s (%2$d MB), hadir di %3$s.</string>
+    <string name="warn_title">Sebelum konversi</string>
+    <string name="warn_lossy">Sebagian kualitas hilang dalam konversi ini.</string>
+    <string name="warn_no_gain">Kualitas tidak akan membaik; file hanya jadi lebih besar.</string>
+    <string name="warn_transparency">Area transparan menjadi putih.</string>
+    <string name="warn_animation">Hanya frame pertama yang disimpan.</string>
+    <string name="warn_many">Membuat satu file per halaman.</string>
+    <plurals name="job_convert">
+        <item quantity="other">Konversi %1$d item ke %2$s</item>
+    </plurals>
+    <string name="job_error_no_route">format ini tidak bisa dikonversi ke format itu</string>
+    <string name="job_error_too_large">gambar terlalu besar untuk memori perangkat ini</string>
+    <plurals name="convert_skipped">
+        <item quantity="other">%1$d file sudah berformat %2$s dan dilewati.</item>
+    </plurals>
+    <string name="job_error_unreadable">file ini tidak bisa dibuka (rusak, atau varian yang tidak bisa dibaca perangkat ini)</string>
 </resources>

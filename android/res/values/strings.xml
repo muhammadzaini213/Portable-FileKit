@@ -131,4 +131,31 @@
     <string name="job_error_same_folder">it is already in this folder</string>
     <string name="job_error_source_kept">copied, but the original could not be removed</string>
     <string name="job_error_interrupted">FileKit was closed before the job finished</string>
+
+    <!-- Convert -->
+    <string name="convert">Convert</string>
+    <string name="convert_to">Convert to…</string>
+    <string name="convert_pick_files">Select files here, then tap Convert.</string>
+    <string name="convert_none">These files cannot be converted to anything yet.</string>
+    <string name="convert_unknown">Not supported: %1$s</string>
+    <string name="convert_lossy_tag">some quality lost</string>
+    <string name="convert_locked">needs %1$s plugin</string>
+    <string name="needs_plugin">Needs the %1$s plugin (%2$d MB), coming in %3$s.</string>
+    <string name="warn_title">Before you convert</string>
+    <string name="warn_lossy">Some quality is lost in this conversion.</string>
+    <string name="warn_no_gain">Quality won’t improve; the file only gets bigger.</string>
+    <string name="warn_transparency">Transparent areas become white.</string>
+    <string name="warn_animation">Only the first frame is kept.</string>
+    <string name="warn_many">Creates one file per page.</string>
+    <plurals name="job_convert">
+        <item quantity="one">Convert %1$d item to %2$s</item>
+        <item quantity="other">Convert %1$d items to %2$s</item>
+    </plurals>
+    <string name="job_error_no_route">this format cannot be converted to that one</string>
+    <string name="job_error_too_large">the image is too large for this device’s memory</string>
+    <plurals name="convert_skipped">
+        <item quantity="one">%1$d file is already %2$s and is skipped.</item>
+        <item quantity="other">%1$d files are already %2$s and are skipped.</item>
+    </plurals>
+    <string name="job_error_unreadable">this file could not be opened (damaged, or a variant this device cannot read)</string>
 </resources>

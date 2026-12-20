@@ -19,7 +19,7 @@ object Tools {
     const val AFTER_V1 = "after-1.0"
 
     val all: List<Tool> = listOf(
-        Tool("convert", R.string.tool_convert, R.drawable.ic_tool_convert, "0.3"),
+        Tool("convert", R.string.tool_convert, R.drawable.ic_tool_convert, "0.3", available = true),
         Tool("compress", R.string.tool_compress, R.drawable.ic_tool_compress, "0.3"),
         Tool("images", R.string.tool_images, R.drawable.ic_tool_image, "0.3"),
         Tool("images_to_pdf", R.string.tool_images_to_pdf, R.drawable.ic_tool_pdf, "0.4"),

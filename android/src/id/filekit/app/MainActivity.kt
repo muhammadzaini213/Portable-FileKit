@@ -26,7 +26,11 @@ import id.filekit.app.core.Recents
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
 import id.filekit.app.ui.BaseActivity
+import id.filekit.app.core.convert.ConvertTask
+import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobEngine
+import id.filekit.app.core.jobs.JobTask
+import id.filekit.app.ui.ConvertFlow
 import id.filekit.app.core.jobs.TransferTask
 import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.JobText
@@ -53,6 +57,12 @@ class MainActivity : BaseActivity() {
     private var filesPath: File = root
 
     private val actions by lazy { FileActions(this) }
+    private val convertFlow by lazy {
+        ConvertFlow(this) { sources, target ->
+            files?.clearSelection()
+            submit(ConvertTask(Registry.get(this), sources, target))
+        }
+    }
     private var home: HomeView? = null
     private var files: FilesView? = null
     private lateinit var content: FrameLayout
@@ -142,6 +152,9 @@ class MainActivity : BaseActivity() {
             onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onSelectionChanged = { updateFab() },
             onTransfer = ::startTransfer,
+            onConvert = { picked ->
+                convertFlow.start(picked)
+            },
         )
 
         content = FrameLayout(this)
@@ -255,6 +268,11 @@ class MainActivity : BaseActivity() {
     }
 
     private fun onTool(tool: Tool) {
+        if (tool.id == "convert") {
+            select(Tab.FILES)
+            Toast.makeText(this, R.string.convert_pick_files, Toast.LENGTH_LONG).show()
+            return
+        }
         if (!tool.available) {
             val text = if (tool.since == Tools.AFTER_V1) getString(R.string.after_v1)
             else getString(R.string.coming_in, tool.since)
@@ -266,14 +284,17 @@ class MainActivity : BaseActivity() {
 
     // --- Jobs ------------------------------------------------------------------
 
-    private fun startTransfer(sources: List<File>, destination: File, move: Boolean) {
+    private fun startTransfer(sources: List<File>, destination: File, move: Boolean) =
+        submit(TransferTask(sources, destination, move))
+
+    private fun submit(task: JobTask) {
         // Progress lives in a notification; ask once on Android 13+, the job runs either way.
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
-        JobEngine.submit(this, TransferTask(sources, destination, move))
+        JobEngine.submit(this, task)
     }
 
     // --- Permission ------------------------------------------------------------
