@@ -427,7 +427,11 @@
 
   // Which release files belong to which card, in display order.
   var GROUPS = {
-    android: [{ test: /\.apk$/i, label: 'Android app' }],
+    // Exact names: the release also carries plugin APKs (FileKit-Media.apk …).
+    android: [
+      { test: /^FileKit\.apk$/i, label: 'Android app' },
+      { test: /^FileKit-Media\.apk$/i, label: 'Media plugin (optional)' }
+    ],
     windows: [
       { test: /-setup\.exe$/i, label: 'Installer' },
       { test: /\.msi$/i, label: 'MSI package' }
