@@ -1,0 +1,97 @@
+# Compression
+
+Every file kind offers the same choices. Levels are named after **quality**, not
+compression strength, so "High" always means "looks or sounds best".
+
+| Mode | What it does |
+|---|---|
+| **High** | Small saving, no visible or audible loss |
+| **Medium** (default) | Good balance for sharing |
+| **Low** | Smallest file that is still usable |
+| **Target size** | The user enters a size (e.g. 1 MB); FileKit searches for the highest quality that fits |
+| **Custom** | Quality, resolution, bitrate and the other knobs below, set by hand |
+
+Before the job runs, FileKit shows an **estimated output size** for each level, from a
+quick sample (first pages, a 10-second clip, a downscaled image).
+
+Two switches appear for every level:
+
+- **Remove metadata** (EXIF/GPS, PDF author and producer, audio tags). Default: on.
+- **Keep original.** Default: on; the result is a new file.
+
+## Presets
+
+### Images (JPG, WEBP, AVIF, HEIC)
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Quality | 90 | 75 | 55 |
+| Longest side | original | original | 1600 px |
+| Chroma | 4:4:4 | 4:2:0 | 4:2:0 |
+
+### Images (PNG)
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Method | lossless re-encode, max deflate | quantise to 256 colours | 256 colours + longest side 1600 px |
+
+### PDF
+
+Images inside the PDF are resampled and recompressed; text and vectors are untouched.
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Image resolution | 200 dpi | 150 dpi | 96 dpi |
+| Image JPEG quality | 85 | 70 | 50 |
+| Extras | object streams, drop unused objects | + subset fonts | + optional greyscale |
+
+### Audio
+
+| | High | Medium | Low |
+|---|---|---|---|
+| AAC / MP3 bitrate | 256 kbps | 128 kbps | 64 kbps |
+| Opus bitrate | 160 kbps | 96 kbps | 48 kbps |
+| Channels | original | original | mono (optional) |
+| Sample rate | original | original | 32 kHz |
+
+### Video
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Max resolution | 1080p | 720p | 480p |
+| H.264 CRF (desktop / ffmpeg) | 20 | 26 | 32 |
+| Bitrate (Android MediaCodec) | 0.10 bits/pixel/frame | 0.07 | 0.045 |
+| Frame rate | original | original | max 30 fps |
+| Audio | 160 kbps AAC | 128 kbps | 64 kbps |
+
+### Archives
+
+For archives the labels change to **Fastest / Normal / Smallest**, because there is no
+quality to lose.
+
+| | Fastest | Normal | Smallest |
+|---|---|---|---|
+| ZIP deflate level | 1 | 6 | 9 |
+| 7Z LZMA2 preset | 1 | 5 | 9 |
+
+## Target size
+
+1. Run the Medium preset on a sample and estimate the full size.
+2. Binary-search the main knob (quality, bitrate or dpi) within the Low…High range, at most 6 tries,
+   on the sample.
+3. Run the full job with the best setting; if the result is still too big, step down once more.
+4. If even Low (plus the smallest resolution step) cannot reach the target, say so and offer the
+   smallest result anyway.
+
+## Custom
+
+The option schema per kind (ids used in `formats.json`):
+
+| Schema | Knobs |
+|---|---|
+| `image-quality` | quality 1–100, longest side, format-specific (chroma, lossless WEBP) |
+| `png-quality` | colours (2–256 or full), longest side |
+| `pdf-quality` | dpi, JPEG quality, greyscale |
+| `audio-quality` | bitrate, channels, sample rate |
+| `video-quality` | max resolution, CRF or bitrate, frame rate, audio bitrate |
+| `archive-level` | level, password (ZIP AES-256 / 7Z AES-256) |

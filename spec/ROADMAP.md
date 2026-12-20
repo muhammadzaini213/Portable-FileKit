@@ -1,0 +1,115 @@
+# Roadmap
+
+`v1.0.0` is the smallest FileKit that deserves the name "offline iLovePDF". Anything
+not needed for that comes after it.
+
+Versions follow `vMAJOR.MINOR.PATCH+BUILD_COUNT` (see the README). Each row below is
+one `MINOR` release; patch releases in between are expected, so `v1.0.0` should land
+around `+18`.
+
+## Definition of done (every version)
+
+- Works on Android **and** desktop, with the same options.
+- All new text in English and Indonesian; checked in light and dark mode.
+- The platform table on the website (`docs/index.html`) is updated.
+- Merged through a pull request; tagged `v…+…`; the release has the APK and the
+  desktop installers attached.
+
+## Versions
+
+### v0.2.0: Foundation
+
+- **App shell:** home grid of tools, recent output files, a "+" action, and Home / Files tabs.
+- **English + Indonesian**, following the system language with an in-app switch.
+- **Light + dark mode**, following the system with an in-app switch (see the theme tokens below).
+- **Job engine:** every tool runs as a job in the background with progress, cancel, a
+  result screen and a history list. See [CONVERSIONS.md](CONVERSIONS.md#jobs).
+- **File manager:** copy, move, rename, delete (to a FileKit trash first), share, new folder,
+  open with another app.
+- **CI:** GitHub Actions builds the APK (signed with the shared debug key from a secret) and the
+  desktop installers for Linux, Windows and macOS, and attaches them to the release.
+
+### v0.3.0: Format graph + images
+
+- `formats.json` registry and the path planner ([CONVERSIONS.md](CONVERSIONS.md)).
+- "Convert to…" menu built from the graph.
+- Images: convert JPG, PNG, WEBP (read HEIC and AVIF), resize, crop, rotate, strip EXIF/GPS.
+- Compression with High / Medium / Low, target size and custom ([COMPRESSION.md](COMPRESSION.md)).
+- Batch mode: many files in, one job.
+
+### v0.4.0: PDF core
+
+- Images → PDF, PDF → images.
+- Merge, split, extract pages, reorder, rotate and delete pages (with page thumbnails).
+- Compress PDF at three levels.
+
+### v0.5.0: Archives
+
+- Create and extract ZIP, with optional AES-256 password.
+- Extract 7Z, TAR, TAR.GZ, TAR.XZ, GZ, BZ2; create 7Z, TAR.GZ, TAR.XZ.
+- Safe extraction: reject `../` and absolute paths, stop on zip-bomb ratios.
+
+### v0.6.0: Audio and video (built-in codecs)
+
+- Android `MediaCodec` / desktop equivalent: convert to AAC/M4A and MP4 (H.264).
+- Compress, trim, extract audio from video.
+
+### v0.7.0: Plugin system + Media plugin
+
+- Plugin API, Settings → Plugins screen, install-through-browser flow ([PLUGINS.md](PLUGINS.md)).
+- **Media plugin** (ffmpeg): MP3, OGG, Opus, FLAC, WAV encode; WEBM, MKV, MOV, GIF; HEIC and AVIF encode.
+
+### v0.8.0: Security and hardening
+
+- PDF password protect and unlock.
+- Metadata scrubber for PDF, images and audio tags.
+- Secure cleanup of the job workspace; "clear all FileKit data" action.
+- Fuzz and abuse tests: broken files, zip bombs, path traversal, huge images, 1 000-file batches.
+- Performance check on a low-end phone (2–3 GB RAM).
+
+### v0.9.0: Release candidate
+
+- Bug fixes only, plus the user guide and the final website.
+
+### v1.0.0: Stable
+
+- The `v0.9` line with its fixes, nothing new.
+
+## After v1.0
+
+In rough order of value:
+
+1. **Office plugin** (LibreOfficeKit, ~140 MB): DOCX/XLSX/PPTX/ODF/RTF → PDF and between Office
+   formats. Desktop uses an installed LibreOffice. Deferred because building LibreOffice for
+   Android is the riskiest piece of work.
+2. **OCR plugin** (Tesseract + English and Indonesian models): searchable PDFs from scans.
+3. Document scanner with the camera (four-corner crop and perspective fix).
+4. PDF redaction, watermark, page numbers, drawn signature.
+5. Video → frames, images → slideshow video.
+6. Obtainium / F-Droid listing.
+
+## Out of scope
+
+- **PDF → Office** (DOCX, XLSX, PPTX). PDF is not built to be turned back into an editable
+  document, and results are poor everywhere. PDF → TXT (text extraction) is in.
+- **RAR.** The unrar licence is not compatible with GPL-3.0.
+- **Cloud, accounts, sync, ads, analytics.**
+- **Google Play.**
+
+## Theme tokens
+
+Dark mode is the dark-gold palette already used by the website. Light mode keeps gold for
+fills only, because `#fed001` text on white fails contrast.
+
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `bg` | `#1b1b1b` | `#f7f7f5` | page |
+| `panel` | `#2d2d2d` | `#ffffff` | cards, toolbar |
+| `panel2` | `#3a3a3a` | `#ececea` | buttons, separators |
+| `border` | `#4a4a4a` | `#d6d6d2` | 1px borders |
+| `accent` | `#fed001` | `#fed001` | fills: primary button, chips, selection bar |
+| `accent-text` | `#fed001` | `#8a6d00` | gold text, icons, links |
+| `accent-bg` | `#3a3200` | `#fff6c2` | icon tiles, selected rows |
+| `on-accent` | `#1a1a00` | `#1a1a00` | text on gold fills |
+| `text` | `#f2f2f2` | `#1d1d1b` | body |
+| `muted` | `#9a9a9a` | `#6b6b66` | labels, hints |

@@ -45,6 +45,19 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 
 > On Android 11 and newer, turn on **Allow access to manage all files** when FileKit asks.
 
+## Roadmap
+
+Planned up to `v1.0.0` — see [spec/ROADMAP.md](spec/ROADMAP.md) and the [milestones](https://github.com/muhammadzaini213/Portable-FileKit/milestones).
+
+| Spec | Content |
+|---|---|
+| [CONVERSIONS.md](spec/CONVERSIONS.md) | format graph, path planning, jobs |
+| [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
+| [PLUGINS.md](spec/PLUGINS.md) | Media, Office, OCR as separate packages |
+| [formats.json](spec/formats.json) | draft format and converter registry |
+
+> PDF → Office and RAR are out of scope on purpose.
+
 ## Installation
 
 ### Android
@@ -125,6 +138,7 @@ Portable-FileKit/
 │       ├── src/fs.rs                # list_dir
 │       └── tauri.conf.json          # identifier id.filekit.app
 ├── docs/                            # GitHub Pages site + README previews
+├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version
 ├── VERSION                          # MAJOR.MINOR.PATCH+BUILD_COUNT
 └── mise.toml                        # Java, Node, Kotlin
