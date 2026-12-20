@@ -315,6 +315,8 @@ class CompressPdfTask(
         val outputs = mutableListOf<File>()
         val errors = mutableListOf<JobError>()
         val level = opts.level ?: Level.MEDIUM
+        var before = 0L
+        var after = 0L
         inputs.forEachIndexed { index, source ->
             ctx.checkCancelled()
             ctx.report(Progress(index, inputs.size, source.name, index.toFloat() / inputs.size))
@@ -344,10 +346,13 @@ class CompressPdfTask(
                     if (Trash(storageRoot).moveIn(listOf(source)).isEmpty()) {
                         Outputs.moveOrCopy(temp, source)
                         outputs += source
+                        before += size; after += source.length()
                         return@forEachIndexed
                     }
                 }
-                outputs += Outputs.place(temp, dir, "${baseName(source)} (compressed).pdf")
+                outputs += Outputs.place(temp, dir, "${baseName(source)} (compressed).pdf").also {
+                    before += size; after += it.length()
+                }
             } catch (e: CancelledException) {
                 throw e
             } catch (e: PdfEncrypted) {
@@ -361,7 +366,7 @@ class CompressPdfTask(
             }
         }
         if (inputs.isNotEmpty()) ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
-        return JobResult(outputs, errors)
+        return JobResult(outputs, errors, before, after)
     }
 
     companion object { const val KIND = "compress_pdf" }

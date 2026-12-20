@@ -91,14 +91,14 @@ class JobService : Service() {
     private fun notifyFinished(record: JobRecord) {
         if (record.state == JobState.CANCELLED) return
         val texts = BaseActivity.wrap(this)
-        val text = if (record.errors.isEmpty()) JobText.state(texts, record.state)
-        else JobText.error(texts, record.errors.first())
+        val text = JobText.summary(texts, record)
         notifications.notify(
             record.id.hashCode(),
             Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_tool_convert)
                 .setContentTitle(JobText.title(texts, record))
-                .setContentText(text)
+                .setContentText(text.substringBefore('\n'))
+                .setStyle(Notification.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .setContentIntent(openJobs())
                 .build(),

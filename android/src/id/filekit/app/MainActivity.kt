@@ -166,8 +166,7 @@ class MainActivity : BaseActivity() {
         if (finished != null) {
             home?.showRecents(Recents(this).list())
             files?.refresh()
-            val text = if (finished.errors.isEmpty()) JobText.state(this, finished.state)
-            else JobText.error(this, finished.errors.first())
+            val text = JobText.summary(this, finished).replace("\n", " · ")
             Toast.makeText(this, "${JobText.title(this, finished)}: $text", Toast.LENGTH_LONG).show()
         }
     }

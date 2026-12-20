@@ -63,4 +63,13 @@ interface JobTask {
     fun run(ctx: JobContext): JobResult
 }
 
-data class JobResult(val outputs: List<File>, val errors: List<JobError>)
+/**
+ * [bytesBefore] / [bytesAfter]: total size of the inputs that produced a smaller output and of
+ * those outputs, for tools that shrink files (the "saved" line of the batch summary).
+ */
+data class JobResult(
+    val outputs: List<File>,
+    val errors: List<JobError>,
+    val bytesBefore: Long = 0,
+    val bytesAfter: Long = 0,
+)
