@@ -38,7 +38,9 @@
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
-**Coming next:** PDF tools (`v0.4`), then archives and audio/video — Android first, desktop follows.
+**PDF (Android):** make a PDF from images (A4, Letter or fit image), turn PDF pages into PNG images (72 / 150 / 300 dpi), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
+
+**Coming next:** archives (`v0.5`), then audio/video and plugins — Android first, desktop follows.
 
 ## Download
 

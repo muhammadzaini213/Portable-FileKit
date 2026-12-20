@@ -37,13 +37,18 @@ Two switches appear for every level:
 
 ### PDF
 
-Images inside the PDF are resampled and recompressed; text and vectors are untouched.
+Text, vectors and fonts are copied as they are; image objects are resampled and
+recompressed. Unused objects and old revisions are dropped, and the original metadata
+(Info and XMP) is removed unless Remove metadata is off.
 
 | | High | Medium | Low |
 |---|---|---|---|
-| Image resolution | 200 dpi | 150 dpi | 96 dpi |
+| Image longest side (max) | 2200 px | 1600 px | 1200 px |
 | Image JPEG quality | 85 | 70 | 50 |
-| Extras | object streams, drop unused objects | + subset fonts | + optional greyscale |
+| Extras | drop unused objects | | + optional greyscale |
+
+PDF compression offers the three levels. Target size and Custom for PDF come later. Images
+with masks, or in colour spaces other than DeviceRGB and DeviceGray, are left as they are.
 
 ### Audio
 

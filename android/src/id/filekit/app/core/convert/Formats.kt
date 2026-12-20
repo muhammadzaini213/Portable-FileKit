@@ -64,7 +64,7 @@ class Registry(
 
     companion object {
         /** Engines this build can run. Grows with each milestone. */
-        val IMPLEMENTED_ENGINES = setOf("image")
+        val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer")
 
         @Volatile private var cached: Registry? = null
 

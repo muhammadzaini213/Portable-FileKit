@@ -13,6 +13,7 @@ import android.widget.TextView
 import id.filekit.app.R
 import id.filekit.app.core.FileEntry
 import id.filekit.app.core.FileRepository
+import id.filekit.app.core.convert.Registry
 import java.io.File
 
 /**
@@ -206,20 +207,37 @@ class FilesView(
     }
 
     private fun showMore() {
-        val single = selectedFiles().singleOrNull()
+        val files = selectedFiles()
+        val single = files.singleOrNull()
+        val registry = Registry.get(context)
+        val formats = files.map { registry.formatOf(it)?.id }
+        val pdfCount = formats.count { it == "pdf" }
+        val hasImage = files.any { registry.formatOf(it)?.kind == "image" }
         PopupMenu(context, moreButton).apply {
             menu.add(0, 1, 0, R.string.select_all)
             menu.add(0, 5, 1, R.string.tool_compress)
             menu.add(0, 4, 1, R.string.tool_images)
+            if (hasImage) menu.add(0, 6, 1, R.string.tool_images_to_pdf)
+            if (pdfCount >= 2) menu.add(0, 7, 1, R.string.tool_merge_pdf)
+            if (single != null && formats.firstOrNull() == "pdf") {
+                menu.add(0, 8, 1, R.string.tool_split_pdf)
+                menu.add(0, 9, 1, R.string.tool_pdf_pages)
+                menu.add(0, 10, 1, R.string.tool_pdf_to_images)
+            }
             menu.add(0, 3, 2, R.string.share)
             if (single != null) menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> { adapter.selectAll(); onSelection() }
                     2 -> single?.let { actions.rename(it) { clearSelection(); refresh() } }
-                    3 -> actions.share(selectedFiles())
-                    4 -> onTool("images", selectedFiles())
-                    5 -> onTool("compress", selectedFiles())
+                    3 -> actions.share(files)
+                    4 -> onTool("images", files)
+                    5 -> onTool("compress", files)
+                    6 -> onTool("images_to_pdf", files)
+                    7 -> onTool("merge_pdf", files)
+                    8 -> onTool("split_pdf", files)
+                    9 -> onTool("pdf_pages", files)
+                    10 -> onTool("pdf_to_images", files)
                 }
                 true
             }

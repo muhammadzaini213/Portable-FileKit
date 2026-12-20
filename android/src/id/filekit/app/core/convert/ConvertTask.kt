@@ -1,6 +1,5 @@
 package id.filekit.app.core.convert
 
-import android.graphics.Bitmap
 import id.filekit.app.core.convert.image.ImageCodec
 import id.filekit.app.core.jobs.CancelledException
 import id.filekit.app.core.jobs.JobContext
@@ -9,12 +8,17 @@ import id.filekit.app.core.jobs.JobResult
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.core.jobs.Outputs
 import id.filekit.app.core.jobs.Progress
+import id.filekit.app.core.pdf.PdfEncrypted
+import id.filekit.app.core.pdf.PdfPageSize
+import id.filekit.app.core.pdf.PdfRender
+import id.filekit.app.core.pdf.PdfUnreadable
 import java.io.File
 
 /**
  * Convert each input to [target] along its planned route. Output goes next to the original
- * as "name (converted).ext" (never overwrites). Writes into the job workspace first and moves
- * the finished file into place, so a cancel or crash never leaves half a file behind.
+ * as "name (converted).ext" (never overwrites); PDF → images writes one file per page.
+ * Writes into the job workspace first and moves the finished file into place, so a cancel or
+ * crash never leaves half a file behind.
  */
 class ConvertTask(
     private val registry: Registry,
@@ -41,6 +45,10 @@ class ConvertTask(
                 throw e
             } catch (e: UnsupportedRoute) {
                 errors += JobError(source.name, "no_route")
+            } catch (e: PdfEncrypted) {
+                errors += JobError(source.name, "pdf_encrypted")
+            } catch (e: PdfUnreadable) {
+                errors += JobError(source.name, "pdf_unreadable", e.message.orEmpty())
             } catch (e: ImageCodec.UnreadableImage) {
                 errors += JobError(source.name, "unreadable", e.message.orEmpty())
             } catch (e: OutOfMemoryError) {
@@ -49,33 +57,51 @@ class ConvertTask(
                 errors += JobError(source.name, "failed", e.message ?: e.javaClass.simpleName)
             }
         }
-        ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
+        if (inputs.isNotEmpty()) ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
         return JobResult(outputs, errors)
     }
 
-    private fun convertOne(source: File, ctx: JobContext): File {
+    private fun convertOne(source: File, ctx: JobContext): List<File> {
         val from = registry.formatOf(source) ?: throw UnsupportedRoute()
         val route = planner.routesFrom(from).firstOrNull { it.to.id == target.id } ?: throw UnsupportedRoute()
         if (route.lockedBy(registry).isNotEmpty()) throw UnsupportedRoute()
+        val engines = route.edges.map { it.engine }
+        if ("pdf-writer" in engines) return imageToPdf(source, from, ctx)
+        if ("pdf-renderer" in engines) return pdfToImages(source, ctx)
 
-        var bitmap: Bitmap? = null
-        for (edge in route.edges) {
-            ctx.checkCancelled()
-            when {
-                edge.engine == "image" && edge.to == "hub:bitmap" -> bitmap = ImageCodec.decode(source, edge.from)
-                edge.engine == "image" && edge.from == "hub:bitmap" -> Unit // encoded below
-                else -> throw UnsupportedRoute()
-            }
-        }
-        val image = bitmap ?: throw UnsupportedRoute()
+        val bitmap = route.edges.firstOrNull { it.engine == "image" && it.to == "hub:bitmap" }
+            ?.let { ImageCodec.decode(source, it.from) } ?: throw UnsupportedRoute()
         val ext = target.extensions.first()
         val temp = File(ctx.workspace, "out.$ext")
-        temp.outputStream().use { ImageCodec.encode(image, target.id, quality, it) }
-        image.recycle()
+        temp.outputStream().use { ImageCodec.encode(bitmap, target.id, quality, it) }
+        bitmap.recycle()
         ctx.checkCancelled()
 
         val dir = source.parentFile ?: throw UnsupportedRoute()
-        return Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext")
+        return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext"))
+    }
+
+    private fun imageToPdf(source: File, from: Format, ctx: JobContext): List<File> {
+        val temp = File(ctx.workspace, "out.pdf")
+        PdfRender.imagesToPdf(temp, listOf(source to from.id), PdfPageSize.FIT) { ctx.checkCancelled() }
+        ctx.checkCancelled()
+        val dir = source.parentFile ?: throw UnsupportedRoute()
+        return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).pdf"))
+    }
+
+    private fun pdfToImages(source: File, ctx: JobContext): List<File> {
+        val dir = source.parentFile ?: throw UnsupportedRoute()
+        val ext = target.extensions.first()
+        val base = source.name.substringBeforeLast('.', source.name)
+        val outputs = mutableListOf<File>()
+        PdfRender.renderPages(source, CONVERT_DPI) { pageIndex, _, bitmap ->
+            ctx.checkCancelled()
+            val temp = File(ctx.workspace, "page${pageIndex + 1}.$ext")
+            temp.outputStream().use { ImageCodec.encode(bitmap, target.id, quality, it) }
+            outputs += Outputs.place(temp, dir, "$base-page-${pageIndex + 1}.$ext")
+        }
+        ctx.checkCancelled()
+        return outputs
     }
 
     private fun File.nameWithoutFormat(format: Format): String {
@@ -89,5 +115,6 @@ class ConvertTask(
     companion object {
         const val KIND = "convert"
         const val DEFAULT_QUALITY = 90
+        const val CONVERT_DPI = 150
     }
 }

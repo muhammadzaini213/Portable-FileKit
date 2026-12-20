@@ -33,6 +33,17 @@ import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.ui.ConvertFlow
 import id.filekit.app.ui.CompressDialog
 import id.filekit.app.core.compress.CompressTask
+import id.filekit.app.core.pdf.CompressPdfTask
+import id.filekit.app.core.pdf.ImagesToPdfTask
+import id.filekit.app.core.pdf.MergePdfTask
+import id.filekit.app.core.pdf.PdfEditTask
+import id.filekit.app.core.pdf.PdfToImagesTask
+import id.filekit.app.core.pdf.SplitPdfTask
+import id.filekit.app.ui.MergePdfDialog
+import id.filekit.app.ui.PdfEditDialog
+import id.filekit.app.ui.PdfImagesToPdfDialog
+import id.filekit.app.ui.PdfToImagesDialog
+import id.filekit.app.ui.SplitPdfDialog
 import id.filekit.app.ui.ImageToolsDialog
 import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.jobs.TransferTask
@@ -76,7 +87,40 @@ class MainActivity : BaseActivity() {
     private val compressDialog by lazy {
         CompressDialog(this) { sources, options ->
             files?.clearSelection()
-            submit(CompressTask(Registry.get(this), sources, options, root))
+            val registry = Registry.get(this)
+            val pdfs = sources.filter { registry.formatOf(it)?.id == "pdf" }
+            if (pdfs.isNotEmpty()) submit(CompressPdfTask(registry, pdfs, options, root))
+            else submit(CompressTask(registry, sources, options, root))
+        }
+    }
+    private val imagesToPdf by lazy {
+        PdfImagesToPdfDialog(this) { sources, size ->
+            files?.clearSelection()
+            submit(ImagesToPdfTask(Registry.get(this), sources, size))
+        }
+    }
+    private val pdfToImages by lazy {
+        PdfToImagesDialog(this) { sources, dpi ->
+            files?.clearSelection()
+            submit(PdfToImagesTask(Registry.get(this), sources, dpi))
+        }
+    }
+    private val mergePdf by lazy {
+        MergePdfDialog(this) { sources ->
+            files?.clearSelection()
+            submit(MergePdfTask(Registry.get(this), sources))
+        }
+    }
+    private val splitPdf by lazy {
+        SplitPdfDialog(this) { file, mode, pages, range ->
+            files?.clearSelection()
+            submit(SplitPdfTask(Registry.get(this), file, mode, pages, range))
+        }
+    }
+    private val pdfEdit by lazy {
+        PdfEditDialog(this) { file, edits ->
+            files?.clearSelection()
+            submit(PdfEditTask(Registry.get(this), file, edits))
         }
     }
     private var home: HomeView? = null
@@ -173,6 +217,11 @@ class MainActivity : BaseActivity() {
                     "convert" -> convertFlow.start(picked)
                     "images" -> imageTools.start(picked)
                     "compress" -> compressDialog.start(picked)
+                    "images_to_pdf" -> imagesToPdf.start(picked)
+                    "pdf_to_images" -> pdfToImages.start(picked)
+                    "merge_pdf" -> mergePdf.start(picked)
+                    "split_pdf" -> splitPdf.start(picked)
+                    "pdf_pages" -> pdfEdit.start(picked)
                 }
             },
         )
@@ -293,6 +342,11 @@ class MainActivity : BaseActivity() {
             "convert" -> R.string.convert_pick_files
             "images" -> R.string.image_tools_pick_files
             "compress" -> R.string.compress_pick_files
+            "images_to_pdf" -> R.string.pdf_images_pick
+            "pdf_to_images" -> R.string.pdf_to_images_pick
+            "merge_pdf" -> R.string.pdf_merge_pick
+            "split_pdf" -> R.string.pdf_split_pick
+            "pdf_pages" -> R.string.pdf_edit_pick
             else -> null
         }
         if (hint != null && tool.available) {

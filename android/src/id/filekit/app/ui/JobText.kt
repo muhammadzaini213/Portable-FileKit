@@ -5,6 +5,12 @@ import id.filekit.app.R
 import id.filekit.app.core.compress.CompressTask
 import id.filekit.app.core.convert.ConvertTask
 import id.filekit.app.core.image.ImageEditTask
+import id.filekit.app.core.pdf.CompressPdfTask
+import id.filekit.app.core.pdf.ImagesToPdfTask
+import id.filekit.app.core.pdf.MergePdfTask
+import id.filekit.app.core.pdf.PdfEditTask
+import id.filekit.app.core.pdf.PdfToImagesTask
+import id.filekit.app.core.pdf.SplitPdfTask
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobRecord
@@ -22,6 +28,16 @@ object JobText {
         }
         if (record.kind == CompressTask.KIND) return context.resources.getQuantityString(R.plurals.job_compress, n, n)
         if (record.kind == ImageEditTask.KIND) return context.resources.getQuantityString(R.plurals.job_image_edit, n, n)
+        val pdfRes = when (record.kind) {
+            ImagesToPdfTask.KIND -> R.plurals.job_images_to_pdf
+            PdfToImagesTask.KIND -> R.plurals.job_pdf_to_images
+            MergePdfTask.KIND -> R.plurals.job_merge_pdf
+            PdfEditTask.KIND -> R.plurals.job_pdf_edit
+            SplitPdfTask.KIND -> R.plurals.job_split_pdf
+            CompressPdfTask.KIND -> R.plurals.job_compress_pdf
+            else -> 0
+        }
+        if (pdfRes != 0) return context.resources.getQuantityString(pdfRes, n, n)
         val res = when (record.kind) {
             TransferTask.KIND_COPY -> R.plurals.job_copy
             TransferTask.KIND_MOVE -> R.plurals.job_move
@@ -54,6 +70,12 @@ object JobText {
             "not_smaller" -> context.getString(R.string.job_error_not_smaller)
             "already_under_target" -> context.getString(R.string.job_error_under_target, size(context, error.detail))
             "target_missed" -> context.getString(R.string.job_error_target_missed, size(context, error.detail))
+            "not_image" -> context.getString(R.string.job_error_not_image)
+            "not_pdf" -> context.getString(R.string.job_error_not_pdf)
+            "pdf_encrypted" -> context.getString(R.string.job_error_pdf_encrypted)
+            "pdf_unreadable" -> context.getString(R.string.job_error_pdf_unreadable)
+            "pdf_no_pages" -> context.getString(R.string.job_error_pdf_no_pages)
+            "pdf_bad_range" -> context.getString(R.string.job_error_pdf_bad_range, error.detail.toIntOrNull() ?: 0)
             else -> context.getString(R.string.error_failed, error.detail.ifBlank { error.code })
         }
         return if (error.file.isBlank()) text else "${error.file}: $text"

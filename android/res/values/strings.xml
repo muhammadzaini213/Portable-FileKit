@@ -44,6 +44,8 @@
     <string name="tool_images_to_pdf">Images to PDF</string>
     <string name="tool_merge_pdf">Merge PDF</string>
     <string name="tool_split_pdf">Split PDF</string>
+    <string name="tool_pdf_pages">Edit PDF pages</string>
+    <string name="tool_pdf_to_images">PDF to images</string>
     <string name="tool_zip">Zip</string>
     <string name="tool_extract">Extract</string>
     <string name="tool_audio">Audio</string>
@@ -193,7 +195,7 @@
 
     <!-- Compress -->
     <string name="compress">Compress</string>
-    <string name="compress_pick_files">Select images here, then tap ⋮ › Compress.</string>
+    <string name="compress_pick_files">Select images or PDFs here, then tap ⋮ › Compress.</string>
     <string name="compress_none">Only JPG, PNG and WebP images can be compressed for now.</string>
     <plurals name="compress_skipped">
         <item quantity="one">%1$d file is skipped: only JPG, PNG and WebP for now.</item>
@@ -232,4 +234,111 @@
     <string name="job_error_not_smaller">already well compressed; no smaller file was made</string>
     <string name="job_error_under_target">already %1$s, within the target; left as is</string>
     <string name="job_error_target_missed">could not reach the target; the smallest result is %1$s</string>
+
+    <!-- PDF -->
+    <string name="pdf_images_pick">Select images in Files, then tap ⋮ › Images to PDF.</string>
+    <string name="pdf_to_images_pick">Select a PDF in Files, then tap ⋮ › PDF to images.</string>
+    <string name="pdf_merge_pick">Select two or more PDFs in Files, then tap ⋮ › Merge PDF.</string>
+    <string name="pdf_split_pick">Select a PDF in Files, then tap ⋮ › Split PDF.</string>
+    <string name="pdf_edit_pick">Select a PDF in Files, then tap ⋮ › Edit PDF pages.</string>
+    <string name="pdf_images_none">No images selected.</string>
+    <plurals name="pdf_images_skipped">
+        <item quantity="one">%1$d file is skipped: only images can make a PDF.</item>
+        <item quantity="other">%1$d files are skipped: only images can make a PDF.</item>
+    </plurals>
+    <plurals name="pdf_images_title">
+        <item quantity="one">Images to PDF: %1$d image</item>
+        <item quantity="other">Images to PDF: %1$d images</item>
+    </plurals>
+    <string name="pdf_page_size">Page size</string>
+    <string name="pdf_size_a4">A4</string>
+    <string name="pdf_size_letter">Letter</string>
+    <string name="pdf_size_fit">Fit image</string>
+    <string name="pdf_images_note">One image per page. The PDF is saved next to the first image.</string>
+    <string name="pdf_create">Create PDF</string>
+    <string name="pdf_only_none">No PDF selected.</string>
+    <plurals name="pdf_only_skipped">
+        <item quantity="one">%1$d file is skipped: this works on PDFs only.</item>
+        <item quantity="other">%1$d files are skipped: this works on PDFs only.</item>
+    </plurals>
+    <string name="pdf_dpi">Resolution</string>
+    <string name="pdf_dpi_note">One PNG image per page, saved next to the PDF.</string>
+    <string name="pdf_convert">Convert</string>
+    <plurals name="pdf_to_images_title">
+        <item quantity="one">PDF to images: %1$d PDF</item>
+        <item quantity="other">PDF to images: %1$d PDFs</item>
+    </plurals>
+    <plurals name="pdf_merge_title">
+        <item quantity="one">Merge %1$d PDF</item>
+        <item quantity="other">Merge %1$d PDFs</item>
+    </plurals>
+    <string name="pdf_merge_none">Select two or more PDFs.</string>
+    <string name="pdf_merge_order">Pages are joined in the order shown.</string>
+    <string name="pdf_merge">Merge</string>
+    <string name="pdf_split_one">Select exactly one PDF.</string>
+    <plurals name="pdf_page_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="pdf_split_mode">Split style</string>
+    <string name="pdf_split_each">Every page</string>
+    <string name="pdf_split_every">Every N pages</string>
+    <string name="pdf_split_extract">Extract pages</string>
+    <string name="pdf_split_n">Pages per file</string>
+    <string name="pdf_split_n_error">Enter a number from 1 to %1$d</string>
+    <string name="pdf_split_range_hint">Pages, for example 1-3,5</string>
+    <string name="pdf_split_title">Split PDF</string>
+    <string name="pdf_split_action">Split</string>
+    <string name="pdf_edit_one">Select exactly one PDF.</string>
+    <string name="pdf_edit_note">Rotate, reorder or remove pages, then apply.</string>
+    <plurals name="pdf_edit_title">
+        <item quantity="one">Edit %1$d page</item>
+        <item quantity="other">Edit %1$d pages</item>
+    </plurals>
+    <string name="pdf_page_n">Page %1$d</string>
+    <string name="pdf_rotate">Rotate 90°</string>
+    <string name="pdf_move_up">Move up</string>
+    <string name="pdf_move_down">Move down</string>
+    <string name="pdf_delete_page">Delete page</string>
+    <string name="pdf_keep_page">Keep at least one page.</string>
+    <string name="pdf_apply">Apply</string>
+    <string name="pdf_compress_note">Text and vectors stay as they are; images are resampled and recompressed. Old unused objects and metadata are dropped.</string>
+    <string name="compress_high_pdf_hint">Images up to 2200 px, JPEG 85 — best looks</string>
+    <string name="compress_medium_pdf_hint">Images up to 1600 px, JPEG 70</string>
+    <string name="compress_low_pdf_hint">Images up to 1200 px, JPEG 50</string>
+    <string name="pdf_greyscale">Convert images to greyscale</string>
+    <plurals name="compress_pdf_title">
+        <item quantity="one">Compress %1$d PDF</item>
+        <item quantity="other">Compress %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_images_to_pdf">
+        <item quantity="one">Make PDF from %1$d image</item>
+        <item quantity="other">Make PDF from %1$d images</item>
+    </plurals>
+    <plurals name="job_pdf_to_images">
+        <item quantity="one">PDF to %1$d image</item>
+        <item quantity="other">PDF to %1$d images</item>
+    </plurals>
+    <plurals name="job_merge_pdf">
+        <item quantity="one">Merge %1$d PDF</item>
+        <item quantity="other">Merge %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_pdf_edit">
+        <item quantity="one">Edit %1$d PDF</item>
+        <item quantity="other">Edit %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_split_pdf">
+        <item quantity="one">Split %1$d PDF</item>
+        <item quantity="other">Split %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_compress_pdf">
+        <item quantity="one">Compress %1$d PDF</item>
+        <item quantity="other">Compress %1$d PDFs</item>
+    </plurals>
+    <string name="job_error_not_image">not an image (only images can make a PDF)</string>
+    <string name="job_error_not_pdf">not a PDF file</string>
+    <string name="job_error_pdf_encrypted">this PDF is password protected; unlocking comes in v0.8</string>
+    <string name="job_error_pdf_unreadable">this PDF could not be opened (damaged, or a type FileKit cannot read)</string>
+    <string name="job_error_pdf_no_pages">no pages left</string>
+    <string name="job_error_pdf_bad_range">enter pages from 1 to %1$d, for example 1-3,5</string>
 </resources>
