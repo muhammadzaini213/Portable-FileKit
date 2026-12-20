@@ -1,0 +1,17 @@
+# Android (Gradle-free build output)
+android/build/
+*.apk
+*.keystore
+*.jks
+
+# Desktop / Tauri
+desktop/node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

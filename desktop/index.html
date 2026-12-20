@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FileKit</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <span class="wordmark">FileKit</span>
+      <button id="up" class="btn" title="Up one folder">↑</button>
+      <span id="path" class="path"></span>
+    </header>
+    <main>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty" hidden>This folder is empty</p>
+      <p id="error" class="error" hidden></p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

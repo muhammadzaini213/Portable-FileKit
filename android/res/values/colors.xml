@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark-gold house style: same tokens as docs/index.html and desktop/src/style.css. -->
+<resources>
+    <color name="bg">#1B1B1B</color>
+    <color name="panel">#2D2D2D</color>
+    <color name="panel2">#3A3A3A</color>
+    <color name="border">#4A4A4A</color>
+    <color name="gold">#FED001</color>
+    <color name="gold_bg">#3A3200</color>
+    <color name="on_gold">#1A1A00</color>
+    <color name="text">#F2F2F2</color>
+    <color name="muted">#9A9A9A</color>
+</resources>

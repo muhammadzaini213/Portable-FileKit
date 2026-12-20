@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FileKit</string>
+    <string name="permission_needed">FileKit needs storage access to browse your files.</string>
+    <string name="grant_access">Grant access</string>
+    <string name="empty_folder">This folder is empty</string>
+    <string name="up">Up</string>
+</resources>

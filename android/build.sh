@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# FileKit Android build without Gradle.
+#
+# Pipeline: aapt2 compile/link -> javac (R.java) -> kotlinc -> d8 -> zip -> zipalign -> apksigner
+#
+# Usage: ./build.sh [build|install|run|clean]   (default: build)
+#
+# Needs:
+#   ANDROID_HOME  (default ~/SDKs/android) with build-tools and platforms installed
+#   JDK 17+       (javac, keytool, jar)
+#   kotlinc       on PATH, or KOTLIN_HOME pointing to the Kotlin compiler dir
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+# --- Config ------------------------------------------------------------------
+APP_ID="id.filekit.app"
+APP_NAME="FileKit"
+# Version comes from ../VERSION (MAJOR.MINOR.PATCH+BUILD_COUNT), see scripts/version.py.
+# versionName = MAJOR.MINOR.PATCH, versionCode = BUILD_COUNT.
+VERSION_FULL="$(tr -d '[:space:]' < ../VERSION)"
+[[ "$VERSION_FULL" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]] \
+    || { echo "error: ../VERSION must look like 1.2.3+45, got '$VERSION_FULL'" >&2; exit 1; }
+VERSION_NAME="${BASH_REMATCH[1]}"
+VERSION_CODE="${BASH_REMATCH[2]}"
+MIN_SDK=26
+TARGET_SDK=34
+JVM_TARGET=11
+
+ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/SDKs/android}}"
+BUILD_TOOLS_VERSION="${BUILD_TOOLS_VERSION:-34.0.0}"
+BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+ANDROID_JAR="$ANDROID_HOME/platforms/android-$TARGET_SDK/android.jar"
+
+OUT="build"
+APK_UNSIGNED="$OUT/$APP_NAME-unsigned.apk"
+APK_ALIGNED="$OUT/$APP_NAME-aligned.apk"
+APK="$OUT/$APP_NAME-debug.apk"
+KEYSTORE="${KEYSTORE:-$OUT/debug.keystore}"
+
+log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+find_kotlin_lib() {
+    if [[ -n "${KOTLIN_HOME:-}" ]]; then
+        KOTLINC="$KOTLIN_HOME/bin/kotlinc"
+    else
+        KOTLINC="$(command -v kotlinc || true)"
+        [[ -n "$KOTLINC" ]] || die "kotlinc not found. Install it (e.g. 'mise use kotlin@2') or set KOTLIN_HOME."
+        # mise shims point elsewhere; ask mise for the real install dir when possible.
+        if command -v mise >/dev/null && mise where kotlin >/dev/null 2>&1; then
+            KOTLIN_HOME="$(mise where kotlin)"
+        else
+            KOTLIN_HOME="$(cd "$(dirname "$(readlink -f "$KOTLINC")")/.." && pwd)"
+        fi
+    fi
+    KOTLIN_STDLIB="$KOTLIN_HOME/lib/kotlin-stdlib.jar"
+    [[ -f "$KOTLIN_STDLIB" ]] || die "kotlin-stdlib.jar not found at $KOTLIN_STDLIB"
+}
+
+check_tools() {
+    [[ -d "$BT" ]] || die "build-tools $BUILD_TOOLS_VERSION not found in $ANDROID_HOME"
+    [[ -f "$ANDROID_JAR" ]] || die "android-$TARGET_SDK platform not found in $ANDROID_HOME"
+    for t in javac jar keytool zip; do
+        command -v "$t" >/dev/null || die "'$t' not found on PATH"
+    done
+    find_kotlin_lib
+}
+
+# --- Steps -------------------------------------------------------------------
+build() {
+    check_tools
+    rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk "$OUT/res.zip"
+    mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+
+    log "aapt2: compile resources"
+    "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
+
+    log "aapt2: link manifest + resources"
+    "$BT/aapt2" link \
+        -I "$ANDROID_JAR" \
+        --manifest AndroidManifest.xml \
+        --min-sdk-version "$MIN_SDK" \
+        --target-sdk-version "$TARGET_SDK" \
+        --version-code "$VERSION_CODE" \
+        --version-name "$VERSION_NAME" \
+        --java "$OUT/gen" \
+        -o "$APK_UNSIGNED" \
+        "$OUT/res.zip"
+
+    log "javac: R.java"
+    find "$OUT/gen" -name '*.java' > "$OUT/java-sources.txt"
+    javac --release "$JVM_TARGET" -nowarn \
+        -classpath "$ANDROID_JAR" \
+        -d "$OUT/classes" \
+        @"$OUT/java-sources.txt"
+
+    log "kotlinc: app sources"
+    find src -name '*.kt' > "$OUT/kt-sources.txt"
+    "$KOTLINC" \
+        -jvm-target "$JVM_TARGET" \
+        -no-reflect \
+        -classpath "$ANDROID_JAR:$OUT/classes" \
+        -d "$OUT/classes" \
+        @"$OUT/kt-sources.txt"
+
+    log "d8: dex classes + kotlin stdlib"
+    jar cf "$OUT/classes.jar" -C "$OUT/classes" .
+    "$BT/d8" --release \
+        --min-api "$MIN_SDK" \
+        --lib "$ANDROID_JAR" \
+        --output "$OUT/dex" \
+        "$OUT/classes.jar" "$KOTLIN_STDLIB"
+
+    log "package dex into APK"
+    (cd "$OUT/dex" && zip -q -u "../$(basename "$APK_UNSIGNED")" classes*.dex)
+
+    log "zipalign"
+    "$BT/zipalign" -f -p 4 "$APK_UNSIGNED" "$APK_ALIGNED"
+
+    if [[ ! -f "$KEYSTORE" ]]; then
+        log "keytool: create debug keystore ($KEYSTORE)"
+        keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" >/dev/null
+    fi
+
+    log "apksigner: sign"
+    "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+        --out "$APK" "$APK_ALIGNED"
+
+    log "done: $APK"
+}
+
+install() {
+    [[ -f "$APK" ]] || build
+    "$ANDROID_HOME/platform-tools/adb" install -r "$APK"
+}
+
+run() {
+    install
+    "$ANDROID_HOME/platform-tools/adb" shell am start -n "$APP_ID/.MainActivity"
+}
+
+clean() { rm -rf "$OUT"; log "cleaned"; }
+
+case "${1:-build}" in
+    build|install|run|clean) "$1" ;;
+    *) die "unknown command '$1' (use build|install|run|clean)" ;;
+esac

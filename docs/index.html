@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FileKit: manage, compress and convert files on phone and PC</title>
+<meta name="description" content="FileKit is a small file manager for Android and desktop. Browse folders, compress archives and convert files on your own device.">
+<meta name="theme-color" content="#1b1b1b">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:title" content="FileKit">
+<meta property="og:description" content="Manage, compress and convert files on Android, Windows, macOS and Linux.">
+<meta property="og:image" content="icon.png">
+<style>
+  :root {
+    --bg: #1b1b1b;
+    --panel: #2d2d2d;
+    --panel2: #3a3a3a;
+    --border: #4a4a4a;
+    --accent: #fed001;
+    --accent-bg: #3a3200;
+    --ink-on-accent: #1a1a00;
+    --text: #f2f2f2;
+    --muted: #9a9a9a;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+  /* Header: wordmark and nav, same as the desktop app toolbar */
+  header.top {
+    position: sticky; top: 0; z-index: 10; background: rgba(27,27,27,.92);
+    backdrop-filter: blur(8px); border-bottom: 1px solid #2d2d2d;
+  }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .wordmark {
+    margin: 0; font-size: 18px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700;
+  }
+  nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a {
+    color: var(--muted); text-decoration: none; font-size: 13px; padding: 7px 10px;
+    border-radius: 10px; letter-spacing: .04em;
+  }
+  nav a:hover { color: var(--text); background: var(--panel); }
+  @media (max-width: 640px) { nav a.opt { display: none; } }
+
+  /* Buttons, pills and cards */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px;
+    color: var(--text); background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 16px; text-decoration: none; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); font-weight: 600; }
+  .btn.primary:hover { background: #ffe03d; }
+  .btn.ghost { background: var(--panel); border-color: var(--accent); color: var(--accent); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+    border-radius: 999px; background: var(--panel); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px #fed00188; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+  }
+  .label {
+    margin: 0 0 10px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+  section { padding: 72px 0; }
+  section + section { border-top: 1px solid #262626; }
+  h2.title { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+  p.lead { margin: 0 0 28px; color: var(--muted); max-width: 640px; }
+
+  /* Hero */
+  .hero { padding: 64px 0 72px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } }
+  .hero h1 { margin: 16px 0 14px; font-size: clamp(32px, 5vw, 50px); line-height: 1.08; letter-spacing: -.01em; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { margin: 0 0 26px; color: var(--muted); font-size: 17px; max-width: 520px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .fine { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+
+  /* Desktop window + phone mock, drawn in CSS */
+  .stage { position: relative; height: 420px; }
+  .window {
+    position: absolute; right: 0; top: 0; width: 86%; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 30px 60px #0008;
+  }
+  .window .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .window .bar b { color: var(--accent); letter-spacing: .18em; font-size: 13px; }
+  .window .bar .pill { margin-left: auto; padding: 4px 9px; font-size: 10.5px; }
+  .path { font-family: var(--mono); font-size: 11px; color: var(--accent); background: #1b1b1b; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; margin-bottom: 8px; }
+  .rows { background: #141414; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .rows div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 9px; font-size: 11.5px; border-bottom: 1px solid #262626; border-left: 2px solid transparent; }
+  .rows div:last-child { border-bottom: 0; }
+  .rows div.sel { background: var(--accent-bg); border-left-color: var(--accent); }
+  .rows span:last-child { color: var(--muted); font-family: var(--mono); font-size: 10px; }
+  .phone {
+    position: absolute; left: 0; bottom: 0; width: 210px; height: 360px; background: #111;
+    border: 2px solid #3a3a3a; border-radius: 28px; padding: 12px 9px; box-shadow: 0 30px 60px #000a;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .phone .head { display: flex; justify-content: space-between; align-items: center; padding: 0 3px; }
+  .phone .head b { color: var(--accent); font-size: 10px; letter-spacing: .16em; }
+  .phone .head span { font-size: 8px; color: var(--ink-on-accent); background: var(--accent); border-radius: 6px; padding: 2px 6px; font-weight: 700; }
+  .phone .path { font-size: 8.5px; padding: 5px 7px; margin: 0; }
+  .phone .rows { flex: 1; background: var(--panel); border-radius: 12px; }
+  .phone .rows div { font-size: 9.5px; padding: 7px 8px; }
+  .phone .rows span:last-child { font-size: 8px; }
+  .progress { height: 6px; background: var(--panel2); border-radius: 999px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 999px; animation: fill 4s ease-in-out infinite; }
+  @keyframes fill { 0% { width: 8%; } 70%,100% { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .progress i { animation: none; width: 64%; } }
+  @media (max-width: 860px) { .stage { height: 400px; max-width: 520px; } }
+  @media (max-width: 480px) { .phone { width: 170px; height: 300px; } .window { width: 92%; } }
+
+  /* Features */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 860px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr; } }
+  .feature h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tag { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; border-radius: 6px; padding: 2px 6px; background: var(--accent); color: var(--ink-on-accent); }
+  .tag.soon { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .icon {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg);
+    border: 1px solid var(--accent); display: grid; place-items: center; margin-bottom: 14px;
+  }
+  .icon svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+  .step { position: relative; padding-top: 52px; }
+  .step::before {
+    counter-increment: step; content: counter(step); position: absolute; top: 16px; left: 18px;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--ink-on-accent);
+    font-weight: 700; font-size: 13px; display: grid; place-items: center;
+  }
+  .step h3 { margin: 0 0 6px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* Downloads */
+  .downloads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .downloads { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .downloads { grid-template-columns: 1fr; } }
+  .dl { display: flex; flex-direction: column; gap: 12px; }
+  .dl.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .dl h3 { margin: 0; font-size: 17px; }
+  .dl .req { color: var(--muted); font-size: 12.5px; margin: -6px 0 0; }
+  .dl .files { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .dl .files .btn { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 13px; padding: 9px 12px; }
+  .dl .files .btn small { font-family: var(--mono); font-size: 11px; opacity: .75; white-space: nowrap; }
+  .release-meta { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
+  .release-meta code { font-family: var(--mono); color: var(--accent); }
+
+  /* Platform table */
+  .table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #3a3a3a; }
+  th { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td:first-child { color: var(--text); }
+  td.y { color: var(--accent); }
+  td.n { color: var(--muted); }
+
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .notes { grid-template-columns: 1fr; } }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  .notes li { margin: 6px 0; }
+  .notes li b { color: var(--text); font-weight: 600; }
+  code.k { font-family: var(--mono); font-size: 12.5px; color: var(--accent); background: #1b1b1b; border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
+
+  footer { border-top: 1px solid #262626; padding: 30px 0 40px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  footer .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icon.png" alt=""><span class="wordmark">FileKit</span></a>
+    <nav>
+      <a class="opt" href="#features">Features</a>
+      <a class="opt" href="#start">How it works</a>
+      <a class="opt" href="#platforms">Platforms</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/muhammadzaini213/Portable-FileKit">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="pill"><span class="dot"></span>Free · open source · works offline</span>
+        <h1>Manage, <em>compress</em> and convert your files in one small app.</h1>
+        <p>FileKit is a light file manager for your phone and your PC. Browse folders, pack and unpack archives, and turn files into other formats. Everything stays on your own device.</p>
+        <div class="cta">
+          <a class="btn primary" href="#download" id="heroDownload">Download FileKit</a>
+          <a class="btn ghost" href="https://github.com/muhammadzaini213/Portable-FileKit">View on GitHub</a>
+        </div>
+        <div class="fine">Android 8.0+ app &nbsp;·&nbsp; Windows · macOS · Linux desktop</div>
+      </div>
+
+      <div class="stage" aria-hidden="true">
+        <div class="window">
+          <div class="bar"><b>FILEKIT</b><span class="pill"><span class="dot"></span>3 items selected</span></div>
+          <div class="path">~/Documents/Projects</div>
+          <div class="rows">
+            <div><span>📁 Invoices</span><span>Folder</span></div>
+            <div class="sel"><span>📁 Photos 2026</span><span>Folder</span></div>
+            <div class="sel"><span>📄 report-final.pdf</span><span>1.4 MB</span></div>
+            <div class="sel"><span>📄 cover.png</span><span>842 KB</span></div>
+            <div><span>📦 backup.zip</span><span>212.0 MB</span></div>
+            <div><span>🎵 interview.flac</span><span>31.7 MB</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="head"><b>FILEKIT</b><span>ZIP</span></div>
+          <div class="path">/storage/emulated/0</div>
+          <div class="rows">
+            <div><span>📁 DCIM</span><span>Folder</span></div>
+            <div class="sel"><span>📁 Download</span><span>Folder</span></div>
+            <div><span>📁 Music</span><span>Folder</span></div>
+            <div><span>📄 notes.txt</span><span>4 KB</span></div>
+            <div><span>📦 photos.zip</span><span>58 MB</span></div>
+          </div>
+          <div class="progress"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="label">Features</div>
+      <h2 class="title">Three tools, one app</h2>
+      <p class="lead">FileKit does the file jobs you would normally need three apps for. It is early work: browsing works today, compress and convert are next.</p>
+      <div class="grid3">
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+          <h3>Browse <span class="tag">Ready</span></h3>
+          <p>Open any folder on your phone or computer, folders first and sorted by name.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg></div>
+          <h3>Organize <span class="tag soon">Next</span></h3>
+          <p>Copy, move, rename and delete files, one at a time or many at once.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg></div>
+          <h3>Compress <span class="tag soon">Planned</span></h3>
+          <p>Pack files into a ZIP archive and unpack archives you receive.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
+          <h3>Convert <span class="tag soon">Planned</span></h3>
+          <p>Turn files into other formats, for example images and documents, right on the device.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+          <h3>Private by design</h3>
+          <p>No account, no cloud upload and no analytics. Your files never leave your device.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <h3>Small and fast</h3>
+          <p>Plain Kotlin on Android and Tauri on desktop keep the download small and the app quick to start.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="label">How it works</div>
+      <h2 class="title">Ready in under a minute</h2>
+      <p class="lead">No sign-up and no setup. Install it and open a folder.</p>
+      <div class="steps">
+        <div class="card step">
+          <h3>Download</h3>
+          <p>Get <code class="k">FileKit.apk</code> for Android or the installer for your computer.</p>
+        </div>
+        <div class="card step">
+          <h3>Allow file access</h3>
+          <p>On Android 11 and newer, turn on <b>Allow access to manage all files</b> when FileKit asks.</p>
+        </div>
+        <div class="card step">
+          <h3>Open a folder</h3>
+          <p>Tap a folder to open it and use <b>Back</b> or <b>↑</b> to go up a level.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <div class="label">Download</div>
+      <h2 class="title">Get FileKit</h2>
+      <p class="lead">Every file comes from the latest GitHub release. Your platform is highlighted.</p>
+      <div class="downloads">
+        <div class="card dl" data-os="android">
+          <h3>Android</h3>
+          <p class="req">Android 8.0 or newer</p>
+          <div class="files" data-files="android"></div>
+        </div>
+        <div class="card dl" data-os="windows">
+          <h3>Windows</h3>
+          <p class="req">Windows 10 or 11, 64-bit</p>
+          <div class="files" data-files="windows"></div>
+        </div>
+        <div class="card dl" data-os="mac">
+          <h3>macOS</h3>
+          <p class="req">Apple Silicon or Intel</p>
+          <div class="files" data-files="mac"></div>
+        </div>
+        <div class="card dl" data-os="linux">
+          <h3>Linux</h3>
+          <p class="req">64-bit, X11 or Wayland</p>
+          <div class="files" data-files="linux"></div>
+        </div>
+      </div>
+      <p class="release-meta" id="releaseMeta">Loading the latest release… <a href="https://github.com/muhammadzaini213/Portable-FileKit/releases/latest">Open GitHub Releases</a></p>
+    </div>
+  </section>
+
+  <section id="platforms">
+    <div class="wrap">
+      <div class="label">Platforms</div>
+      <h2 class="title">What works where</h2>
+      <p class="lead">Both apps grow together: each feature lands on Android and desktop.</p>
+      <div class="card table">
+        <table>
+          <thead><tr><th>Feature</th><th>Android</th><th>Linux</th><th>Windows</th><th>macOS</th></tr></thead>
+          <tbody>
+            <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Copy, move, rename, delete</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
+            <tr><td>ZIP compress and extract</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
+            <tr><td>Convert files</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <div class="label">First run</div>
+      <h2 class="title">A few one-time permissions</h2>
+      <p class="lead">The installers are not code-signed yet, so your system may ask before the first launch.</p>
+      <div class="notes">
+        <div class="card">
+          <div class="label">Opening the installer</div>
+          <ul>
+            <li><b>Windows:</b> on the SmartScreen warning choose <i>More info → Run anyway</i>.</li>
+            <li><b>macOS:</b> right-click the app and choose <i>Open</i>.</li>
+            <li><b>Android:</b> allow installing apps from this source when asked.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="label">Build it yourself</div>
+          <ul>
+            <li><b>Android, no Gradle:</b> <code class="k">cd android && ./build.sh</code> (needs the Android SDK, a JDK and <code class="k">kotlinc</code>).</li>
+            <li><b>Desktop:</b> <code class="k">cd desktop && npm install && npm run tauri dev</code> (needs Node and Rust).</li>
+            <li><b>Details:</b> see the <a href="https://github.com/muhammadzaini213/Portable-FileKit#readme">README</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="wordmark" style="font-size:13px">FileKit</span>
+    <span>Runs on your own device. No analytics, no accounts, no cloud.</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/muhammadzaini213/Portable-FileKit">GitHub</a>
+    <a href="https://github.com/muhammadzaini213/Portable-FileKit/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var REPO = 'muhammadzaini213/Portable-FileKit';
+  var RELEASES = 'https://github.com/' + REPO + '/releases/latest';
+
+  // Which release files belong to which card, in display order.
+  var GROUPS = {
+    android: [{ test: /\.apk$/i, label: 'Android app' }],
+    windows: [
+      { test: /-setup\.exe$/i, label: 'Installer' },
+      { test: /\.msi$/i, label: 'MSI package' }
+    ],
+    mac: [
+      { test: /aarch64\.dmg$/i, label: 'Apple Silicon' },
+      { test: /(x64|x86_64)\.dmg$/i, label: 'Intel' },
+      { test: /universal\.dmg$/i, label: 'Universal' }
+    ],
+    linux: [
+      { test: /\.deb$/i, label: 'Debian / Ubuntu' },
+      { test: /\.rpm$/i, label: 'Fedora / openSUSE' },
+      { test: /\.AppImage$/i, label: 'AppImage' }
+    ]
+  };
+
+  function ext(name) {
+    var m = name.match(/\.([A-Za-z]+)$/);
+    return m ? m[1].toLowerCase() : '';
+  }
+  function sizeMb(bytes) { return (bytes / 1048576).toFixed(1) + ' MB'; }
+
+  function fallback(container) {
+    container.innerHTML = '';
+    var a = document.createElement('a');
+    a.className = 'btn';
+    a.href = RELEASES;
+    a.textContent = 'Open GitHub Releases';
+    container.appendChild(a);
+  }
+
+  function detectOs() {
+    var ua = navigator.userAgent || '';
+    if (/Android/i.test(ua)) return 'android';
+    if (/Windows/i.test(ua)) return 'windows';
+    if (/Mac OS X|Macintosh/i.test(ua)) return 'mac';
+    if (/Linux|X11/i.test(ua)) return 'linux';
+    return '';
+  }
+
+  var mine = detectOs();
+  if (mine) {
+    var card = document.querySelector('.dl[data-os="' + mine + '"]');
+    if (card) card.classList.add('mine');
+  }
+
+  var containers = document.querySelectorAll('[data-files]');
+  var meta = document.getElementById('releaseMeta');
+
+  fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (release) {
+      var assets = release.assets || [];
+      var firstForMine = null;
+      Array.prototype.forEach.call(containers, function (container) {
+        var key = container.getAttribute('data-files');
+        container.innerHTML = '';
+        (GROUPS[key] || []).forEach(function (group) {
+          var asset = assets.filter(function (a) { return group.test.test(a.name); })[0];
+          if (!asset) return;
+          var a = document.createElement('a');
+          a.className = 'btn' + (container.children.length === 0 ? ' primary' : '');
+          a.href = asset.browser_download_url;
+          a.innerHTML = '<span></span><small></small>';
+          a.firstChild.textContent = group.label;
+          a.lastChild.textContent = '.' + ext(asset.name) + ' · ' + sizeMb(asset.size);
+          container.appendChild(a);
+          if (key === mine && !firstForMine) firstForMine = asset;
+        });
+        if (!container.children.length) fallback(container);
+      });
+      var published = release.published_at ? new Date(release.published_at).toLocaleDateString() : '';
+      meta.innerHTML = 'Latest release <code></code>' + (published ? ' · ' + published : '') +
+        ' · <a href="' + release.html_url + '">Release notes and all files</a>';
+      meta.querySelector('code').textContent = release.tag_name;
+      if (firstForMine) {
+        var hero = document.getElementById('heroDownload');
+        hero.href = firstForMine.browser_download_url;
+        hero.textContent = 'Download for ' + { android: 'Android', windows: 'Windows', mac: 'macOS', linux: 'Linux' }[mine];
+      }
+    })
+    .catch(function () {
+      Array.prototype.forEach.call(containers, fallback);
+      meta.innerHTML = 'No release yet. <a href="' + RELEASES + '">Open GitHub Releases</a>';
+    });
+})();
+</script>
+</body>
+</html>
