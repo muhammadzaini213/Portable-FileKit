@@ -60,7 +60,7 @@
   "plugins": {
     "media": {
       "android": "id.filekit.app.plugin.media",
-      "sizeMB": 1,
+      "sizeMB": 9,
       "version": "v0.7",
       "apk": "FileKit-Media.apk"
     },

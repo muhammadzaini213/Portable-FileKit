@@ -461,7 +461,7 @@
     <string name="plugins_note">Plugins add formats FileKit can\'t handle alone. Each one is a separate app signed by FileKit\'s developer, with no app-drawer icon and no internet permission.</string>
     <string name="plugin_sheet_title">%1$s plugin</string>
     <string name="plugin_facts">About %1$d MB · works offline · no internet permission</string>
-    <string name="plugin_desc_media">Adds audio formats Android can\'t write by itself. This version: Opus and FLAC. MP3, Ogg Vorbis, MKV, WebM, HEIC and more come in later versions.</string>
+    <string name="plugin_desc_media">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and opens WMA, AIFF, AVI and FLV files. Uses ffmpeg, all on this phone.</string>
     <string name="plugin_desc_office">Word, Excel and PowerPoint files to PDF, and between Office formats.</string>
     <string name="plugin_desc_ocr">Makes scanned PDFs and photos of text searchable.</string>
     <string name="plugin_desc_other">Adds more formats to FileKit.</string>

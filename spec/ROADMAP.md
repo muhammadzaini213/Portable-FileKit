@@ -57,8 +57,8 @@ around `+18`.
 ### v0.7.0: Plugin system + Media plugin
 
 - Plugin API, Settings → Plugins screen, install-through-browser flow ([PLUGINS.md](PLUGINS.md)).
-- **Media plugin**, first version with Android's own codecs: Opus (OGG) and FLAC encode.
-- **Media plugin** with ffmpeg (needs the Android NDK): MP3, OGG, WEBM, MKV, MOV, GIF; HEIC and AVIF encode.
+- **Media plugin**: Opus and FLAC with Android's own codecs; ffmpeg 8.0 + LAME for MP3, Ogg Vorbis, MKV, MOV, WebM and animated GIF, and to read WMA, AIFF, AVI and FLV.
+- HEIC and AVIF encode: later (Android's HEVC encoder + HEIF muxer; no ffmpeg needed).
 
 ### v0.8.0: Security and hardening
 

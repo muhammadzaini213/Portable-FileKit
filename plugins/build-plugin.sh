@@ -81,6 +81,13 @@ build() {
         "$OUT/classes.jar" "$KOTLIN_STDLIB" 2>&1 \
         | { grep -vE 'kotlin\.Metadata|kotlin metadata|Kotlin metadata|R8_[0-9]|^\s+at |Should never be called|kotlin-d8-r8-versions|^\s*$' || true; }
     (cd "$OUT/dex" && zip -q -u ../unsigned.apk classes*.dex)
+    # Native code (e.g. media/native/build-ffmpeg.sh): lib/<abi>/*.so, compressed (the manifest
+    # sets extractNativeLibs, so Android unpacks them on install).
+    if [[ -d native/out/lib ]]; then
+        log "native: $(cd native/out && ls -d lib/* | tr '\n' ' ')"
+        (cd native/out && zip -q -9 -r "$PLUGIN_DIR/$OUT/unsigned.apk" lib)
+        [[ -d native/out/licenses ]] && (cd native/out && zip -q -r "$PLUGIN_DIR/$OUT/unsigned.apk" licenses)
+    fi
     "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
     "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out "$APK" "$OUT/aligned.apk"
     log "done: $PLUGIN_DIR/$APK"

@@ -2,6 +2,8 @@
 <!--
   FileKit Media plugin (spec/PLUGINS.md). No launcher activity and no <uses-permission> at all,
   so Android shows no app-drawer icon. Only apps signed with FileKit's key can bind the service.
+  extractNativeLibs: ffmpeg (lib/<abi>/libffmpeg.so) is run as a program, so it must exist as
+  a real file in the native library folder.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="id.filekit.app.plugin.media">
@@ -14,6 +16,7 @@
         android:label="@string/plugin_label"
         android:icon="@drawable/ic_plugin"
         android:allowBackup="false"
+        android:extractNativeLibs="true"
         android:hasCode="true">
 
         <service

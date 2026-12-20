@@ -420,7 +420,7 @@
     <string name="plugins_note">Plugin menambah format yang tidak bisa ditangani FileKit sendiri. Tiap plugin adalah aplikasi terpisah yang ditandatangani developer FileKit, tanpa ikon di laci aplikasi dan tanpa izin internet.</string>
     <string name="plugin_sheet_title">Plugin %1$s</string>
     <string name="plugin_facts">Sekitar %1$d MB · bekerja offline · tanpa izin internet</string>
-    <string name="plugin_desc_media">Menambah format audio yang tidak bisa ditulis Android sendiri. Versi ini: Opus dan FLAC. MP3, Ogg Vorbis, MKV, WebM, HEIC dan lainnya menyusul di versi berikutnya.</string>
+    <string name="plugin_desc_media">Menambah MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM dan GIF animasi, serta membuka file WMA, AIFF, AVI dan FLV. Memakai ffmpeg, semuanya di ponsel ini.</string>
     <string name="plugin_desc_office">File Word, Excel dan PowerPoint ke PDF, dan antar format Office.</string>
     <string name="plugin_desc_ocr">Membuat PDF hasil pindaian dan foto teks bisa dicari.</string>
     <string name="plugin_desc_other">Menambah format di FileKit.</string>

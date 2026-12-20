@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Edges of spec/formats.json this plugin version runs. FileKit unlocks only these.
-  This first version uses Android's own codecs (MediaCodec); ffmpeg adds the rest later.
+  Opus and FLAC use Android's codecs when it can read the source; the rest runs on the
+  bundled ffmpeg (native/build-ffmpeg.sh). HEIC and AVIF encoding are not here yet.
 -->
 <converters>
+    <!-- read what Android can't -->
+    <edge from="wma" to="hub:pcm" />
+    <edge from="aiff" to="hub:pcm" />
+    <edge from="avi" to="hub:frames" />
+    <edge from="flv" to="hub:frames" />
+    <edge from="gif-anim" to="hub:frames" />
+    <!-- write -->
+    <edge from="hub:pcm" to="mp3" />
+    <edge from="hub:pcm" to="ogg" />
     <edge from="hub:pcm" to="opus" />
     <edge from="hub:pcm" to="flac" />
+    <edge from="hub:frames" to="mkv" />
+    <edge from="hub:frames" to="mov" />
+    <edge from="hub:frames" to="webm" />
+    <edge from="hub:frames" to="gif-anim" />
 </converters>
