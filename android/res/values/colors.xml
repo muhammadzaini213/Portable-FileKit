@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark-gold house style: same tokens as docs/index.html and desktop/src/style.css. -->
+<!-- Light theme tokens (spec/ROADMAP.md, "Theme tokens"). Dark values live in values-night/. -->
 <resources>
-    <color name="bg">#1B1B1B</color>
-    <color name="panel">#2D2D2D</color>
-    <color name="panel2">#3A3A3A</color>
-    <color name="border">#4A4A4A</color>
-    <color name="gold">#FED001</color>
-    <color name="gold_bg">#3A3200</color>
-    <color name="on_gold">#1A1A00</color>
-    <color name="text">#F2F2F2</color>
-    <color name="muted">#9A9A9A</color>
+    <color name="bg">#F7F7F5</color>
+    <color name="panel">#FFFFFF</color>
+    <color name="panel2">#ECECEA</color>
+    <color name="border">#D6D6D2</color>
+    <color name="accent">#FED001</color>
+    <color name="accent_text">#8A6D00</color>
+    <color name="accent_bg">#FFF6C2</color>
+    <color name="on_accent">#1A1A00</color>
+    <color name="text">#1D1D1B</color>
+    <color name="muted">#6B6B66</color>
+    <color name="error">#B3261E</color>
 </resources>
