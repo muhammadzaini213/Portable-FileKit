@@ -147,7 +147,7 @@ class JobsActivity : BaseActivity() {
     /** Result screen: what came out, what went wrong, and a way to the files. */
     private fun showResult(record: JobRecord) {
         val lines = buildList {
-            add(JobText.state(this@JobsActivity, record.state))
+            add(JobText.summary(this@JobsActivity, record))
             if (record.outputs.isNotEmpty()) {
                 add("")
                 add(getString(R.string.job_outputs))

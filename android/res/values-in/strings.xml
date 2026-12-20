@@ -400,4 +400,14 @@
     <string name="video_trim_note">Biarkan kosong untuk memakai klip penuh. Memotong juga memotong audionya.</string>
     <string name="video_trim_error">Masukkan detik; akhir harus setelah awal.</string>
     <string name="video_trim_range">Masukkan waktu dalam durasi klip (%1$s).</string>
+    <plurals name="job_summary_all">
+        <item quantity="other">Semua %1$d file selesai</item>
+    </plurals>
+    <plurals name="job_summary_done">
+        <item quantity="other">%1$d dari %2$d file selesai</item>
+    </plurals>
+    <plurals name="job_summary_problems">
+        <item quantity="other">%1$d bermasalah</item>
+    </plurals>
+    <string name="job_summary_saved">Hemat %1$s (%2$s → %3$s)</string>
 </resources>

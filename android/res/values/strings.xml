@@ -438,4 +438,17 @@
     <string name="video_trim_note">Leave empty to keep the whole clip. Trimming also cuts the audio.</string>
     <string name="video_trim_error">Enter seconds; the end must be after the start.</string>
     <string name="video_trim_range">Enter a time within the clip length (%1$s).</string>
+    <plurals name="job_summary_all">
+        <item quantity="one">%1$d file done</item>
+        <item quantity="other">All %1$d files done</item>
+    </plurals>
+    <plurals name="job_summary_done">
+        <item quantity="one">%1$d of %2$d file done</item>
+        <item quantity="other">%1$d of %2$d files done</item>
+    </plurals>
+    <plurals name="job_summary_problems">
+        <item quantity="one">%1$d with a problem</item>
+        <item quantity="other">%1$d with problems</item>
+    </plurals>
+    <string name="job_summary_saved">Saved %1$s (%2$s → %3$s)</string>
 </resources>

@@ -126,6 +126,9 @@ object JobEngine {
             finishedAt = System.currentTimeMillis(),
             outputs = result.outputs.map { it.absolutePath },
             errors = result.errors,
+            options = if (result.bytesBefore > 0) job.record.options +
+                mapOf(BYTES_BEFORE to result.bytesBefore.toString(), BYTES_AFTER to result.bytesAfter.toString())
+            else job.record.options,
         )
         job.record = record
         history.put(record)
@@ -143,6 +146,8 @@ object JobEngine {
 
     private fun workspaceRoot() = File(appContext.cacheDir, "jobs")
 
+    const val BYTES_BEFORE = "bytes_before"
+    const val BYTES_AFTER = "bytes_after"
     private const val PROGRESS_INTERVAL_MS = 150L
     private const val SERVICE = "id.filekit.app.JobService"
 }

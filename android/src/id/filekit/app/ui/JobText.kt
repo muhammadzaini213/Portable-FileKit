@@ -2,6 +2,7 @@ package id.filekit.app.ui
 
 import android.content.Context
 import id.filekit.app.R
+import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.compress.CompressTask
 import id.filekit.app.core.convert.ConvertTask
 import id.filekit.app.core.archive.CreateArchiveTask
@@ -63,6 +64,31 @@ object JobText {
             JobState.CANCELLED -> R.string.state_cancelled
         },
     )
+
+    /**
+     * Batch summary (spec/CONVERSIONS.md#jobs): how many files went through, how many had a
+     * problem, and for tools that shrink files, how much space was saved.
+     */
+    fun summary(context: Context, record: JobRecord): String {
+        if (record.state != JobState.DONE && record.state != JobState.FAILED) return state(context, record.state)
+        val total = record.inputs.size
+        val problems = record.errors.map { it.file }.filter { it.isNotBlank() }.distinct().size
+        val ok = (total - problems).coerceAtLeast(0)
+        val lines = mutableListOf<String>()
+        lines += when {
+            total <= 1 && problems == 0 -> state(context, record.state)
+            problems == 0 -> context.resources.getQuantityString(R.plurals.job_summary_all, total, total)
+            else -> context.resources.getQuantityString(R.plurals.job_summary_done, total, ok, total) + " · " +
+                context.resources.getQuantityString(R.plurals.job_summary_problems, problems, problems)
+        }
+        val before = record.options[JobEngine.BYTES_BEFORE]?.toLongOrNull() ?: 0L
+        val after = record.options[JobEngine.BYTES_AFTER]?.toLongOrNull() ?: 0L
+        if (before > 0 && after in 0 until before) {
+            val f = { b: Long -> android.text.format.Formatter.formatShortFileSize(context, b) }
+            lines += context.getString(R.string.job_summary_saved, f(before - after), f(before), f(after))
+        }
+        return lines.joinToString("\n")
+    }
 
     fun error(context: Context, error: JobError): String {
         val text = when (error.code) {

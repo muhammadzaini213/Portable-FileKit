@@ -32,11 +32,14 @@ class CompressTask(
     override fun run(ctx: JobContext): JobResult {
         val outputs = mutableListOf<File>()
         val errors = mutableListOf<JobError>()
+        var before = 0L
+        var after = 0L
         inputs.forEachIndexed { index, source ->
             ctx.checkCancelled()
             ctx.report(Progress(index, inputs.size, source.name, index.toFloat() / inputs.size))
             try {
-                compressOne(source, ctx, errors)?.let { outputs += it }
+                val size = source.length()
+                compressOne(source, ctx, errors)?.let { outputs += it; before += size; after += it.length() }
             } catch (e: CancelledException) {
                 throw e
             } catch (e: ImageCodec.UnreadableImage) {
@@ -48,7 +51,7 @@ class CompressTask(
             }
         }
         ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
-        return JobResult(outputs, errors)
+        return JobResult(outputs, errors, before, after)
     }
 
     private fun compressOne(source: File, ctx: JobContext, errors: MutableList<JobError>): File? {
