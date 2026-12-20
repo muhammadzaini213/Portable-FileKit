@@ -110,7 +110,8 @@ build() {
         @"$OUT/java-sources.txt"
 
     log "kotlinc: app sources"
-    find src -name '*.kt' > "$OUT/kt-sources.txt"
+    # plugin-api/ is the contract shared with the plugin APKs (../plugins/*).
+    find src plugin-api/src -name '*.kt' > "$OUT/kt-sources.txt"
     # Vendored pure-Java archive libraries (see libs/NOTICE.md).
     LIBS_CP=""
     LIBS_JARS=()

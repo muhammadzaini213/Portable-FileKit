@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Edges of spec/formats.json this plugin version runs. FileKit unlocks only these.
+  This first version uses Android's own codecs (MediaCodec); ffmpeg adds the rest later.
+-->
+<converters>
+    <edge from="hub:pcm" to="opus" />
+    <edge from="hub:pcm" to="flac" />
+</converters>

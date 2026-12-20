@@ -18,7 +18,7 @@ import id.filekit.app.ui.dp
 import id.filekit.app.ui.sectionLabel
 import id.filekit.app.ui.topBar
 
-/** Language, theme and about. Changing a choice applies it at once. */
+/** Language, theme, plugins and about. Changing a choice applies it at once. */
 class SettingsActivity : BaseActivity() {
 
     private lateinit var prefs: Prefs
@@ -51,6 +51,9 @@ class SettingsActivity : BaseActivity() {
                 selected = prefs.theme,
             ) { prefs.theme = it; recreate() })
 
+            addView(sectionLabel(getString(R.string.plugins)))
+            addView(pluginsCard())
+
             addView(sectionLabel(getString(R.string.settings_about)))
             addView(aboutCard())
         }
@@ -81,6 +84,35 @@ class SettingsActivity : BaseActivity() {
                 })
             }
         }
+
+    private var pluginsSummary: TextView? = null
+
+    override fun onResume() {
+        super.onResume()
+        id.filekit.app.core.convert.Registry.refresh(this)
+        val count = id.filekit.app.core.convert.Registry.get(this).installed.size
+        pluginsSummary?.text = resources.getQuantityString(R.plurals.plugins_installed, count, count)
+    }
+
+    private fun pluginsCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = cardBackground()
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { startActivity(android.content.Intent(context, PluginsActivity::class.java)) }
+        addView(TextView(context).apply {
+            text = getString(R.string.plugins_manage)
+            textSize = 16f
+            setTextColor(color(R.color.text))
+        })
+        addView(TextView(context).apply {
+            textSize = 14f
+            setTextColor(color(R.color.muted))
+            setPadding(0, dp(4), 0, 0)
+            pluginsSummary = this
+        })
+    }
 
     private fun aboutCard() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL

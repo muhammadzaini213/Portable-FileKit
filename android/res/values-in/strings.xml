@@ -410,4 +410,47 @@
         <item quantity="other">%1$d bermasalah</item>
     </plurals>
     <string name="job_summary_saved">Hemat %1$s (%2$s → %3$s)</string>
+    <!-- Plugin (spec/PLUGINS.md) -->
+    <string name="plugins">Plugin</string>
+    <string name="plugins_manage">Kelola plugin</string>
+    <plurals name="plugins_installed">
+        <item quantity="one">%1$d terpasang</item>
+        <item quantity="other">%1$d terpasang</item>
+    </plurals>
+    <string name="plugins_note">Plugin menambah format yang tidak bisa ditangani FileKit sendiri. Tiap plugin adalah aplikasi terpisah yang ditandatangani developer FileKit, tanpa ikon di laci aplikasi dan tanpa izin internet.</string>
+    <string name="plugin_sheet_title">Plugin %1$s</string>
+    <string name="plugin_facts">Sekitar %1$d MB · bekerja offline · tanpa izin internet</string>
+    <string name="plugin_desc_media">Menambah format audio yang tidak bisa ditulis Android sendiri. Versi ini: Opus dan FLAC. MP3, Ogg Vorbis, MKV, WebM, HEIC dan lainnya menyusul di versi berikutnya.</string>
+    <string name="plugin_desc_office">File Word, Excel dan PowerPoint ke PDF, dan antar format Office.</string>
+    <string name="plugin_desc_ocr">Membuat PDF hasil pindaian dan foto teks bisa dicari.</string>
+    <string name="plugin_desc_other">Menambah format di FileKit.</string>
+    <string name="plugin_coming">Belum tersedia. Hadir %1$s.</string>
+    <string name="plugin_download">Unduh di browser</string>
+    <string name="plugin_install_file">Pasang dari file</string>
+    <string name="plugin_show_qr">Tampilkan QR untuk unduh di perangkat lain</string>
+    <string name="plugin_come_back">Setelah terpasang, kembali ke FileKit: konversi akan lanjut sendiri.</string>
+    <string name="plugin_not_now">Nanti saja</string>
+    <string name="plugin_no_browser">Tidak ada browser di perangkat ini. Pakai Tampilkan QR untuk mengunduh di tempat lain.</string>
+    <string name="plugin_qr_title">Pindai untuk mengunduh</string>
+    <string name="plugin_qr_hint">Unduh APK di perangkat lain, salin ke perangkat ini, lalu pakai Pasang dari file.</string>
+    <string name="plugin_installing">Memeriksa plugin…</string>
+    <string name="plugin_not_plugin">File itu bukan plugin FileKit.</string>
+    <string name="plugin_wrong_key">Plugin ini tidak ditandatangani developer FileKit, jadi FileKit tidak akan memasangnya.</string>
+    <string name="plugin_installed">Plugin %1$s terpasang</string>
+    <string name="plugin_install_failed">Plugin tidak terpasang: %1$s</string>
+    <string name="plugin_status_installed">Terpasang · v%1$s · %2$s</string>
+    <string name="plugin_status_update">v%1$s terlalu lama untuk FileKit ini. Ambil versi barunya.</string>
+    <string name="plugin_status_missing">Belum terpasang · sekitar %1$d MB</string>
+    <string name="plugin_status_coming">Hadir %1$s</string>
+    <string name="plugin_get">Dapatkan</string>
+    <string name="plugin_remove">Hapus</string>
+    <string name="plugin_check_updates">Cek pembaruan</string>
+    <string name="plugin_remove_all">Hapus semua plugin</string>
+    <string name="plugin_remove_all_message">Android akan bertanya sekali untuk tiap plugin. File kamu tidak tersentuh.</string>
+    <string name="job_error_plugin_missing">plugin yang dibutuhkan belum terpasang</string>
+    <string name="job_error_plugin_crashed">plugin berhenti tiba-tiba</string>
+    <string name="job_error_plugin_unsupported">plugin tidak bisa melakukan konversi ini</string>
+    <string name="job_error_plugin_unreadable">plugin tidak bisa membaca file ini</string>
+    <string name="job_error_plugin_busy">plugin sedang sibuk, coba lagi</string>
+    <string name="job_error_plugin_failed">plugin tidak bisa menyelesaikan (%1$s)</string>
 </resources>

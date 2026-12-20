@@ -44,7 +44,7 @@
 
 **Audio and video (Android):** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. Everything uses Android's built-in MediaCodec — no bundled codecs.
 
-**Coming next:** plugins for Media, Office and OCR (`v0.7`) — Android first, desktop follows.
+**Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The first **Media plugin** adds Opus and FLAC; ffmpeg formats come next. Manage plugins in Settings → Plugins.
 
 ## Download
 
@@ -139,21 +139,26 @@ Portable-FileKit/
 │   ├── AndroidManifest.xml          # id.filekit.app, storage permissions
 │   ├── build.sh                     # Gradle-free build: aapt2 → kotlinc → d8 → apksigner
 │   ├── res/                         # EN (values) + ID (values-in), light + dark (values-night), icons
-│   └── src/id/filekit/app/
-│       ├── MainActivity.kt          # app shell: Home / Files tabs, "+" action
-│       ├── SettingsActivity.kt      # language, theme, about
-│       ├── TrashActivity.kt         # restore or delete for good
-│       ├── JobsActivity.kt          # running jobs, history, results
-│       ├── JobService.kt            # foreground service, progress notification
-│       ├── FilesProvider.kt         # read-only content:// for share / open with
-│       ├── core/                    # files, trash, prefs, tools; media/ = MediaCodec audio/video; jobs/ = engine + tasks
-│       └── ui/                      # views, adapters, dialogs
+│   ├── src/id/filekit/app/
+│   │   ├── MainActivity.kt          # app shell: Home / Files tabs, "+" action
+│   │   ├── SettingsActivity.kt      # language, theme, plugins, about
+│   │   ├── PluginsActivity.kt       # Settings → Plugins: status, get, remove
+│   │   ├── TrashActivity.kt         # restore or delete for good
+│   │   ├── JobsActivity.kt          # running jobs, history, results
+│   │   ├── JobService.kt            # foreground service, progress notification
+│   │   ├── FilesProvider.kt         # content:// for share / open with / plugins (writes only in job workspaces)
+│   │   ├── core/                    # files, trash, prefs, tools; media/ = MediaCodec audio/video; jobs/ = engine + tasks; plugins/ = discovery, client, installer
+│   │   └── ui/                      # views, adapters, dialogs, plugin sheet, QR encoder
+│   └── plugin-api/                  # Protocol.kt shared by FileKit and every plugin
 ├── desktop/
 │   ├── index.html, src/             # frontend, vanilla JS + Vite
 │   └── src-tauri/
 │       ├── src/lib.rs               # app setup, command registration
 │       ├── src/fs.rs                # list_dir
 │       └── tauri.conf.json          # identifier id.filekit.app
+├── plugins/
+│   ├── build-plugin.sh              # Gradle-free plugin build, same key as the app
+│   └── media/                       # Media plugin: Opus and FLAC with MediaCodec
 ├── docs/                            # GitHub Pages site + README previews
 ├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version

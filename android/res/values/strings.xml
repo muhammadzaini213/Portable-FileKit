@@ -451,4 +451,47 @@
         <item quantity="other">%1$d with problems</item>
     </plurals>
     <string name="job_summary_saved">Saved %1$s (%2$s → %3$s)</string>
+    <!-- Plugins (spec/PLUGINS.md) -->
+    <string name="plugins">Plugins</string>
+    <string name="plugins_manage">Manage plugins</string>
+    <plurals name="plugins_installed">
+        <item quantity="one">%1$d installed</item>
+        <item quantity="other">%1$d installed</item>
+    </plurals>
+    <string name="plugins_note">Plugins add formats FileKit can\'t handle alone. Each one is a separate app signed by FileKit\'s developer, with no app-drawer icon and no internet permission.</string>
+    <string name="plugin_sheet_title">%1$s plugin</string>
+    <string name="plugin_facts">About %1$d MB · works offline · no internet permission</string>
+    <string name="plugin_desc_media">Adds audio formats Android can\'t write by itself. This version: Opus and FLAC. MP3, Ogg Vorbis, MKV, WebM, HEIC and more come in later versions.</string>
+    <string name="plugin_desc_office">Word, Excel and PowerPoint files to PDF, and between Office formats.</string>
+    <string name="plugin_desc_ocr">Makes scanned PDFs and photos of text searchable.</string>
+    <string name="plugin_desc_other">Adds more formats to FileKit.</string>
+    <string name="plugin_coming">Not available yet. Coming %1$s.</string>
+    <string name="plugin_download">Download in browser</string>
+    <string name="plugin_install_file">Install from file</string>
+    <string name="plugin_show_qr">Show QR to download on another device</string>
+    <string name="plugin_come_back">Once it\'s installed, come back to FileKit: the conversion carries on by itself.</string>
+    <string name="plugin_not_now">Not now</string>
+    <string name="plugin_no_browser">No browser found on this device. Use Show QR to download it elsewhere.</string>
+    <string name="plugin_qr_title">Scan to download</string>
+    <string name="plugin_qr_hint">Download the APK on another device, copy it to this one, then use Install from file.</string>
+    <string name="plugin_installing">Checking the plugin…</string>
+    <string name="plugin_not_plugin">That file is not a FileKit plugin.</string>
+    <string name="plugin_wrong_key">This plugin is not signed by FileKit\'s developer, so FileKit won\'t install it.</string>
+    <string name="plugin_installed">%1$s plugin installed</string>
+    <string name="plugin_install_failed">Plugin not installed: %1$s</string>
+    <string name="plugin_status_installed">Installed · v%1$s · %2$s</string>
+    <string name="plugin_status_update">v%1$s is too old for this FileKit. Get the new version.</string>
+    <string name="plugin_status_missing">Not installed · about %1$d MB</string>
+    <string name="plugin_status_coming">Coming %1$s</string>
+    <string name="plugin_get">Get</string>
+    <string name="plugin_remove">Remove</string>
+    <string name="plugin_check_updates">Check for updates</string>
+    <string name="plugin_remove_all">Remove all plugins</string>
+    <string name="plugin_remove_all_message">Android will ask once for each plugin. Your files are not touched.</string>
+    <string name="job_error_plugin_missing">the plugin it needs is not installed</string>
+    <string name="job_error_plugin_crashed">the plugin stopped unexpectedly</string>
+    <string name="job_error_plugin_unsupported">the plugin can\'t do this conversion</string>
+    <string name="job_error_plugin_unreadable">the plugin could not read this file</string>
+    <string name="job_error_plugin_busy">the plugin is busy, try again</string>
+    <string name="job_error_plugin_failed">the plugin could not finish (%1$s)</string>
 </resources>

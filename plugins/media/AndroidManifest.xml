@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileKit Media plugin (spec/PLUGINS.md). No launcher activity and no <uses-permission> at all,
+  so Android shows no app-drawer icon. Only apps signed with FileKit's key can bind the service.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.filekit.app.plugin.media">
+
+    <permission
+        android:name="id.filekit.permission.PLUGIN"
+        android:protectionLevel="signature" />
+
+    <application
+        android:label="@string/plugin_label"
+        android:icon="@drawable/ic_plugin"
+        android:allowBackup="false"
+        android:hasCode="true">
+
+        <service
+            android:name=".MediaPluginService"
+            android:exported="true"
+            android:permission="id.filekit.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="id.filekit.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="id.filekit.plugin.api" android:value="1" />
+            <meta-data android:name="id.filekit.plugin.converters" android:resource="@xml/converters" />
+        </service>
+    </application>
+</manifest>

@@ -31,6 +31,8 @@ import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.ui.ConvertFlow
+import id.filekit.app.core.plugins.PluginInstaller
+import id.filekit.app.core.plugins.Plugins
 import id.filekit.app.ui.CompressDialog
 import id.filekit.app.core.compress.CompressTask
 import id.filekit.app.core.pdf.CompressPdfTask
@@ -83,7 +85,7 @@ class MainActivity : BaseActivity() {
     private val convertFlow by lazy {
         ConvertFlow(this) { sources, target ->
             files?.clearSelection()
-            submit(ConvertTask(Registry.get(this), sources, target))
+            submit(ConvertTask(applicationContext, Registry.get(this), sources, target))
         }
     }
     private val imageTools by lazy {
@@ -195,13 +197,21 @@ class MainActivity : BaseActivity() {
         files?.let { it.open(filesPath); select(Tab.FILES) }
     }
 
+    private var pluginWatcher: android.content.BroadcastReceiver? = null
+
     override fun onPause() {
+        Plugins.unwatch(this, pluginWatcher)
+        pluginWatcher = null
         JobEngine.removeListener(jobListener)
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        // A plugin may have been installed, updated or removed while FileKit was away.
+        Registry.refresh(this)
+        convertFlow.resumePending()
+        pluginWatcher = Plugins.watch(this) { Registry.refresh(this); convertFlow.resumePending() }
         // Re-check on every resume: the user may come back from the system settings screen.
         if (!hasStorageAccess()) {
             showPermissionScreen()
@@ -487,6 +497,14 @@ class MainActivity : BaseActivity() {
             addView(appBar())
             addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         })
+    }
+
+    @Deprecated("Activity result API needs AndroidX; this app has no dependencies")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (!PluginInstaller.onActivityResult(this, requestCode, resultCode, data)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {

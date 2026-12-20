@@ -22,6 +22,8 @@ import id.filekit.app.core.pdf.PdfEncrypted
 import id.filekit.app.core.pdf.PdfPageSize
 import id.filekit.app.core.pdf.PdfRender
 import id.filekit.app.core.pdf.PdfUnreadable
+import id.filekit.app.core.plugins.PluginClient
+import id.filekit.app.core.plugins.PluginError
 import java.io.File
 
 /**
@@ -31,6 +33,7 @@ import java.io.File
  * crash never leaves half a file behind.
  */
 class ConvertTask(
+    private val context: android.content.Context,
     private val registry: Registry,
     sources: List<File>,
     private val target: Format,
@@ -50,11 +53,13 @@ class ConvertTask(
             ctx.checkCancelled()
             ctx.report(Progress(index, inputs.size, source.name, index.toFloat() / inputs.size))
             try {
-                outputs += convertOne(source, ctx)
+                outputs += convertOne(source, ctx, index)
             } catch (e: CancelledException) {
                 throw e
             } catch (e: UnsupportedRoute) {
                 errors += JobError(source.name, "no_route")
+            } catch (e: PluginError) {
+                errors += JobError(source.name, if (e.code.startsWith("plugin_")) e.code else "plugin_" + e.code, e.message.orEmpty())
             } catch (e: ArchivePassword) {
                 errors += JobError(source.name, "archive_password")
             } catch (e: ArchiveUnsafe) {
@@ -85,10 +90,13 @@ class ConvertTask(
         return JobResult(outputs, errors)
     }
 
-    private fun convertOne(source: File, ctx: JobContext): List<File> {
+    private fun convertOne(source: File, ctx: JobContext, index: Int): List<File> {
         val from = registry.formatOf(source) ?: throw UnsupportedRoute()
         val route = planner.routesFrom(from).firstOrNull { it.to.id == target.id } ?: throw UnsupportedRoute()
         if (route.lockedBy(registry).isNotEmpty()) throw UnsupportedRoute()
+        // A route through a plugin runs in the plugin, from the source file to the target:
+        // its engine (ffmpeg, LibreOffice) reads the source itself.
+        route.edges.firstNotNullOfOrNull { it.plugin }?.let { return viaPlugin(it, source, from, ctx, index) }
         val engines = route.edges.map { it.engine }
         if ("pdf-writer" in engines) return imageToPdf(source, from, ctx)
         if ("pdf-renderer" in engines) return pdfToImages(source, ctx)
@@ -103,6 +111,18 @@ class ConvertTask(
         bitmap.recycle()
         ctx.checkCancelled()
 
+        val dir = source.parentFile ?: throw UnsupportedRoute()
+        return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext"))
+    }
+
+    private fun viaPlugin(pluginId: String, source: File, from: Format, ctx: JobContext, index: Int): List<File> {
+        val plugin = registry.installed[pluginId] ?: throw PluginError(PluginClient.MISSING)
+        val ext = target.extensions.first()
+        val temp = File(ctx.workspace, "out-$index.$ext")
+        PluginClient(context, plugin).convert(source, from.id, temp, target.id, mapOf("quality" to quality.toString()), ctx) { p ->
+            ctx.report(Progress(index, inputs.size, source.name, (index + p.coerceIn(0f, 1f)) / inputs.size))
+        }
+        ctx.checkCancelled()
         val dir = source.parentFile ?: throw UnsupportedRoute()
         return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext"))
     }

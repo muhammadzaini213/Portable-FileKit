@@ -120,6 +120,12 @@ object JobText {
             "media_no_audio" -> context.getString(R.string.job_error_media_no_audio)
             "media_unsupported" -> context.getString(R.string.job_error_media_unsupported)
             "media_unreadable" -> context.getString(R.string.job_error_media_unreadable)
+            "plugin_missing" -> context.getString(R.string.job_error_plugin_missing)
+            "plugin_crashed" -> context.getString(R.string.job_error_plugin_crashed)
+            "plugin_unsupported" -> context.getString(R.string.job_error_plugin_unsupported)
+            "plugin_unreadable" -> context.getString(R.string.job_error_plugin_unreadable)
+            "plugin_busy" -> context.getString(R.string.job_error_plugin_busy)
+            "plugin_failed" -> context.getString(R.string.job_error_plugin_failed, error.detail.ifBlank { "?" })
             else -> context.getString(R.string.error_failed, error.detail.ifBlank { error.code })
         }
         return if (error.file.isBlank()) text else "${error.file}: $text"
