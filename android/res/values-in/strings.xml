@@ -179,4 +179,43 @@
     <plurals name="job_image_edit">
         <item quantity="other">Edit %1$d gambar</item>
     </plurals>
+
+    <!-- Kompres -->
+    <string name="compress">Kompres</string>
+    <string name="compress_pick_files">Pilih gambar di sini, lalu ketuk ⋮ › Kompres.</string>
+    <string name="compress_none">Untuk sekarang hanya gambar JPG, PNG, dan WebP yang bisa dikompres.</string>
+    <plurals name="compress_skipped">
+        <item quantity="other">%1$d file dilewati: untuk sekarang hanya JPG, PNG, dan WebP.</item>
+    </plurals>
+    <plurals name="compress_title">
+        <item quantity="other">Kompres %1$d file</item>
+    </plurals>
+    <string name="compress_original">Sekarang: %1$s</string>
+    <string name="compress_level">Kualitas</string>
+    <string name="compress_high">Tinggi</string>
+    <string name="compress_high_hint">Hemat sedikit, tanpa penurunan yang terlihat</string>
+    <string name="compress_medium">Sedang</string>
+    <string name="compress_medium_hint">Seimbang untuk dibagikan</string>
+    <string name="compress_low">Rendah</string>
+    <string name="compress_low_hint">File terkecil yang masih layak</string>
+    <string name="compress_target">Target ukuran</string>
+    <string name="compress_target_hint">Kualitas tertinggi yang muat dalam ukuran tertentu</string>
+    <string name="compress_custom">Kustom</string>
+    <string name="compress_custom_hint">Atur kualitas dan ukuran sendiri</string>
+    <string name="compress_target_input">Ukuran per file</string>
+    <string name="compress_target_note">Setiap file dibuat sebagus mungkin dalam ukuran ini.</string>
+    <string name="compress_target_error">Masukkan ukuran di atas 0</string>
+    <string name="compress_quality">Kualitas: %1$d</string>
+    <string name="compress_side_input">Sisi terpanjang dalam piksel (kosong: tetap)</string>
+    <string name="compress_colors_input">Warna PNG, 2–256 (kosong: semua)</string>
+    <string name="compress_keep">Simpan file asli</string>
+    <string name="compress_keep_on">Hasilnya disimpan sebagai file baru di samping aslinya.</string>
+    <string name="compress_keep_off">File asli dipindah ke sampah dan hasilnya memakai namanya.</string>
+    <plurals name="job_compress">
+        <item quantity="other">Kompres %1$d file</item>
+    </plurals>
+    <string name="job_error_compress_unsupported">untuk sekarang hanya JPG, PNG, dan WebP yang bisa dikompres</string>
+    <string name="job_error_not_smaller">sudah terkompres dengan baik; tidak ada file lebih kecil yang dibuat</string>
+    <string name="job_error_under_target">sudah %1$s, masih dalam target; dibiarkan</string>
+    <string name="job_error_target_missed">target tidak tercapai; hasil terkecil %1$s</string>
 </resources>

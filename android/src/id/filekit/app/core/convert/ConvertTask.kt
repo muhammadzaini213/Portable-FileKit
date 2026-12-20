@@ -1,13 +1,13 @@
 package id.filekit.app.core.convert
 
 import android.graphics.Bitmap
-import id.filekit.app.core.FileOps
 import id.filekit.app.core.convert.image.ImageCodec
 import id.filekit.app.core.jobs.CancelledException
 import id.filekit.app.core.jobs.JobContext
 import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobResult
 import id.filekit.app.core.jobs.JobTask
+import id.filekit.app.core.jobs.Outputs
 import id.filekit.app.core.jobs.Progress
 import java.io.File
 
@@ -75,20 +75,7 @@ class ConvertTask(
         ctx.checkCancelled()
 
         val dir = source.parentFile ?: throw UnsupportedRoute()
-        val name = FileOps.freeName(dir, "${source.nameWithoutFormat(from)} (converted).$ext")
-        val output = File(dir, name)
-        // Same volume for cache → storage is not guaranteed, so copy then delete.
-        if (!temp.renameTo(output)) {
-            try {
-                temp.copyTo(output)
-            } catch (e: Exception) {
-                output.delete()
-                throw e
-            } finally {
-                temp.delete()
-            }
-        }
-        return output
+        return Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext")
     }
 
     private fun File.nameWithoutFormat(format: Format): String {

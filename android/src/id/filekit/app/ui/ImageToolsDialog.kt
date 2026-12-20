@@ -2,12 +2,9 @@ package id.filekit.app.ui
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Typeface
 import android.text.InputType
-import android.view.Gravity
 import android.view.View
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -55,7 +52,7 @@ class ImageToolsDialog(
             setHintTextColor(ctx.color(R.color.muted))
         }
         body.addView(ctx.sectionLabel(ctx.getString(R.string.image_resize)))
-        body.addView(chips(listOf(
+        body.addView(ctx.chipGroup(listOf(
             ctx.getString(R.string.image_resize_keep),
             ctx.getString(R.string.image_resize_side),
             ctx.getString(R.string.image_resize_percent),
@@ -69,14 +66,14 @@ class ImageToolsDialog(
 
         // Crop
         body.addView(ctx.sectionLabel(ctx.getString(R.string.image_crop)))
-        body.addView(chips(ImageEdit.ASPECTS.map { (w, h) ->
+        body.addView(ctx.chipGroup(ImageEdit.ASPECTS.map { (w, h) ->
             if (w == 0) ctx.getString(R.string.image_crop_none) else "$w:$h"
         }, 0) { aspect = it })
 
         // Rotate & flip
         body.addView(ctx.sectionLabel(ctx.getString(R.string.image_rotate)))
-        body.addView(chips(listOf("0°", "90° ↻", "180°", "90° ↺"), 0) { rotate = listOf(0, 90, 180, 270)[it] })
-        body.addView(toggles(listOf(ctx.getString(R.string.image_flip_h), ctx.getString(R.string.image_flip_v))) { i, on ->
+        body.addView(ctx.chipGroup(listOf("0°", "90° ↻", "180°", "90° ↺"), 0) { rotate = listOf(0, 90, 180, 270)[it] })
+        body.addView(ctx.toggleChips(listOf(ctx.getString(R.string.image_flip_h), ctx.getString(R.string.image_flip_v))) { i, on ->
             if (i == 0) flipH = on else flipV = on
         })
 
@@ -122,51 +119,6 @@ class ImageToolsDialog(
             onApply(images, edit)
         }
     }
-
-    /** One-of-many chips in a horizontal scroller. */
-    private fun chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit): View {
-        val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        val views = labels.mapIndexed { i, label -> chip(label).also { v -> v.setOnClickListener { pick(views(row), i); onSelect(i) } } }
-        views.forEach { row.addView(it, chipParams()) }
-        pick(views, selected)
-        return HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false; addView(row) }
-    }
-
-    /** Independent on/off chips. */
-    private fun toggles(labels: List<String>, onToggle: (Int, Boolean) -> Unit): View {
-        val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, activity.dp(8), 0, 0) }
-        labels.forEachIndexed { i, label ->
-            val v = chip(label)
-            v.setOnClickListener { v.isSelected = !v.isSelected; style(v); onToggle(i, v.isSelected) }
-            style(v)
-            row.addView(v, chipParams())
-        }
-        return row
-    }
-
-    private fun views(row: LinearLayout) = (0 until row.childCount).map { row.getChildAt(it) as TextView }
-
-    private fun pick(views: List<TextView>, index: Int) = views.forEachIndexed { i, v -> v.isSelected = i == index; style(v) }
-
-    private fun chip(label: String) = TextView(activity).apply {
-        text = label
-        textSize = 14f
-        gravity = Gravity.CENTER
-        minWidth = activity.dp(48)
-        setPadding(activity.dp(14), activity.dp(8), activity.dp(14), activity.dp(8))
-    }
-
-    private fun style(v: TextView) {
-        val ctx = activity
-        v.background = if (v.isSelected) ctx.rounded(ctx.color(R.color.accent_bg), 999, ctx.color(R.color.accent_text))
-        else ctx.rounded(ctx.color(R.color.panel), 999, ctx.color(R.color.border))
-        v.setTextColor(ctx.color(if (v.isSelected) R.color.accent_text else R.color.text))
-        v.setTypeface(null, if (v.isSelected) Typeface.BOLD else Typeface.NORMAL)
-    }
-
-    private fun chipParams() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { marginEnd = activity.dp(8) }
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 }

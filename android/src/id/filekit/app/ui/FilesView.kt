@@ -209,6 +209,7 @@ class FilesView(
         val single = selectedFiles().singleOrNull()
         PopupMenu(context, moreButton).apply {
             menu.add(0, 1, 0, R.string.select_all)
+            menu.add(0, 5, 1, R.string.tool_compress)
             menu.add(0, 4, 1, R.string.tool_images)
             menu.add(0, 3, 2, R.string.share)
             if (single != null) menu.add(0, 2, 3, R.string.rename)
@@ -218,6 +219,7 @@ class FilesView(
                     2 -> single?.let { actions.rename(it) { clearSelection(); refresh() } }
                     3 -> actions.share(selectedFiles())
                     4 -> onTool("images", selectedFiles())
+                    5 -> onTool("compress", selectedFiles())
                 }
                 true
             }
