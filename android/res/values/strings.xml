@@ -25,4 +25,28 @@
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_offline">Works offline. FileKit has no internet permission.</string>
+
+    <!-- Shell -->
+    <string name="home">Home</string>
+    <string name="files">Files</string>
+    <string name="tools">Tools</string>
+    <string name="recent">Recent</string>
+    <string name="recent_empty">Files you make with FileKit show up here.</string>
+    <string name="new_job">New job</string>
+    <string name="choose_tool">Choose a tool</string>
+    <string name="coming_in">Coming in v%1$s</string>
+    <string name="after_v1">After v1.0</string>
+
+    <!-- Tools -->
+    <string name="tool_convert">Convert</string>
+    <string name="tool_compress">Compress</string>
+    <string name="tool_images">Edit images</string>
+    <string name="tool_images_to_pdf">Images to PDF</string>
+    <string name="tool_merge_pdf">Merge PDF</string>
+    <string name="tool_split_pdf">Split PDF</string>
+    <string name="tool_zip">Zip</string>
+    <string name="tool_extract">Extract</string>
+    <string name="tool_audio">Audio</string>
+    <string name="tool_video">Video</string>
+    <string name="tool_office_to_pdf">Office to PDF</string>
 </resources>

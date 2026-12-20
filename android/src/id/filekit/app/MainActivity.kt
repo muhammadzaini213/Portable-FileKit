@@ -1,8 +1,11 @@
 package id.filekit.app
 
 import android.Manifest
+import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -10,56 +13,116 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
-import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ListView
 import android.widget.TextView
-import id.filekit.app.core.FileRepository
+import android.widget.Toast
+import id.filekit.app.core.Recents
+import id.filekit.app.core.Tool
+import id.filekit.app.core.Tools
 import id.filekit.app.ui.BaseActivity
-import id.filekit.app.ui.FileListAdapter
-import id.filekit.app.ui.cardBackground
+import id.filekit.app.ui.FilesView
+import id.filekit.app.ui.HomeView
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
 import id.filekit.app.ui.iconButton
+import id.filekit.app.ui.milestoneLabel
+import id.filekit.app.ui.rounded
 import id.filekit.app.ui.topBar
 import java.io.File
 
 /**
- * Folder browser. UI is built in code with framework views only, so the APK
- * needs nothing but android.jar and the Kotlin stdlib.
+ * App shell: top bar, Home / Files tabs and the "+" action. UI is built in code with
+ * framework views only, so the APK needs nothing but android.jar and the Kotlin stdlib.
  */
 class MainActivity : BaseActivity() {
 
-    private val repository = FileRepository()
-    private val root: File = Environment.getExternalStorageDirectory()
-    private var current: File = root
+    private enum class Tab { HOME, FILES }
 
-    private lateinit var adapter: FileListAdapter
-    private lateinit var pathView: TextView
-    private lateinit var emptyView: TextView
+    private val root: File = Environment.getExternalStorageDirectory()
+    private var tab = Tab.HOME
+    private var filesPath: File = root
+
+    private var home: HomeView? = null
+    private var files: FilesView? = null
+    private lateinit var content: FrameLayout
+    private lateinit var fab: ImageButton
+    private val tabViews = mutableMapOf<Tab, LinearLayout>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        savedInstanceState?.getString(KEY_PATH)?.let { current = File(it) }
+        savedInstanceState?.let { state ->
+            state.getString(KEY_TAB)?.let { name -> tab = Tab.values().firstOrNull { it.name == name } ?: Tab.HOME }
+            state.getString(KEY_PATH)?.let { filesPath = File(it) }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // Re-check on every resume: the user may come back from the system settings screen.
-        if (hasStorageAccess()) showBrowser() else showPermissionScreen()
+        if (!hasStorageAccess()) {
+            showPermissionScreen()
+        } else if (home == null) {
+            showShell()
+        } else {
+            home?.showRecents(Recents(this).list())
+            files?.refresh()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_PATH, current.absolutePath)
+        outState.putString(KEY_TAB, tab.name)
+        outState.putString(KEY_PATH, (files?.current ?: filesPath).absolutePath)
     }
 
     @Deprecated("Framework Activity back handling")
     override fun onBackPressed() {
-        val parent = repository.parentOf(current, root)
-        if (parent != null && ::adapter.isInitialized) open(parent) else super.onBackPressed()
+        when {
+            tab == Tab.FILES && files?.up() == true -> Unit
+            tab == Tab.FILES && home != null -> select(Tab.HOME)
+            else -> super.onBackPressed()
+        }
+    }
+
+    // --- Shell -----------------------------------------------------------------
+
+    private fun showShell() {
+        home = HomeView(this, onTool = ::onTool, onRecent = ::openWithOtherApp).apply {
+            showRecents(Recents(this@MainActivity).list())
+        }
+        files = FilesView(this, root, filesPath) { entry -> openWithOtherApp(File(entry.path)) }
+
+        content = FrameLayout(this)
+        fab = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_add)
+            imageTintList = ColorStateList.valueOf(color(R.color.on_accent))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color(R.color.accent))
+            }
+            elevation = dp(6).toFloat()
+            contentDescription = getString(R.string.new_job)
+            setOnClickListener { chooseTool() }
+        }
+        content.addView(home)
+        content.addView(files)
+        content.addView(fab, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(0, 0, dp(20), dp(20))
+        })
+
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(appBar())
+            addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(bottomBar())
+        })
+        select(tab)
     }
 
     private fun appBar() = topBar(getString(R.string.app_name), wordmark = true).apply {
@@ -68,61 +131,83 @@ class MainActivity : BaseActivity() {
         })
     }
 
-    // --- Browser ---------------------------------------------------------------
-
-    private fun showBrowser() {
-        adapter = FileListAdapter(this)
-        pathView = TextView(this).apply {
-            textSize = 12f
-            typeface = Typeface.MONOSPACE
-            setTextColor(color(R.color.accent_text))
-            setSingleLine()
-            ellipsize = TextUtils.TruncateAt.START
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = GradientDrawable().apply {
-                setColor(color(R.color.panel))
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), color(R.color.border))
+    private fun bottomBar(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(View(context).apply { setBackgroundColor(color(R.color.border)) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(color(R.color.panel))
+            listOf(
+                Triple(Tab.HOME, R.drawable.ic_home, R.string.home),
+                Triple(Tab.FILES, R.drawable.ic_folder, R.string.files),
+            ).forEach { (t, icon, label) ->
+                val item = tabItem(icon, getString(label)) { select(t) }
+                tabViews[t] = item
+                addView(item, LinearLayout.LayoutParams(0, dp(64), 1f))
             }
-        }
-        emptyView = TextView(this).apply {
-            text = getString(R.string.empty_folder)
-            gravity = Gravity.CENTER
-            setTextColor(color(R.color.muted))
-            setPadding(0, dp(48), 0, 0)
-        }
-        val list = ListView(this).apply {
-            adapter = this@MainActivity.adapter
-            emptyView = this@MainActivity.emptyView
-            divider = null
-            background = cardBackground()
-            clipToOutline = true
-            setOnItemClickListener { _, _, position, _ ->
-                val entry = this@MainActivity.adapter.getItem(position)
-                if (entry.isDirectory) open(File(entry.path))
-                // TODO(#7): open/preview files, long-press menu (copy, move, compress, convert)
-            }
-        }
-        setContentView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(appBar())
-            addView(pathView, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
-            addView(emptyView)
-            addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                setMargins(dp(16), 0, dp(16), dp(16))
-            })
         })
-        open(current)
     }
 
-    private fun open(dir: File) {
-        current = dir
-        pathView.text = dir.absolutePath
-        // Small folders are fine on the main thread for now; the job engine (#6)
-        // moves heavier work to the background.
-        adapter.submit(repository.list(dir))
+    private fun tabItem(icon: Int, label: String, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        contentDescription = label
+        foreground = getDrawable(android.R.drawable.list_selector_background)
+        setOnClickListener { onClick() }
+        addView(ImageView(context).apply { setImageResource(icon) },
+            LinearLayout.LayoutParams(dp(24), dp(24)))
+        addView(TextView(context).apply {
+            text = label
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(2), 0, 0)
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun select(t: Tab) {
+        tab = t
+        home?.visibility = if (t == Tab.HOME) View.VISIBLE else View.GONE
+        files?.visibility = if (t == Tab.FILES) View.VISIBLE else View.GONE
+        fab.visibility = if (t == Tab.HOME) View.VISIBLE else View.GONE
+        tabViews.forEach { (key, item) ->
+            val c = color(if (key == t) R.color.accent_text else R.color.muted)
+            (item.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(c)
+            (item.getChildAt(1) as TextView).setTextColor(c)
+            item.isSelected = key == t
+        }
+    }
+
+    // --- Tools -----------------------------------------------------------------
+
+    private fun chooseTool() {
+        val names = Tools.all.map { tool ->
+            if (tool.available) getString(tool.name)
+            else "${getString(tool.name)}  ·  ${milestoneLabel(tool.since)}"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.choose_tool)
+            .setItems(names) { _, which -> onTool(Tools.all[which]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun onTool(tool: Tool) {
+        if (!tool.available) {
+            val text = if (tool.since == Tools.AFTER_V1) getString(R.string.after_v1)
+            else getString(R.string.coming_in, tool.since)
+            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // TODO(#6): start the tool's job.
+    }
+
+    // --- Files -----------------------------------------------------------------
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun openWithOtherApp(file: File) {
+        // TODO(#7): hand the file to another app through a content:// URI.
     }
 
     // --- Permission ------------------------------------------------------------
@@ -141,7 +226,11 @@ class MainActivity : BaseActivity() {
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:$packageName"),
             )
-            startActivity(intent)
+            try {
+                startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
         } else {
             requestPermissions(
                 arrayOf(
@@ -154,6 +243,8 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showPermissionScreen() {
+        home = null
+        files = null
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -165,7 +256,17 @@ class MainActivity : BaseActivity() {
                 setTextColor(color(R.color.text))
                 setPadding(0, 0, 0, dp(20))
             })
-            addView(primaryButton(getString(R.string.grant_access)) { requestStorageAccess() })
+            addView(Button(context).apply {
+                text = getString(R.string.grant_access)
+                isAllCaps = false
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(color(R.color.on_accent))
+                stateListAnimator = null
+                background = rounded(color(R.color.accent), 10)
+                setPadding(dp(20), dp(12), dp(20), dp(12))
+                setOnClickListener { requestStorageAccess() }
+            })
         }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -174,27 +275,13 @@ class MainActivity : BaseActivity() {
         })
     }
 
-    private fun primaryButton(label: String, onClick: () -> Unit) = Button(this).apply {
-        text = label
-        isAllCaps = false
-        textSize = 15f
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(color(R.color.on_accent))
-        stateListAnimator = null
-        background = GradientDrawable().apply {
-            setColor(color(R.color.accent))
-            cornerRadius = dp(10).toFloat()
-        }
-        setPadding(dp(20), dp(12), dp(20), dp(12))
-        setOnClickListener { onClick() }
-    }
-
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, perms, results)
-        if (code == REQUEST_STORAGE && hasStorageAccess()) showBrowser()
+        if (code == REQUEST_STORAGE && hasStorageAccess()) showShell()
     }
 
     private companion object {
+        const val KEY_TAB = "tab"
         const val KEY_PATH = "current_path"
         const val REQUEST_STORAGE = 1
     }
