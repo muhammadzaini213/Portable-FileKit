@@ -3,6 +3,9 @@ name = "filekit"
 version = "0.1.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
+authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/muhammadzaini213/Portable-FileKit"
 
 [lib]
 # The _lib suffix avoids a name clash with the bin target on Windows.
