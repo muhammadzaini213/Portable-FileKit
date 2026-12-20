@@ -24,15 +24,19 @@
 
 ## Features
 
-**Browse folders:** open any folder on the phone or the PC — folders first, sorted by name, hidden files skipped.
+**Manage files (Android):** browse, multi-select, copy, move, rename, new folder, share and open with — delete goes to a FileKit trash you can restore from for 30 days.
 
-**Native and small:** plain Kotlin with framework views on Android, Tauri 2 on desktop — a 0.7 MB APK, no AndroidX, no Electron.
+**Background jobs (Android):** copies and moves run with progress in a notification, cancel removes partial output, and a history keeps every result.
+
+**English and Indonesian, light and dark:** follows the system by default, with an in-app switch in Settings.
+
+**Native and small:** plain Kotlin with framework views on Android, Tauri 2 on desktop — a 0.8 MB APK, no AndroidX, no Electron.
 
 **No Gradle:** `android/build.sh` calls the Android SDK tools directly — `aapt2`, `kotlinc`, `d8`, `zipalign`, `apksigner`.
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
-**Coming next:** copy, move, rename and delete, then ZIP compress/extract and file conversion — on both apps at once.
+**Coming next:** the format graph and image tools (`v0.3`), then PDF, archives and audio/video — Android first, desktop follows.
 
 ## Download
 
@@ -126,11 +130,16 @@ Portable-FileKit/
 ├── android/
 │   ├── AndroidManifest.xml          # id.filekit.app, storage permissions
 │   ├── build.sh                     # Gradle-free build: aapt2 → kotlinc → d8 → apksigner
-│   ├── res/                         # strings, dark theme, colors, launcher icon
+│   ├── res/                         # EN (values) + ID (values-in), light + dark (values-night), icons
 │   └── src/id/filekit/app/
-│       ├── MainActivity.kt          # permission screen + folder browser
-│       ├── core/                    # file access, no Android UI
-│       └── ui/                      # list adapter
+│       ├── MainActivity.kt          # app shell: Home / Files tabs, "+" action
+│       ├── SettingsActivity.kt      # language, theme, about
+│       ├── TrashActivity.kt         # restore or delete for good
+│       ├── JobsActivity.kt          # running jobs, history, results
+│       ├── JobService.kt            # foreground service, progress notification
+│       ├── FilesProvider.kt         # read-only content:// for share / open with
+│       ├── core/                    # files, trash, prefs, tools; jobs/ = engine + tasks
+│       └── ui/                      # views, adapters, dialogs
 ├── desktop/
 │   ├── index.html, src/             # frontend, vanilla JS + Vite
 │   └── src-tauri/
