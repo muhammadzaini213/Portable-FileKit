@@ -1,0 +1,561 @@
+package id.filekit.app.core.pdf
+
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.Inflater
+
+/** The PDF is password protected; opening it is not supported yet. */
+class PdfEncrypted : RuntimeException("pdf is password protected")
+
+/** The file is damaged or not a PDF this code can read. */
+class PdfUnreadable(message: String) : RuntimeException(message)
+
+/** Minimal PDF object model, enough to copy pages between documents without rasterising them. */
+sealed class P {
+    object Null : P()
+    data class Bool(val v: Boolean) : P()
+    data class Num(val raw: String) : P() {
+        val value: Double get() = raw.toDoubleOrNull() ?: 0.0
+        val int: Int get() = raw.toDoubleOrNull()?.toInt() ?: 0
+    }
+    data class Name(val v: String) : P()
+    /** Raw token text, e.g. "(hello)" or "<414243>", so it can be written back unchanged. */
+    data class Str(val raw: String) : P()
+    data class Arr(val items: List<P>) : P()
+    data class Dict(val map: Map<String, P>) : P() {
+        operator fun get(key: String): P? = map[key]
+    }
+    data class Ref(val id: Int) : P()
+    class Stream(val dict: Dict, val data: ByteArray) : P()
+}
+
+/**
+ * Reads a PDF file: xref tables and streams, object streams, and pages with their inherited
+ * attributes. Streams stay undecoded unless a filter is needed (object streams, xref streams,
+ * Flate image compression).
+ */
+class PdfDoc(val file: File) {
+
+    private val bytes: ByteArray = try {
+        file.readBytes()
+    } catch (e: Exception) {
+        throw PdfUnreadable("cannot read file")
+    }
+    private val text: String = String(bytes, Charsets.ISO_8859_1)
+
+    private sealed class Spot {
+        data class At(val pos: Int) : Spot()
+        data class InStream(val streamId: Int, val index: Int) : Spot()
+    }
+
+    private val spots = HashMap<Int, Spot>()
+    private val cache = HashMap<Int, P>()
+    private var trailer: P.Dict = P.Dict(emptyMap())
+    private val loadedStreams = HashMap<Int, Map<Int, P>>()
+
+    init {
+        if (!text.contains("%PDF-")) throw PdfUnreadable("not a PDF file")
+        val start = text.lastIndexOf("startxref")
+        if (start < 0) throw PdfUnreadable("missing xref")
+        val offset = text.substring(start + 9).trim().lineSequence().first().trim().toIntOrNull()
+            ?: throw PdfUnreadable("bad startxref")
+        try {
+            readXrefChain(offset)
+        } catch (e: PdfEncrypted) {
+            throw e
+        } catch (e: Exception) {
+            // Damaged xref: fall back to scanning for "n g obj".
+            if (spots.isEmpty()) scanObjects()
+            if (trailer.map.isEmpty()) scanTrailer()
+        }
+        if (trailer["Encrypt"] != null) throw PdfEncrypted()
+        if (spots.isEmpty()) throw PdfUnreadable("no objects found")
+    }
+
+    val pageCount: Int get() = pages().size
+
+    // --- Xref ---------------------------------------------------------------
+
+    private fun readXrefChain(offset: Int) {
+        var current: Int? = offset
+        val visited = HashSet<Int>()
+        var first = true
+        while (current != null && current in 0 until text.length && visited.add(current)) {
+            val lx = Lexer(text, current, bytes)
+            lx.skipWs()
+            var dict: P.Dict
+            if (text.startsWith("xref", lx.pos)) {
+                lx.pos += 4
+                dict = readClassicXref(lx)
+            } else {
+                val obj = parseIndirectAt(current)
+                val stream = (obj.second as? P.Stream) ?: throw PdfUnreadable("bad xref stream")
+                dict = stream.dict
+                readXrefStream(stream)
+            }
+            if (first) { trailer = dict; first = false }
+            else trailer = P.Dict(dict.map + trailer.map) // newer already present; keep newer values
+            current = (dict["Prev"] as? P.Num)?.int
+        }
+    }
+
+    private fun readClassicXref(lx: Lexer): P.Dict {
+        while (true) {
+            lx.skipWs()
+            if (text.startsWith("trailer", lx.pos)) {
+                lx.pos += 7
+                return lx.parseValue() as? P.Dict ?: throw PdfUnreadable("bad trailer")
+            }
+            val start = lx.readInt() ?: throw PdfUnreadable("bad xref")
+            val count = lx.readInt() ?: throw PdfUnreadable("bad xref")
+            for (i in 0 until count) {
+                lx.skipWs()
+                val off = lx.readIntToken()?.toIntOrNull() ?: throw PdfUnreadable("bad xref line")
+                lx.skipWs()
+                lx.readIntToken()
+                lx.skipWs()
+                val kind = if (lx.pos < text.length) text[lx.pos] else 'f'
+                lx.pos++
+                if (kind == 'n' && off > 0) spots.putIfAbsent(start + i, Spot.At(off))
+            }
+        }
+    }
+
+    private fun readXrefStream(stream: P.Stream) {
+        val data = decodeStream(stream)
+        val w = (stream.dict["W"] as? P.Arr)?.items?.map { (it as? P.Num)?.int ?: 0 } ?: throw PdfUnreadable("bad W")
+        if (w.size != 3 || w.any { it < 0 }) throw PdfUnreadable("bad W")
+        val size = (stream.dict["Size"] as? P.Num)?.int ?: 0
+        val index: List<Int> = (stream.dict["Index"] as? P.Arr)?.items?.mapNotNull { (it as? P.Num)?.int }
+            ?: listOf(0, size)
+        val row = w[0] + w[1] + w[2]
+        if (row <= 0) return
+        var pos = 0
+        var pair = 0
+        while (pair + 1 < index.size) {
+            val start = index[pair]
+            val count = index[pair + 1]
+            for (i in 0 until count) {
+                if (pos + row > data.size) return
+                val f1 = if (w[0] == 0) 1L else readBig(data, pos, w[0])
+                val f2 = readBig(data, pos + w[0], w[1])
+                val f3 = readBig(data, pos + w[0] + w[1], w[2])
+                pos += row
+                val id = start + i
+                when (f1.toInt()) {
+                    1 -> if (f2 > 0) spots.putIfAbsent(id, Spot.At(f2.toInt()))
+                    2 -> spots.putIfAbsent(id, Spot.InStream(f2.toInt(), f3.toInt()))
+                }
+            }
+            pair += 2
+        }
+    }
+
+    private fun readBig(b: ByteArray, off: Int, len: Int): Long {
+        var v = 0L
+        for (i in 0 until len) v = (v shl 8) or (b[off + i].toLong() and 0xFF)
+        return v
+    }
+
+    private fun scanObjects() {
+        val re = Regex("(?m)(?:^|[\\r\\n\\s])(\\d+)\\s+\\d+\\s+obj\\b")
+        for (m in re.findAll(text)) spots[m.groupValues[1].toInt()] = Spot.At(m.range.first + m.value.indexOfFirst { it.isDigit() })
+    }
+
+    private fun scanTrailer() {
+        val idx = text.lastIndexOf("trailer")
+        if (idx < 0) return
+        val lx = Lexer(text, idx + 7, bytes)
+        (lx.parseValue() as? P.Dict)?.let { trailer = it }
+    }
+
+    // --- Objects --------------------------------------------------------------
+
+    fun resolve(v: P?): P? {
+        var cur = v
+        var guard = 0
+        while (cur is P.Ref && guard++ < 32) cur = obj(cur.id)
+        return cur
+    }
+
+    fun dict(v: P?): P.Dict? = resolve(v) as? P.Dict
+
+    fun name(v: P?): String? = (resolve(v) as? P.Name)?.v
+
+    fun num(v: P?): Double? = (resolve(v) as? P.Num)?.value
+
+    fun obj(id: Int): P? {
+        cache[id]?.let { return it }
+        val v = load(id) ?: return null
+        cache[id] = v
+        return v
+    }
+
+    private fun load(id: Int): P? {
+        return when (val spot = spots[id]) {
+            is Spot.At -> {
+                val (num, value) = parseIndirectAt(spot.pos)
+                if (num != id) null else value
+            }
+            is Spot.InStream -> fromObjectStream(spot.streamId)[id]
+            null -> null
+        }
+    }
+
+    private fun parseIndirectAt(offset: Int): Pair<Int, P> {
+        val lx = Lexer(text, offset, bytes)
+        lx.skipWs()
+        val num = lx.readInt() ?: throw PdfUnreadable("bad object offset")
+        lx.readInt()
+        if (!lx.keyword("obj")) throw PdfUnreadable("bad object header")
+        var value = lx.parseValue()
+        lx.skipWs()
+        if (value is P.Dict && lx.keyword("stream")) {
+            // "stream" is followed by CRLF or LF only.
+            if (lx.pos < text.length && text[lx.pos] == '\r') lx.pos++
+            if (lx.pos < text.length && text[lx.pos] == '\n') lx.pos++
+            val start = lx.pos
+            val lenVal = resolve(value["Length"])
+            var len = (lenVal as? P.Num)?.int
+            if (len == null || len < 0 || start + len > bytes.size) {
+                val end = text.indexOf("endstream", start)
+                len = if (end >= 0) end - start else bytes.size - start
+            }
+            if (start + len > bytes.size) len = bytes.size - start
+            value = P.Stream(value, bytes.copyOfRange(start, start + len))
+        }
+        return num to value
+    }
+
+    private fun fromObjectStream(streamId: Int): Map<Int, P> {
+        loadedStreams[streamId]?.let { return it }
+        val stream = obj(streamId) as? P.Stream ?: return emptyMap()
+        val data = decodeStream(stream)
+        val n = (stream.dict["N"] as? P.Num)?.int ?: 0
+        val first = (stream.dict["First"] as? P.Num)?.int ?: 0
+        val all = HashMap<Int, P>()
+        loadedStreams[streamId] = all
+        val header = Lexer(String(data, Charsets.ISO_8859_1), 0, data)
+        val pairs = ArrayList<Pair<Int, Int>>()
+        for (i in 0 until n) {
+            val id = header.readInt() ?: break
+            val off = header.readInt() ?: break
+            pairs += id to off
+        }
+        val body = String(data, Charsets.ISO_8859_1)
+        for ((id, off) in pairs) {
+            val lx = Lexer(body, first + off, data)
+            try {
+                all[id] = lx.parseValue()
+            } catch (e: Exception) {
+                // skip a damaged object
+            }
+        }
+        return all
+    }
+
+    /** Decodes a Flate stream (with TIFF/PNG predictors); null for other filters. */
+    fun decodeStream(stream: P.Stream): ByteArray {
+        val filterVal = stream.dict["Filter"]
+        val filters: List<String> = when (val f = resolve(filterVal)) {
+            is P.Name -> listOf(f.v)
+            is P.Arr -> f.items.mapNotNull { (resolve(it) as? P.Name)?.v }
+            else -> emptyList()
+        }
+        if (filters.isEmpty()) return stream.data
+        var data = stream.data
+        var parms: P.Dict? = resolve(stream.dict["DecodeParms"]) as? P.Dict
+        if (filters.size > 1) {
+            val arr = resolve(stream.dict["DecodeParms"]) as? P.Arr
+            parms = arr?.items?.firstOrNull()?.let { resolve(it) as? P.Dict }
+        }
+        for ((i, f) in filters.withIndex()) {
+            when (f) {
+                "FlateDecode", "Fl" -> data = inflate(data)
+                else -> throw PdfUnreadable("unsupported stream filter $f")
+            }
+            if (i == filters.lastIndex) {
+                val predictor = (parms?.get("Predictor") as? P.Num)?.int ?: 1
+                if (predictor >= 10) {
+                    val columns = (parms?.get("Columns") as? P.Num)?.int ?: 1
+                    val colors = (parms?.get("Colors") as? P.Num)?.int ?: 1
+                    val bpc = (parms?.get("BitsPerComponent") as? P.Num)?.int ?: 8
+                    data = unPredictPng(data, columns, colors * bpc / 8)
+                } else if (predictor == 2) {
+                    val columns = (parms?.get("Columns") as? P.Num)?.int ?: 1
+                    val colors = (parms?.get("Colors") as? P.Num)?.int ?: 1
+                    val bpc = (parms?.get("BitsPerComponent") as? P.Num)?.int ?: 8
+                    data = unPredictTiff(data, columns, colors, bpc)
+                }
+            }
+        }
+        return data
+    }
+
+    private fun inflate(data: ByteArray): ByteArray {
+        val inf = Inflater()
+        inf.setInput(data)
+        val out = ByteArrayOutputStream(data.size * 2)
+        val buf = ByteArray(8192)
+        try {
+            while (!inf.finished()) {
+                val n = inf.inflate(buf)
+                if (n == 0) {
+                    if (inf.needsInput() || inf.needsDictionary()) break
+                } else out.write(buf, 0, n)
+            }
+        } catch (e: Exception) {
+            // keep what inflated so far
+        } finally {
+            inf.end()
+        }
+        return out.toByteArray()
+    }
+
+    private fun unPredictPng(data: ByteArray, columns: Int, bppIn: Int): ByteArray {
+        val bpp = bppIn.coerceAtLeast(1)
+        val rowLen = columns * bpp
+        val stride = rowLen + 1
+        if (stride <= 1) return data
+        val out = ByteArray(data.size / stride * rowLen + rowLen)
+        var prev = ByteArray(rowLen)
+        var outPos = 0
+        var pos = 0
+        while (pos + stride <= data.size) {
+            val type = data[pos].toInt() and 0xFF
+            val row = data.copyOfRange(pos + 1, pos + stride)
+            for (i in 0 until rowLen) {
+                val a = if (i >= bpp) row[i - bpp].toInt() and 0xFF else 0
+                val b = prev[i].toInt() and 0xFF
+                val c = if (i >= bpp) prev[i - bpp].toInt() and 0xFF else 0
+                val x = row[i].toInt() and 0xFF
+                val v = when (type) {
+                    0 -> x
+                    1 -> x + a
+                    2 -> x + b
+                    3 -> x + ((a + b) / 2)
+                    4 -> {
+                        val p = a + b - c
+                        val pa = Math.abs(p - a); val pb = Math.abs(p - b); val pc = Math.abs(p - c)
+                        x + if (pa <= pb && pa <= pc) a else if (pb <= pc) b else c
+                    }
+                    else -> x
+                }
+                row[i] = (v and 0xFF).toByte()
+            }
+            if (outPos + rowLen <= out.size) {
+                System.arraycopy(row, 0, out, outPos, rowLen)
+                outPos += rowLen
+            }
+            prev = row
+            pos += stride
+        }
+        return out.copyOf(outPos)
+    }
+
+    private fun unPredictTiff(data: ByteArray, columns: Int, colors: Int, bpc: Int): ByteArray {
+        if (bpc != 8) return data
+        val rowLen = columns * colors
+        if (rowLen <= 0) return data
+        val out = data.copyOf()
+        var pos = 0
+        while (pos + rowLen <= out.size) {
+            for (i in colors until rowLen) {
+                out[pos + i] = ((out[pos + i].toInt() and 0xFF) + (out[pos + i - colors].toInt() and 0xFF)).toByte()
+            }
+            pos += rowLen
+        }
+        return out
+    }
+
+    // --- Pages ----------------------------------------------------------------
+
+    data class Page(val objId: Int, val dict: P.Dict, val doc: PdfDoc)
+
+    fun pages(): List<Page> {
+        val root = dict(trailer["Root"]) ?: throw PdfUnreadable("missing catalog")
+        val pagesRoot = root["Pages"] ?: throw PdfUnreadable("missing page tree")
+        val out = ArrayList<Page>()
+        val visited = HashSet<Int>()
+        walkPages(pagesRoot, emptyMap(), visited, out)
+        return out
+    }
+
+    private val inheritedKeys = listOf("MediaBox", "CropBox", "Resources", "Rotate")
+
+    private fun walkPages(nodeVal: P, inherited: Map<String, P>, visited: MutableSet<Int>, out: MutableList<Page>) {
+        val refId = (nodeVal as? P.Ref)?.id
+        if (refId != null && !visited.add(refId)) return
+        val node = (resolve(nodeVal) as? P.Dict) ?: return
+        val merged = HashMap<String, P>(inherited)
+        for (k in inheritedKeys) node[k]?.let { merged[k] = it }
+        val type = name(node["Type"])
+        val kids = resolve(node["Kids"]) as? P.Arr
+        if (type == "Pages" || (type == null && kids != null)) {
+            kids?.items?.forEach { walkPages(it, merged, visited, out) }
+            return
+        }
+        if (type != "Page" && kids != null) {
+            kids.items.forEach { walkPages(it, merged, visited, out) }
+            return
+        }
+        if (refId == null) return
+        val pageDict = merged + node.map
+        out += Page(refId, P.Dict(pageDict), this)
+    }
+
+    /** Trailer /Info and catalog /Metadata, used when "Remove metadata" is off. */
+    fun metadata(): Pair<P?, P?> {
+        val root = dict(trailer["Root"])
+        return trailer["Info"] to root?.get("Metadata")
+    }
+}
+
+/** Tokenizer and value parser over Latin-1 decoded PDF text. */
+class Lexer(private val s: String, var pos: Int, private val bytes: ByteArray) {
+
+    fun skipWs() {
+        while (pos < s.length) {
+            val c = s[pos]
+            when {
+                c == '%' -> { while (pos < s.length && s[pos] != '\n' && s[pos] != '\r') pos++ }
+                c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000c' || c == '\u0000' -> pos++
+                else -> return
+            }
+        }
+    }
+
+    fun keyword(word: String): Boolean {
+        skipWs()
+        if (!s.startsWith(word, pos)) return false
+        val end = pos + word.length
+        if (end < s.length && !isDelimiter(s[end])) return false
+        pos = end
+        return true
+    }
+
+    fun readInt(): Int? {
+        skipWs()
+        val start = pos
+        while (pos < s.length && (s[pos].isDigit() || s[pos] == '+' || s[pos] == '-')) pos++
+        if (pos == start) return null
+        return s.substring(start, pos).toIntOrNull()
+    }
+
+    fun readIntToken(): String? {
+        skipWs()
+        val start = pos
+        while (pos < s.length && !isDelimiter(s[pos])) pos++
+        if (pos == start) return null
+        return s.substring(start, pos)
+    }
+
+    fun parseValue(): P {
+        skipWs()
+        if (pos >= s.length) throw PdfUnreadable("unexpected end")
+        val c = s[pos]
+        return when {
+            c == '<' && pos + 1 < s.length && s[pos + 1] == '<' -> parseDict()
+            c == '<' -> parseHexString()
+            c == '[' -> parseArray()
+            c == '/' -> parseName()
+            c == '(' -> parseLiteralString()
+            c == 't' && keyword("true") -> P.Bool(true)
+            c == 'f' && keyword("false") -> P.Bool(false)
+            c == 'n' && keyword("null") -> P.Null
+            c.isDigit() || c == '+' || c == '-' || c == '.' -> parseNumberOrRef()
+            else -> throw PdfUnreadable("unexpected character '$c' at $pos")
+        }
+    }
+
+    private fun parseNumberOrRef(): P {
+        skipWs()
+        val start = pos
+        while (pos < s.length && (s[pos].isDigit() || s[pos] == '+' || s[pos] == '-' || s[pos] == '.')) pos++
+        if (pos == start) throw PdfUnreadable("bad number")
+        val token = s.substring(start, pos)
+        val end = pos
+        if (token.all { it.isDigit() } && token.isNotEmpty()) {
+            val save = pos
+            skipWs()
+            val gStart = pos
+            while (pos < s.length && s[pos].isDigit()) pos++
+            if (pos > gStart) {
+                val gen = s.substring(gStart, pos)
+                skipWs()
+                if (pos < s.length && s[pos] == 'R' && (pos + 1 >= s.length || isDelimiter(s[pos + 1]))) {
+                    pos++
+                    return P.Ref(token.toIntOrNull() ?: throw PdfUnreadable("bad ref"))
+                }
+            }
+            pos = save
+        }
+        pos = end
+        return P.Num(token)
+    }
+
+    private fun parseArray(): P.Arr {
+        pos++ // [
+        val items = ArrayList<P>()
+        while (true) {
+            skipWs()
+            if (pos >= s.length) throw PdfUnreadable("unclosed array")
+            if (s[pos] == ']') { pos++; return P.Arr(items) }
+            items += parseValue()
+        }
+    }
+
+    private fun parseDict(): P.Dict {
+        pos += 2 // <<
+        val map = LinkedHashMap<String, P>()
+        while (true) {
+            skipWs()
+            if (pos + 1 < s.length && s[pos] == '>' && s[pos + 1] == '>') { pos += 2; return P.Dict(map) }
+            if (pos >= s.length) throw PdfUnreadable("unclosed dictionary")
+            val key = parseName().v
+            map[key] = parseValue()
+        }
+    }
+
+    private fun parseName(): P.Name {
+        if (s[pos] != '/') throw PdfUnreadable("bad name")
+        pos++
+        val sb = StringBuilder()
+        while (pos < s.length && !isDelimiter(s[pos])) {
+            val c = s[pos]
+            if (c == '#' && pos + 2 < s.length) {
+                val hex = s.substring(pos + 1, pos + 3).toIntOrNull(16)
+                if (hex != null) { sb.append(hex.toChar()); pos += 3; continue }
+            }
+            sb.append(c)
+            pos++
+        }
+        return P.Name(sb.toString())
+    }
+
+    private fun parseLiteralString(): P.Str {
+        val start = pos
+        pos++ // (
+        var depth = 1
+        while (pos < s.length && depth > 0) {
+            when (s[pos]) {
+                '\\' -> pos += 2
+                '(' -> { depth++; pos++ }
+                ')' -> { depth--; pos++ }
+                else -> pos++
+            }
+        }
+        return P.Str(s.substring(start, pos))
+    }
+
+    private fun parseHexString(): P.Str {
+        val start = pos
+        pos++ // <
+        while (pos < s.length && s[pos] != '>') pos++
+        if (pos < s.length) pos++
+        return P.Str(s.substring(start, pos))
+    }
+
+    private fun isDelimiter(c: Char) = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\u000c' || c == '\u0000' ||
+        c == '(' || c == ')' || c == '<' || c == '>' || c == '[' || c == ']' || c == '{' || c == '}' || c == '/' || c == '%'
+}

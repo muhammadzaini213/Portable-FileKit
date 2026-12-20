@@ -37,6 +37,10 @@ class CompressDialog(
 
     fun start(files: List<File>) {
         val registry = Registry.get(activity)
+        if (files.any { it.isFile && registry.formatOf(it)?.id == "pdf" }) {
+            PdfCompressDialog(activity, onCompress).start(files)
+            return
+        }
         val usable = files.filter { it.isFile }.mapNotNull { f ->
             registry.formatOf(f)?.id?.takeIf { it in ImageCompression.SUPPORTED }?.let { f to it }
         }

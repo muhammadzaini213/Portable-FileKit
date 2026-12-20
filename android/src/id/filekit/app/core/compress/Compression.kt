@@ -23,6 +23,8 @@ data class CompressOptions(
     val custom: ImageSettings? = null,
     val stripMetadata: Boolean = true,
     val keepOriginal: Boolean = true,
+    /** PDF Low preset only: turn images to greyscale. */
+    val greyscale: Boolean = false,
 ) {
     fun toMap(): Map<String, String> = buildMap {
         when {
@@ -36,6 +38,7 @@ data class CompressOptions(
         }
         put("strip_metadata", stripMetadata.toString())
         put("keep_original", keepOriginal.toString())
+        if (greyscale) put("greyscale", "true")
     }
 }
 

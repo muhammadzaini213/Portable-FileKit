@@ -44,6 +44,8 @@
     <string name="tool_images_to_pdf">Gambar ke PDF</string>
     <string name="tool_merge_pdf">Gabung PDF</string>
     <string name="tool_split_pdf">Pisah PDF</string>
+    <string name="tool_pdf_pages">Edit halaman PDF</string>
+    <string name="tool_pdf_to_images">PDF ke gambar</string>
     <string name="tool_zip">Zip</string>
     <string name="tool_extract">Ekstrak</string>
     <string name="tool_audio">Audio</string>
@@ -182,7 +184,7 @@
 
     <!-- Kompres -->
     <string name="compress">Kompres</string>
-    <string name="compress_pick_files">Pilih gambar di sini, lalu ketuk ⋮ › Kompres.</string>
+    <string name="compress_pick_files">Pilih gambar atau PDF di sini, lalu ketuk ⋮ › Kompres.</string>
     <string name="compress_none">Untuk sekarang hanya gambar JPG, PNG, dan WebP yang bisa dikompres.</string>
     <plurals name="compress_skipped">
         <item quantity="other">%1$d file dilewati: untuk sekarang hanya JPG, PNG, dan WebP.</item>
@@ -218,4 +220,97 @@
     <string name="job_error_not_smaller">sudah terkompres dengan baik; tidak ada file lebih kecil yang dibuat</string>
     <string name="job_error_under_target">sudah %1$s, masih dalam target; dibiarkan</string>
     <string name="job_error_target_missed">target tidak tercapai; hasil terkecil %1$s</string>
+
+    <!-- PDF -->
+    <string name="pdf_images_pick">Pilih gambar di File, lalu ketuk ⋮ › Gambar ke PDF.</string>
+    <string name="pdf_to_images_pick">Pilih satu PDF di File, lalu ketuk ⋮ › PDF ke gambar.</string>
+    <string name="pdf_merge_pick">Pilih dua PDF atau lebih di File, lalu ketuk ⋮ › Gabung PDF.</string>
+    <string name="pdf_split_pick">Pilih satu PDF di File, lalu ketuk ⋮ › Pisah PDF.</string>
+    <string name="pdf_edit_pick">Pilih satu PDF di File, lalu ketuk ⋮ › Edit halaman PDF.</string>
+    <string name="pdf_images_none">Tidak ada gambar yang dipilih.</string>
+    <plurals name="pdf_images_skipped">
+        <item quantity="other">%1$d file dilewati: hanya gambar yang bisa dijadikan PDF.</item>
+    </plurals>
+    <plurals name="pdf_images_title">
+        <item quantity="other">Gambar ke PDF: %1$d gambar</item>
+    </plurals>
+    <string name="pdf_page_size">Ukuran halaman</string>
+    <string name="pdf_size_a4">A4</string>
+    <string name="pdf_size_letter">Letter</string>
+    <string name="pdf_size_fit">Sesuai gambar</string>
+    <string name="pdf_images_note">Satu gambar per halaman. PDF disimpan di samping gambar pertama.</string>
+    <string name="pdf_create">Buat PDF</string>
+    <string name="pdf_only_none">Tidak ada PDF yang dipilih.</string>
+    <plurals name="pdf_only_skipped">
+        <item quantity="other">%1$d file dilewati: ini hanya untuk PDF.</item>
+    </plurals>
+    <string name="pdf_dpi">Resolusi</string>
+    <string name="pdf_dpi_note">Satu gambar PNG per halaman, disimpan di samping PDF.</string>
+    <string name="pdf_convert">Konversi</string>
+    <plurals name="pdf_to_images_title">
+        <item quantity="other">PDF ke gambar: %1$d PDF</item>
+    </plurals>
+    <plurals name="pdf_merge_title">
+        <item quantity="other">Gabung %1$d PDF</item>
+    </plurals>
+    <string name="pdf_merge_none">Pilih dua PDF atau lebih.</string>
+    <string name="pdf_merge_order">Halaman digabung sesuai urutan di bawah.</string>
+    <string name="pdf_merge">Gabung</string>
+    <string name="pdf_split_one">Pilih tepat satu PDF.</string>
+    <plurals name="pdf_page_count">
+        <item quantity="other">%1$d halaman</item>
+    </plurals>
+    <string name="pdf_split_mode">Cara memisah</string>
+    <string name="pdf_split_each">Tiap halaman</string>
+    <string name="pdf_split_every">Tiap N halaman</string>
+    <string name="pdf_split_extract">Ambil halaman</string>
+    <string name="pdf_split_n">Halaman per file</string>
+    <string name="pdf_split_n_error">Masukkan angka 1 sampai %1$d</string>
+    <string name="pdf_split_range_hint">Halaman, contoh 1-3,5</string>
+    <string name="pdf_split_title">Pisah PDF</string>
+    <string name="pdf_split_action">Pisah</string>
+    <string name="pdf_edit_one">Pilih tepat satu PDF.</string>
+    <string name="pdf_edit_note">Putar, ubah urutan, atau hapus halaman, lalu terapkan.</string>
+    <plurals name="pdf_edit_title">
+        <item quantity="other">Edit %1$d halaman</item>
+    </plurals>
+    <string name="pdf_page_n">Halaman %1$d</string>
+    <string name="pdf_rotate">Putar 90°</string>
+    <string name="pdf_move_up">Naik</string>
+    <string name="pdf_move_down">Turun</string>
+    <string name="pdf_delete_page">Hapus halaman</string>
+    <string name="pdf_keep_page">Sisakan minimal satu halaman.</string>
+    <string name="pdf_apply">Terapkan</string>
+    <string name="pdf_compress_note">Teks dan vektor tidak berubah; gambar diperkecil dan dikompres ulang. Objek lama yang tak terpakai dan metadata dibuang.</string>
+    <string name="compress_high_pdf_hint">Gambar sampai 2200 px, JPEG 85 — paling jelas</string>
+    <string name="compress_medium_pdf_hint">Gambar sampai 1600 px, JPEG 70</string>
+    <string name="compress_low_pdf_hint">Gambar sampai 1200 px, JPEG 50</string>
+    <string name="pdf_greyscale">Ubah gambar jadi hitam putih</string>
+    <plurals name="compress_pdf_title">
+        <item quantity="other">Kompres %1$d PDF</item>
+    </plurals>
+    <plurals name="job_images_to_pdf">
+        <item quantity="other">Buat PDF dari %1$d gambar</item>
+    </plurals>
+    <plurals name="job_pdf_to_images">
+        <item quantity="other">PDF ke %1$d gambar</item>
+    </plurals>
+    <plurals name="job_merge_pdf">
+        <item quantity="other">Gabung %1$d PDF</item>
+    </plurals>
+    <plurals name="job_pdf_edit">
+        <item quantity="other">Edit %1$d PDF</item>
+    </plurals>
+    <plurals name="job_split_pdf">
+        <item quantity="other">Pisah %1$d PDF</item>
+    </plurals>
+    <plurals name="job_compress_pdf">
+        <item quantity="other">Kompres %1$d PDF</item>
+    </plurals>
+    <string name="job_error_not_image">bukan gambar (hanya gambar yang bisa dijadikan PDF)</string>
+    <string name="job_error_not_pdf">bukan file PDF</string>
+    <string name="job_error_pdf_encrypted">PDF ini dilindungi kata sandi; buka sandi hadir di v0.8</string>
+    <string name="job_error_pdf_unreadable">PDF ini tidak bisa dibuka (rusak, atau jenis yang belum didukung)</string>
+    <string name="job_error_pdf_no_pages">tidak ada halaman tersisa</string>
+    <string name="job_error_pdf_bad_range">masukkan halaman 1 sampai %1$d, contoh 1-3,5</string>
 </resources>
