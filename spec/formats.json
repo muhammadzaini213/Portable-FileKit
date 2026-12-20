@@ -1,0 +1,1712 @@
+{
+  "$comment": "Draft format registry for FileKit. See spec/CONVERSIONS.md. decode/encode connect a format to its kind's hub; edges list everything else.",
+  "schema": 1,
+  "hubs": {
+    "image": "hub:bitmap",
+    "audio": "hub:pcm",
+    "video": "hub:frames",
+    "archive": "hub:tree"
+  },
+  "engines": {
+    "image": {
+      "android": "android-framework (BitmapFactory, ImageDecoder, Bitmap.compress)",
+      "desktop": "rust image crate"
+    },
+    "svg-raster": {
+      "android": "android-framework (Picture/Canvas)",
+      "desktop": "resvg"
+    },
+    "mediacodec": {
+      "android": "MediaExtractor, MediaCodec, MediaMuxer",
+      "desktop": "symphonia (audio decode) + bundled minimal encoder; full set via ffmpeg"
+    },
+    "pcm-writer": {
+      "android": "own WAV writer",
+      "desktop": "hound"
+    },
+    "ffmpeg": {
+      "android": "Media plugin (ffmpeg, LGPL build)",
+      "desktop": "system ffmpeg or Media .fkplugin"
+    },
+    "zip": {
+      "android": "java.util.zip + zip4j (AES)",
+      "desktop": "zip crate"
+    },
+    "commons-compress": {
+      "android": "Apache Commons Compress",
+      "desktop": "sevenz-rust, tar, flate2, xz2, bzip2"
+    },
+    "pdf-writer": {
+      "android": "android.graphics.pdf.PdfDocument",
+      "desktop": "lopdf / printpdf"
+    },
+    "pdf-renderer": {
+      "android": "android.graphics.pdf.PdfRenderer",
+      "desktop": "pdfium"
+    },
+    "pdfbox-text": {
+      "android": "PdfBox-Android",
+      "desktop": "pdf-extract / pdfium"
+    },
+    "text-to-pdf": {
+      "android": "PdfDocument + StaticLayout",
+      "desktop": "printpdf"
+    },
+    "libreoffice": {
+      "android": "Office plugin (LibreOfficeKit)",
+      "desktop": "installed LibreOffice (soffice --headless) or Office .fkplugin"
+    }
+  },
+  "plugins": {
+    "media": {
+      "android": "id.filekit.app.plugin.media",
+      "sizeMB": 20,
+      "version": "v0.7"
+    },
+    "office": {
+      "android": "id.filekit.app.plugin.office",
+      "sizeMB": 140,
+      "version": "after v1.0"
+    },
+    "ocr": {
+      "android": "id.filekit.app.plugin.ocr",
+      "sizeMB": 25,
+      "version": "after v1.0"
+    }
+  },
+  "formats": [
+    {
+      "id": "jpg",
+      "kind": "image",
+      "name": "JPEG",
+      "extensions": [
+        "jpg",
+        "jpeg"
+      ],
+      "mime": [
+        "image/jpeg"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": true
+      },
+      "options": "image-quality"
+    },
+    {
+      "id": "png",
+      "kind": "image",
+      "name": "PNG",
+      "extensions": [
+        "png"
+      ],
+      "mime": [
+        "image/png"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      },
+      "options": "png-quality"
+    },
+    {
+      "id": "webp",
+      "kind": "image",
+      "name": "WebP",
+      "extensions": [
+        "webp"
+      ],
+      "mime": [
+        "image/webp"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": true
+      },
+      "options": "image-quality"
+    },
+    {
+      "id": "heic",
+      "kind": "image",
+      "name": "HEIC / HEIF",
+      "extensions": [
+        "heic",
+        "heif"
+      ],
+      "mime": [
+        "image/heic",
+        "image/heif"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "androidMinApi": 28
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "image-quality"
+    },
+    {
+      "id": "avif",
+      "kind": "image",
+      "name": "AVIF",
+      "extensions": [
+        "avif"
+      ],
+      "mime": [
+        "image/avif"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "androidMinApi": 31
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "image-quality"
+    },
+    {
+      "id": "gif",
+      "kind": "image",
+      "name": "GIF (still)",
+      "extensions": [
+        "gif"
+      ],
+      "mime": [
+        "image/gif"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": true
+      }
+    },
+    {
+      "id": "bmp",
+      "kind": "image",
+      "name": "BMP",
+      "extensions": [
+        "bmp"
+      ],
+      "mime": [
+        "image/bmp"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      }
+    },
+    {
+      "id": "tiff",
+      "kind": "image",
+      "name": "TIFF",
+      "extensions": [
+        "tif",
+        "tiff"
+      ],
+      "mime": [
+        "image/tiff"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      }
+    },
+    {
+      "id": "ico",
+      "kind": "image",
+      "name": "ICO",
+      "extensions": [
+        "ico"
+      ],
+      "mime": [
+        "image/x-icon"
+      ],
+      "decode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "image",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      }
+    },
+    {
+      "id": "svg",
+      "kind": "image",
+      "name": "SVG",
+      "extensions": [
+        "svg"
+      ],
+      "mime": [
+        "image/svg+xml"
+      ],
+      "decode": {
+        "engine": "svg-raster",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "id": "aac",
+      "kind": "audio",
+      "name": "AAC / M4A",
+      "extensions": [
+        "m4a",
+        "aac"
+      ],
+      "mime": [
+        "audio/mp4",
+        "audio/aac"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": true
+      },
+      "options": "audio-quality"
+    },
+    {
+      "id": "mp3",
+      "kind": "audio",
+      "name": "MP3",
+      "extensions": [
+        "mp3"
+      ],
+      "mime": [
+        "audio/mpeg"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "audio-quality"
+    },
+    {
+      "id": "ogg",
+      "kind": "audio",
+      "name": "Ogg Vorbis",
+      "extensions": [
+        "ogg",
+        "oga"
+      ],
+      "mime": [
+        "audio/ogg"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "audio-quality"
+    },
+    {
+      "id": "opus",
+      "kind": "audio",
+      "name": "Opus",
+      "extensions": [
+        "opus"
+      ],
+      "mime": [
+        "audio/opus"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "audio-quality"
+    },
+    {
+      "id": "flac",
+      "kind": "audio",
+      "name": "FLAC",
+      "extensions": [
+        "flac"
+      ],
+      "mime": [
+        "audio/flac"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": false
+      }
+    },
+    {
+      "id": "wav",
+      "kind": "audio",
+      "name": "WAV",
+      "extensions": [
+        "wav"
+      ],
+      "mime": [
+        "audio/wav"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "pcm-writer",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      }
+    },
+    {
+      "id": "amr",
+      "kind": "audio",
+      "name": "AMR",
+      "extensions": [
+        "amr"
+      ],
+      "mime": [
+        "audio/amr"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "id": "wma",
+      "kind": "audio",
+      "name": "WMA",
+      "extensions": [
+        "wma"
+      ],
+      "mime": [
+        "audio/x-ms-wma"
+      ],
+      "decode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media"
+      }
+    },
+    {
+      "id": "aiff",
+      "kind": "audio",
+      "name": "AIFF",
+      "extensions": [
+        "aif",
+        "aiff"
+      ],
+      "mime": [
+        "audio/aiff"
+      ],
+      "decode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media"
+      }
+    },
+    {
+      "id": "mp4",
+      "kind": "video",
+      "name": "MP4",
+      "extensions": [
+        "mp4",
+        "m4v"
+      ],
+      "mime": [
+        "video/mp4"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": true
+      },
+      "options": "video-quality"
+    },
+    {
+      "id": "mkv",
+      "kind": "video",
+      "name": "Matroska",
+      "extensions": [
+        "mkv"
+      ],
+      "mime": [
+        "video/x-matroska"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "video-quality"
+    },
+    {
+      "id": "mov",
+      "kind": "video",
+      "name": "QuickTime",
+      "extensions": [
+        "mov"
+      ],
+      "mime": [
+        "video/quicktime"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "video-quality"
+    },
+    {
+      "id": "webm",
+      "kind": "video",
+      "name": "WebM",
+      "extensions": [
+        "webm"
+      ],
+      "mime": [
+        "video/webm"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      },
+      "options": "video-quality"
+    },
+    {
+      "id": "3gp",
+      "kind": "video",
+      "name": "3GP",
+      "extensions": [
+        "3gp"
+      ],
+      "mime": [
+        "video/3gpp"
+      ],
+      "decode": {
+        "engine": "mediacodec",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "id": "avi",
+      "kind": "video",
+      "name": "AVI",
+      "extensions": [
+        "avi"
+      ],
+      "mime": [
+        "video/x-msvideo"
+      ],
+      "decode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media"
+      }
+    },
+    {
+      "id": "flv",
+      "kind": "video",
+      "name": "FLV",
+      "extensions": [
+        "flv"
+      ],
+      "mime": [
+        "video/x-flv"
+      ],
+      "decode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media"
+      }
+    },
+    {
+      "id": "gif-anim",
+      "kind": "video",
+      "name": "GIF (animated)",
+      "extensions": [
+        "gif"
+      ],
+      "mime": [
+        "image/gif"
+      ],
+      "decode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media"
+      },
+      "encode": {
+        "engine": "ffmpeg",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "plugin": "media",
+        "lossy": true
+      }
+    },
+    {
+      "id": "zip",
+      "kind": "archive",
+      "name": "ZIP",
+      "extensions": [
+        "zip"
+      ],
+      "mime": [
+        "application/zip"
+      ],
+      "decode": {
+        "engine": "zip",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "zip",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      },
+      "options": "archive-level"
+    },
+    {
+      "id": "7z",
+      "kind": "archive",
+      "name": "7-Zip",
+      "extensions": [
+        "7z"
+      ],
+      "mime": [
+        "application/x-7z-compressed"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      },
+      "options": "archive-level"
+    },
+    {
+      "id": "tar",
+      "kind": "archive",
+      "name": "TAR",
+      "extensions": [
+        "tar"
+      ],
+      "mime": [
+        "application/x-tar"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      }
+    },
+    {
+      "id": "tar.gz",
+      "kind": "archive",
+      "name": "TAR.GZ",
+      "extensions": [
+        "tar.gz",
+        "tgz"
+      ],
+      "mime": [
+        "application/gzip"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      },
+      "options": "archive-level"
+    },
+    {
+      "id": "tar.xz",
+      "kind": "archive",
+      "name": "TAR.XZ",
+      "extensions": [
+        "tar.xz",
+        "txz"
+      ],
+      "mime": [
+        "application/x-xz"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      },
+      "encode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ],
+        "lossy": false
+      },
+      "options": "archive-level"
+    },
+    {
+      "id": "gz",
+      "kind": "archive",
+      "name": "GZIP",
+      "extensions": [
+        "gz"
+      ],
+      "mime": [
+        "application/gzip"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "id": "bz2",
+      "kind": "archive",
+      "name": "BZIP2",
+      "extensions": [
+        "bz2"
+      ],
+      "mime": [
+        "application/x-bzip2"
+      ],
+      "decode": {
+        "engine": "commons-compress",
+        "platforms": [
+          "android",
+          "desktop"
+        ]
+      }
+    },
+    {
+      "id": "pdf",
+      "kind": "document",
+      "name": "PDF",
+      "extensions": [
+        "pdf"
+      ],
+      "mime": [
+        "application/pdf"
+      ],
+      "options": "pdf-quality"
+    },
+    {
+      "id": "txt",
+      "kind": "text",
+      "name": "Plain text",
+      "extensions": [
+        "txt"
+      ],
+      "mime": [
+        "text/plain"
+      ]
+    },
+    {
+      "id": "md",
+      "kind": "text",
+      "name": "Markdown",
+      "extensions": [
+        "md",
+        "markdown"
+      ],
+      "mime": [
+        "text/markdown"
+      ]
+    },
+    {
+      "id": "html",
+      "kind": "text",
+      "name": "HTML",
+      "extensions": [
+        "html",
+        "htm"
+      ],
+      "mime": [
+        "text/html"
+      ]
+    },
+    {
+      "id": "docx",
+      "kind": "office",
+      "name": "Word",
+      "extensions": [
+        "docx"
+      ],
+      "mime": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ]
+    },
+    {
+      "id": "doc",
+      "kind": "office",
+      "name": "Word 97-2003",
+      "extensions": [
+        "doc"
+      ],
+      "mime": [
+        "application/msword"
+      ]
+    },
+    {
+      "id": "odt",
+      "kind": "office",
+      "name": "OpenDocument Text",
+      "extensions": [
+        "odt"
+      ],
+      "mime": [
+        "application/vnd.oasis.opendocument.text"
+      ]
+    },
+    {
+      "id": "rtf",
+      "kind": "office",
+      "name": "Rich Text",
+      "extensions": [
+        "rtf"
+      ],
+      "mime": [
+        "application/rtf"
+      ]
+    },
+    {
+      "id": "xlsx",
+      "kind": "office",
+      "name": "Excel",
+      "extensions": [
+        "xlsx"
+      ],
+      "mime": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      ]
+    },
+    {
+      "id": "xls",
+      "kind": "office",
+      "name": "Excel 97-2003",
+      "extensions": [
+        "xls"
+      ],
+      "mime": [
+        "application/vnd.ms-excel"
+      ]
+    },
+    {
+      "id": "ods",
+      "kind": "office",
+      "name": "OpenDocument Spreadsheet",
+      "extensions": [
+        "ods"
+      ],
+      "mime": [
+        "application/vnd.oasis.opendocument.spreadsheet"
+      ]
+    },
+    {
+      "id": "csv",
+      "kind": "office",
+      "name": "CSV",
+      "extensions": [
+        "csv"
+      ],
+      "mime": [
+        "text/csv"
+      ]
+    },
+    {
+      "id": "pptx",
+      "kind": "office",
+      "name": "PowerPoint",
+      "extensions": [
+        "pptx"
+      ],
+      "mime": [
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      ]
+    },
+    {
+      "id": "ppt",
+      "kind": "office",
+      "name": "PowerPoint 97-2003",
+      "extensions": [
+        "ppt"
+      ],
+      "mime": [
+        "application/vnd.ms-powerpoint"
+      ]
+    },
+    {
+      "id": "odp",
+      "kind": "office",
+      "name": "OpenDocument Presentation",
+      "extensions": [
+        "odp"
+      ],
+      "mime": [
+        "application/vnd.oasis.opendocument.presentation"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "docx",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "docx",
+      "to": "doc",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "docx",
+      "to": "odt",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "docx",
+      "to": "rtf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "doc",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "doc",
+      "to": "docx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "doc",
+      "to": "odt",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "doc",
+      "to": "rtf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odt",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odt",
+      "to": "docx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odt",
+      "to": "doc",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odt",
+      "to": "rtf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "rtf",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "rtf",
+      "to": "docx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "rtf",
+      "to": "doc",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "rtf",
+      "to": "odt",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xlsx",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xlsx",
+      "to": "xls",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xlsx",
+      "to": "ods",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xlsx",
+      "to": "csv",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xls",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xls",
+      "to": "xlsx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xls",
+      "to": "ods",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "xls",
+      "to": "csv",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ods",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ods",
+      "to": "xlsx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ods",
+      "to": "xls",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ods",
+      "to": "csv",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "csv",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "csv",
+      "to": "xlsx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "csv",
+      "to": "xls",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "csv",
+      "to": "ods",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "pptx",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "pptx",
+      "to": "ppt",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "pptx",
+      "to": "odp",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ppt",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ppt",
+      "to": "pptx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "ppt",
+      "to": "odp",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odp",
+      "to": "pdf",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 20,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odp",
+      "to": "pptx",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "odp",
+      "to": "ppt",
+      "engine": "libreoffice",
+      "lossy": false,
+      "cost": 15,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "office"
+    },
+    {
+      "from": "hub:bitmap",
+      "to": "pdf",
+      "engine": "pdf-writer",
+      "lossy": false,
+      "cost": 3,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "options": "pdf-page",
+      "multipleInputs": true,
+      "note": "one image per page"
+    },
+    {
+      "from": "pdf",
+      "to": "hub:bitmap",
+      "engine": "pdf-renderer",
+      "lossy": false,
+      "cost": 3,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "options": "pdf-dpi",
+      "note": "one image per page"
+    },
+    {
+      "from": "pdf",
+      "to": "txt",
+      "engine": "pdfbox-text",
+      "lossy": false,
+      "cost": 2,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "note": "text extraction only"
+    },
+    {
+      "from": "txt",
+      "to": "pdf",
+      "engine": "text-to-pdf",
+      "lossy": false,
+      "cost": 3,
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "from": "md",
+      "to": "pdf",
+      "engine": "text-to-pdf",
+      "lossy": false,
+      "cost": 3,
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "from": "html",
+      "to": "pdf",
+      "engine": "text-to-pdf",
+      "lossy": false,
+      "cost": 3,
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "from": "hub:frames",
+      "to": "hub:pcm",
+      "engine": "mediacodec",
+      "lossy": false,
+      "cost": 2,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "note": "extract the audio track"
+    },
+    {
+      "from": "hub:frames",
+      "to": "gif-anim",
+      "engine": "ffmpeg",
+      "lossy": true,
+      "cost": 5,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "plugin": "media"
+    }
+  ],
+  "unsupported": [
+    {
+      "from": "pdf",
+      "to": [
+        "docx",
+        "xlsx",
+        "pptx"
+      ],
+      "reason": "PDF is not built to become an editable document"
+    },
+    {
+      "from": "rar",
+      "to": [
+        "*"
+      ],
+      "reason": "unrar licence is not GPL-3.0 compatible"
+    }
+  ]
+}
