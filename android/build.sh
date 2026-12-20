@@ -74,7 +74,7 @@ check_tools() {
 # --- Steps -------------------------------------------------------------------
 build() {
     check_tools
-    rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk "$OUT/res.zip" "$OUT/res"
+    rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk "$OUT/res.zip" "$OUT/res" "$OUT/assets"
     mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
     log "aapt2: compile resources"
@@ -85,6 +85,10 @@ build() {
     done
     "$BT/aapt2" compile --dir "$OUT/res" -o "$OUT/res.zip"
 
+    # The format registry is shared with desktop: one copy in spec/, bundled as an asset.
+    rm -rf "$OUT/assets" && mkdir -p "$OUT/assets"
+    cp ../spec/formats.json "$OUT/assets/formats.json"
+
     log "aapt2: link manifest + resources"
     "$BT/aapt2" link \
         -I "$ANDROID_JAR" \
@@ -94,6 +98,7 @@ build() {
         --version-code "$VERSION_CODE" \
         --version-name "$VERSION_NAME" \
         --java "$OUT/gen" \
+        -A "$OUT/assets" \
         -o "$APK_UNSIGNED" \
         "$OUT/res.zip"
 

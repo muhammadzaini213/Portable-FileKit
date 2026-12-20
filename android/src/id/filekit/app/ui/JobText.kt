@@ -2,6 +2,8 @@ package id.filekit.app.ui
 
 import android.content.Context
 import id.filekit.app.R
+import id.filekit.app.core.convert.ConvertTask
+import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobRecord
 import id.filekit.app.core.jobs.JobState
@@ -12,6 +14,10 @@ object JobText {
 
     fun title(context: Context, record: JobRecord): String {
         val n = record.inputs.size
+        if (record.kind == ConvertTask.KIND) {
+            val to = record.options["to"]?.let { Registry.get(context).formats[it]?.name } ?: record.options["to"].orEmpty()
+            return context.resources.getQuantityString(R.plurals.job_convert, n, n, to)
+        }
         val res = when (record.kind) {
             TransferTask.KIND_COPY -> R.plurals.job_copy
             TransferTask.KIND_MOVE -> R.plurals.job_move
@@ -37,6 +43,9 @@ object JobText {
             "same_folder" -> context.getString(R.string.job_error_same_folder)
             "source_kept" -> context.getString(R.string.job_error_source_kept)
             "interrupted" -> context.getString(R.string.job_error_interrupted)
+            "no_route" -> context.getString(R.string.job_error_no_route)
+            "too_large" -> context.getString(R.string.job_error_too_large)
+            "unreadable" -> context.getString(R.string.job_error_unreadable)
             else -> context.getString(R.string.error_failed, error.detail.ifBlank { error.code })
         }
         return if (error.file.isBlank()) text else "${error.file}: $text"
