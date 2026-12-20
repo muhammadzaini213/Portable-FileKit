@@ -49,7 +49,7 @@ class MediaPluginService : Service() {
             Protocol.MSG_DESCRIBE -> send(reply, Protocol.MSG_DESCRIPTION, Bundle().apply {
                 putInt(Protocol.KEY_API, Protocol.API)
                 putString(Protocol.KEY_VERSION, versionName())
-                putStringArray(Protocol.KEY_CONVERTERS, CONVERTERS.toTypedArray())
+                putStringArray(Protocol.KEY_CONVERTERS, converters().toTypedArray())
             })
             Protocol.MSG_RUN -> {
                 val job = data.getString(Protocol.KEY_JOB) ?: return
@@ -67,21 +67,37 @@ class MediaPluginService : Service() {
             @Suppress("DEPRECATION")
             val output = data.getParcelable<Uri>(Protocol.KEY_OUTPUT) ?: throw Unsupported("no output")
             val target = data.getString(Protocol.KEY_OUTPUT_FORMAT).orEmpty()
-            if (Protocol.edge("hub:pcm", target) !in CONVERTERS) throw Unsupported(target)
+            val quality = data.getBundle(Protocol.KEY_OPTIONS)?.getString("quality")?.toIntOrNull() ?: 90
+            val isCancelled = { job in cancelled }
             var lastSent = 0L
-            AudioTranscoder(contentResolver, input, output, target,
-                isCancelled = { job in cancelled },
-                onProgress = { p ->
-                    val now = System.currentTimeMillis()
-                    if (now - lastSent > 200) {
-                        lastSent = now
-                        send(reply, Protocol.MSG_PROGRESS, Bundle().apply {
-                            putString(Protocol.KEY_JOB, job)
-                            putFloat(Protocol.KEY_PROGRESS, p)
-                        })
-                    }
-                },
-            ).run()
+            val onProgress = { p: Float ->
+                val now = System.currentTimeMillis()
+                if (now - lastSent > 200) {
+                    lastSent = now
+                    send(reply, Protocol.MSG_PROGRESS, Bundle().apply {
+                        putString(Protocol.KEY_JOB, job)
+                        putFloat(Protocol.KEY_PROGRESS, p)
+                    })
+                }
+            }
+            // Opus and FLAC from anything Android can decode: its own codecs (checked bit-exact
+            // for FLAC). Everything else, and sources Android cannot read (WMA, AIFF…): ffmpeg.
+            val native = target in NATIVE_TARGETS && try {
+                AudioTranscoder(contentResolver, input, output, target, isCancelled, onProgress).run()
+                true
+            } catch (e: Unreadable) {
+                false
+            } catch (e: Unsupported) {
+                false
+            }
+            if (!native) {
+                val level = when {
+                    quality >= 85 -> 2
+                    quality >= 60 -> 1
+                    else -> 0
+                }
+                Ffmpeg(this).convert(input, output, target, level, isCancelled, onProgress)
+            }
             send(reply, Protocol.MSG_DONE, Bundle().apply { putString(Protocol.KEY_JOB, job) })
         } catch (e: Cancelled) {
             error(reply, job, Protocol.ERROR_CANCELLED, "")
@@ -108,12 +124,24 @@ class MediaPluginService : Service() {
         runCatching { to.send(Message.obtain(null, what).apply { this.data = data }) }
     }
 
+    /** The edges in res/xml/converters.xml, the same list FileKit reads from the manifest. */
+    private fun converters(): List<String> {
+        val out = ArrayList<String>()
+        resources.getXml(R.xml.converters).use { xml ->
+            while (xml.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (xml.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && xml.name == "edge") {
+                    out += Protocol.edge(xml.getAttributeValue(null, "from"), xml.getAttributeValue(null, "to"))
+                }
+            }
+        }
+        return out
+    }
+
     private fun versionName(): String =
         runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
 
     companion object {
-        /** Must match res/xml/converters.xml. */
-        val CONVERTERS = setOf(Protocol.edge("hub:pcm", "opus"), Protocol.edge("hub:pcm", "flac"))
+        private val NATIVE_TARGETS = setOf("opus", "flac")
     }
 }
 

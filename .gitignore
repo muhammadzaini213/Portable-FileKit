@@ -1,6 +1,7 @@
 # Android (Gradle-free build output)
 android/build/
 plugins/*/build/
+plugins/*/native/out/
 *.apk
 *.keystore
 *.jks

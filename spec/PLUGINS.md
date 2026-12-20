@@ -6,7 +6,7 @@ what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIO
 | Plugin | Package id | Size (arm64) | Adds | When |
 |---|---|---|---|---|
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
-| Media | `id.filekit.app.plugin.media` | ~1 MB now, ~20 MB with ffmpeg | v0.7.0: Opus and FLAC with Android's codecs. With ffmpeg: MP3, OGG, WEBM, MKV, MOV, GIF, HEIC/AVIF encode | v0.7 |
+| Media | `id.filekit.app.plugin.media` | ~9 MB (arm64 + x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. HEIC/AVIF encode later | v0.7 |
 | Office | `id.filekit.app.plugin.office` | ~140 MB | LibreOfficeKit + fonts: Office → PDF, Office ↔ Office | after v1.0 |
 | OCR | `id.filekit.app.plugin.ocr` | ~25 MB | Tesseract + English and Indonesian models | after v1.0 |
 
@@ -122,6 +122,25 @@ can bind. All of them, and CI, sign with the shared debug key.
 6. **Install from file** checks the APK before Android's install screen: it must be a
    `id.filekit.app.plugin.*` package signed with FileKit's key; anything else is refused.
 
+### Media plugin: how it converts
+
+- **Opus and FLAC** from anything Android can decode use Android's own codecs (FLAC checked
+  bit-exact). Everything else, and sources Android cannot read (WMA, AIFF, AVI, FLV), runs on a
+  bundled `ffmpeg` program.
+- `ffmpeg` is built by [`plugins/media/native/build-ffmpeg.sh`](../plugins/media/native/build-ffmpeg.sh)
+  (FFmpeg 8.0.4 + LAME 3.100, LGPL v3, sources pinned by SHA-256) with only the codecs and
+  containers FileKit uses. It ships as `lib/<abi>/libffmpeg.so`: Android only lets an app run a
+  program from its native library folder, and `extractNativeLibs` puts it there.
+- The plugin copies the source into its cache (a child process cannot inherit the `content://`
+  descriptor, and MP4/MOV need seeking), runs `ffmpeg` with `-progress`, then copies the result to
+  FileKit's output. Cancel kills the process; the cache is always cleared.
+- **Video:** the stream is copied when the target container takes it (no quality loss). Otherwise
+  it is encoded with Android's encoder through ffmpeg's `h264_mediacodec` (MP4/MOV/MKV) or
+  `vp9_mediacodec` / `vp8_mediacodec` (WebM). If that encoder gives no frames (seen with the
+  emulator's software H.264 encoder), MP4/MOV/MKV fall back to ffmpeg's own MPEG-4 encoder.
+- **Animated GIF:** palette per clip (`palettegen` + `paletteuse`), 8–15 fps, up to 320–640 px wide
+  by quality.
+
 ### Building a plugin
 
 ```bash
@@ -130,7 +149,8 @@ plugins/build-plugin.sh plugins/media install    # adb install
 ```
 
 Each plugin folder has its own `VERSION`, `AndroidManifest.xml`, `res/` and `src/`. The script signs
-with the same key as `android/build.sh`.
+with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` when present: run
+`plugins/media/native/build-ffmpeg.sh` first (needs the Android NDK in `~/SDKs/android/ndk`).
 
 ## Desktop
 
