@@ -174,7 +174,7 @@ GPL-3.0-or-later — see [LICENSE](LICENSE). You may share and change FileKit un
 
 ## Privacy
 
-FileKit runs only on your own device. It reads and changes files you open in it and sends nothing anywhere. No analytics, no accounts, no cloud.
+FileKit runs only on your own device. It reads and changes files you open in it and sends nothing anywhere. No analytics, no accounts, no cloud. Job workspaces are deleted when a job ends, and again at the next start if the app was killed. **Settings → Privacy → Clear all FileKit data** removes job history, recent files, the trash and temporary files in one step.
 
 ## Contributing
 

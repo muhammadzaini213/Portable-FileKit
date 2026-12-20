@@ -494,4 +494,20 @@
     <string name="job_error_plugin_unreadable">the plugin could not read this file</string>
     <string name="job_error_plugin_busy">the plugin is busy, try again</string>
     <string name="job_error_plugin_failed">the plugin could not finish (%1$s)</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="clear_data">Clear all FileKit data</string>
+    <string name="clear_data_summary">%1$s · %2$s in trash · %3$s temporary files, plus recent files. Language and theme stay.</string>
+    <plurals name="clear_data_history">
+        <item quantity="one">%1$d history entry</item>
+        <item quantity="other">%1$d history entries</item>
+    </plurals>
+    <plurals name="clear_data_trash">
+        <item quantity="one">%1$d file (%2$s)</item>
+        <item quantity="other">%1$d files (%2$s)</item>
+    </plurals>
+    <string name="clear_data_title">Clear all FileKit data?</string>
+    <string name="clear_data_message">This removes job history, recent files and temporary files, and empties the trash: files in the trash are deleted for good and can\'t be restored. Your other files are not touched.</string>
+    <string name="clear_data_confirm">Clear everything</string>
+    <string name="clear_data_done">FileKit data cleared</string>
+    <string name="clear_data_busy">Wait until the running job is finished.</string>
 </resources>

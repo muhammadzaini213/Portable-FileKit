@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "0.7.0"
+version = "0.8.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
