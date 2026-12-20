@@ -46,7 +46,7 @@
     <string name="tool_split_pdf">Split PDF</string>
     <string name="tool_pdf_pages">Edit PDF pages</string>
     <string name="tool_pdf_to_images">PDF to images</string>
-    <string name="tool_zip">Zip</string>
+    <string name="tool_zip">Archive</string>
     <string name="tool_extract">Extract</string>
     <string name="tool_audio">Audio</string>
     <string name="tool_video">Video</string>
@@ -341,4 +341,47 @@
     <string name="job_error_pdf_unreadable">this PDF could not be opened (damaged, or a type FileKit cannot read)</string>
     <string name="job_error_pdf_no_pages">no pages left</string>
     <string name="job_error_pdf_bad_range">enter pages from 1 to %1$d, for example 1-3,5</string>
+
+    <!-- Archives -->
+    <string name="archive_menu">Archive…</string>
+    <string name="archive_pick">Select files or folders in Files, then tap ⋮ › Archive.</string>
+    <string name="archive_pick_extract">Select archives in Files, then tap ⋮ › Extract.</string>
+    <string name="archive_extract_pick">Select archives in Files, then tap ⋮ › Extract.</string>
+    <string name="archive_none">Select files or folders first.</string>
+    <plurals name="archive_title">
+        <item quantity="one">Archive %1$d item</item>
+        <item quantity="other">Archive %1$d items</item>
+    </plurals>
+    <string name="archive_format">Format</string>
+    <string name="archive_level">Compression</string>
+    <string name="archive_fastest">Fastest</string>
+    <string name="archive_normal">Normal</string>
+    <string name="archive_smallest">Smallest</string>
+    <string name="archive_password">Password (optional)</string>
+    <string name="archive_password_title">Password</string>
+    <string name="archive_password_note">AES-256 for ZIP and 7Z. The password is not saved anywhere.</string>
+    <string name="archive_create">Create archive</string>
+    <string name="archive_extract_none">No archive selected.</string>
+    <plurals name="archive_extract_skipped">
+        <item quantity="one">%1$d file is skipped: only archives can be extracted.</item>
+        <item quantity="other">%1$d files are skipped: only archives can be extracted.</item>
+    </plurals>
+    <string name="archive_extract_note">Each archive goes into a new folder next to it. GZ and BZ2 make one file.</string>
+    <plurals name="archive_extract_title">
+        <item quantity="one">Extract %1$d archive</item>
+        <item quantity="other">Extract %1$d archives</item>
+    </plurals>
+    <plurals name="job_archive_create">
+        <item quantity="one">Make archive from %1$d item</item>
+        <item quantity="other">Make archive from %1$d items</item>
+    </plurals>
+    <plurals name="job_archive_extract">
+        <item quantity="one">Extract %1$d archive</item>
+        <item quantity="other">Extract %1$d archives</item>
+    </plurals>
+    <string name="job_error_not_archive">not an archive</string>
+    <string name="job_error_archive_password">this archive needs a password, or the password is wrong</string>
+    <string name="job_error_archive_unsafe">skipped: the archive tries to write outside the folder (%1$s)</string>
+    <string name="job_error_archive_bomb">stopped: the archive expands too much (possible zip bomb)</string>
+    <string name="job_error_archive_unreadable">this archive could not be opened (damaged, or not supported)</string>
 </resources>

@@ -4,6 +4,8 @@ import android.content.Context
 import id.filekit.app.R
 import id.filekit.app.core.compress.CompressTask
 import id.filekit.app.core.convert.ConvertTask
+import id.filekit.app.core.archive.CreateArchiveTask
+import id.filekit.app.core.archive.ExtractArchiveTask
 import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.pdf.CompressPdfTask
 import id.filekit.app.core.pdf.ImagesToPdfTask
@@ -28,6 +30,8 @@ object JobText {
         }
         if (record.kind == CompressTask.KIND) return context.resources.getQuantityString(R.plurals.job_compress, n, n)
         if (record.kind == ImageEditTask.KIND) return context.resources.getQuantityString(R.plurals.job_image_edit, n, n)
+        if (record.kind == CreateArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_create, n, n)
+        if (record.kind == ExtractArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_extract, n, n)
         val pdfRes = when (record.kind) {
             ImagesToPdfTask.KIND -> R.plurals.job_images_to_pdf
             PdfToImagesTask.KIND -> R.plurals.job_pdf_to_images
@@ -76,6 +80,11 @@ object JobText {
             "pdf_unreadable" -> context.getString(R.string.job_error_pdf_unreadable)
             "pdf_no_pages" -> context.getString(R.string.job_error_pdf_no_pages)
             "pdf_bad_range" -> context.getString(R.string.job_error_pdf_bad_range, error.detail.toIntOrNull() ?: 0)
+            "not_archive" -> context.getString(R.string.job_error_not_archive)
+            "archive_password" -> context.getString(R.string.job_error_archive_password)
+            "archive_unsafe" -> context.getString(R.string.job_error_archive_unsafe, error.detail)
+            "archive_bomb" -> context.getString(R.string.job_error_archive_bomb)
+            "archive_unreadable" -> context.getString(R.string.job_error_archive_unreadable)
             else -> context.getString(R.string.error_failed, error.detail.ifBlank { error.code })
         }
         return if (error.file.isBlank()) text else "${error.file}: $text"

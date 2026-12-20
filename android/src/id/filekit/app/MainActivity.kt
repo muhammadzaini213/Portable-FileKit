@@ -39,6 +39,10 @@ import id.filekit.app.core.pdf.MergePdfTask
 import id.filekit.app.core.pdf.PdfEditTask
 import id.filekit.app.core.pdf.PdfToImagesTask
 import id.filekit.app.core.pdf.SplitPdfTask
+import id.filekit.app.core.archive.CreateArchiveTask
+import id.filekit.app.core.archive.ExtractArchiveTask
+import id.filekit.app.ui.ArchiveCreateDialog
+import id.filekit.app.ui.ExtractArchiveDialog
 import id.filekit.app.ui.MergePdfDialog
 import id.filekit.app.ui.PdfEditDialog
 import id.filekit.app.ui.PdfImagesToPdfDialog
@@ -121,6 +125,18 @@ class MainActivity : BaseActivity() {
         PdfEditDialog(this) { file, edits ->
             files?.clearSelection()
             submit(PdfEditTask(Registry.get(this), file, edits))
+        }
+    }
+    private val archiveCreate by lazy {
+        ArchiveCreateDialog(this) { sources, format, level, password ->
+            files?.clearSelection()
+            submit(CreateArchiveTask(Registry.get(this), sources, format, level, password))
+        }
+    }
+    private val archiveExtract by lazy {
+        ExtractArchiveDialog(this) { sources, password ->
+            files?.clearSelection()
+            submit(ExtractArchiveTask(Registry.get(this), sources, password))
         }
     }
     private var home: HomeView? = null
@@ -222,6 +238,8 @@ class MainActivity : BaseActivity() {
                     "merge_pdf" -> mergePdf.start(picked)
                     "split_pdf" -> splitPdf.start(picked)
                     "pdf_pages" -> pdfEdit.start(picked)
+                    "zip" -> archiveCreate.start(picked)
+                    "extract" -> archiveExtract.start(picked)
                 }
             },
         )
@@ -347,6 +365,8 @@ class MainActivity : BaseActivity() {
             "merge_pdf" -> R.string.pdf_merge_pick
             "split_pdf" -> R.string.pdf_split_pick
             "pdf_pages" -> R.string.pdf_edit_pick
+            "zip" -> R.string.archive_pick
+            "extract" -> R.string.archive_extract_pick
             else -> null
         }
         if (hint != null && tool.available) {
