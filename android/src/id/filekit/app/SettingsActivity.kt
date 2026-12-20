@@ -18,7 +18,7 @@ import id.filekit.app.ui.dp
 import id.filekit.app.ui.sectionLabel
 import id.filekit.app.ui.topBar
 
-/** Language, theme, plugins and about. Changing a choice applies it at once. */
+/** Language, theme, plugins, privacy and about. Changing a choice applies it at once. */
 class SettingsActivity : BaseActivity() {
 
     private lateinit var prefs: Prefs
@@ -54,6 +54,9 @@ class SettingsActivity : BaseActivity() {
             addView(sectionLabel(getString(R.string.plugins)))
             addView(pluginsCard())
 
+            addView(sectionLabel(getString(R.string.settings_privacy)))
+            addView(dataCard())
+
             addView(sectionLabel(getString(R.string.settings_about)))
             addView(aboutCard())
         }
@@ -86,12 +89,64 @@ class SettingsActivity : BaseActivity() {
         }
 
     private var pluginsSummary: TextView? = null
+    private var dataSummary: TextView? = null
 
     override fun onResume() {
         super.onResume()
+        showDataUsage()
         id.filekit.app.core.convert.Registry.refresh(this)
         val count = id.filekit.app.core.convert.Registry.get(this).installed.size
         pluginsSummary?.text = resources.getQuantityString(R.plurals.plugins_installed, count, count)
+    }
+
+    private fun showDataUsage() {
+        val u = id.filekit.app.core.AppData.usage(this)
+        dataSummary?.text = getString(
+            R.string.clear_data_summary,
+            resources.getQuantityString(R.plurals.clear_data_history, u.historyEntries, u.historyEntries),
+            resources.getQuantityString(R.plurals.clear_data_trash, u.trashItems, u.trashItems,
+                android.text.format.Formatter.formatShortFileSize(this, u.trashBytes)),
+            android.text.format.Formatter.formatShortFileSize(this, u.tempBytes),
+        )
+    }
+
+    /** Settings → Privacy → Clear all FileKit data (#31). */
+    private fun dataCard() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = cardBackground()
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { confirmClearData() }
+        addView(TextView(context).apply {
+            text = getString(R.string.clear_data)
+            textSize = 16f
+            setTextColor(color(R.color.error))
+        })
+        addView(TextView(context).apply {
+            textSize = 14f
+            setTextColor(color(R.color.muted))
+            setPadding(0, dp(4), 0, 0)
+            dataSummary = this
+        })
+    }
+
+    private fun confirmClearData() {
+        if (id.filekit.app.core.jobs.JobEngine.snapshot().isNotEmpty()) {
+            android.widget.Toast.makeText(this, R.string.clear_data_busy, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.clear_data_title)
+            .setMessage(R.string.clear_data_message)
+            .setPositiveButton(R.string.clear_data_confirm) { _, _ ->
+                val ok = id.filekit.app.core.AppData.clearAll(this)
+                android.widget.Toast.makeText(this, if (ok) R.string.clear_data_done else R.string.clear_data_busy,
+                    android.widget.Toast.LENGTH_LONG).show()
+                showDataUsage()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun pluginsCard() = LinearLayout(this).apply {

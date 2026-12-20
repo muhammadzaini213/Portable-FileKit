@@ -31,6 +31,8 @@ class MediaPluginService : Service() {
         super.onCreate()
         thread = HandlerThread("filekit-media").apply { start() }
         messenger = Messenger(Handler(thread.looper) { handle(it); true })
+        // Copies left by a run that died (crash, low memory): nothing is running yet.
+        cacheDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
     }
 
     override fun onBind(intent: Intent): IBinder = messenger.binder

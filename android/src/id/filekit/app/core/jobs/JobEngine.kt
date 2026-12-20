@@ -50,8 +50,8 @@ object JobEngine {
         appContext = context.applicationContext
         history = JobHistory(File(appContext.filesDir, "jobs.json"))
         history.markInterrupted(System.currentTimeMillis())
-        // Workspaces of a process that died are stale.
-        FileOps.deleteTree(workspaceRoot())
+        // Workspaces and other temporary files of a process that died are stale.
+        id.filekit.app.core.AppData.clearCache(appContext)
     }
 
     fun addListener(l: Listener) { listeners += l }

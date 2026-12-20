@@ -24,6 +24,8 @@ class Recents(context: Context) {
         write((listOf(path) + read().filter { it != path }).take(MAX))
     }
 
+    fun clear() = write(emptyList())
+
     private fun read(): List<String> {
         val json = JSONArray(sp.getString(KEY, "[]"))
         return List(json.length()) { json.getString(it) }
