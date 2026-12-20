@@ -27,7 +27,8 @@ class FilesView(
     private val onOpenTrash: () -> Unit,
     private val onSelectionChanged: (Boolean) -> Unit,
     private val onTransfer: (sources: List<File>, destination: File, move: Boolean) -> Unit,
-    private val onConvert: (files: List<File>) -> Unit,
+    /** A tool started on the selection: "convert", "images" or "compress". */
+    private val onTool: (toolId: String, files: List<File>) -> Unit,
 ) : LinearLayout(context) {
 
     private val repository = FileRepository()
@@ -82,7 +83,7 @@ class FilesView(
         addView(countView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(action(R.drawable.ic_copy, R.string.copy) { startPaste(move = false) })
         addView(action(R.drawable.ic_move, R.string.move) { startPaste(move = true) })
-        addView(action(R.drawable.ic_tool_convert, R.string.convert) { onConvert(selectedFiles()) })
+        addView(action(R.drawable.ic_tool_convert, R.string.convert) { onTool("convert", selectedFiles()) })
         addView(action(R.drawable.ic_delete, R.string.delete) {
             actions.moveToTrash(selectedFiles()) { clearSelection(); refresh() }
         })
@@ -208,13 +209,15 @@ class FilesView(
         val single = selectedFiles().singleOrNull()
         PopupMenu(context, moreButton).apply {
             menu.add(0, 1, 0, R.string.select_all)
-            menu.add(0, 3, 1, R.string.share)
-            if (single != null) menu.add(0, 2, 2, R.string.rename)
+            menu.add(0, 4, 1, R.string.tool_images)
+            menu.add(0, 3, 2, R.string.share)
+            if (single != null) menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> { adapter.selectAll(); onSelection() }
                     2 -> single?.let { actions.rename(it) { clearSelection(); refresh() } }
                     3 -> actions.share(selectedFiles())
+                    4 -> onTool("images", selectedFiles())
                 }
                 true
             }

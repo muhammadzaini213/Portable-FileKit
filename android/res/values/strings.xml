@@ -158,4 +158,36 @@
         <item quantity="other">%1$d files are already %2$s and are skipped.</item>
     </plurals>
     <string name="job_error_unreadable">this file could not be opened (damaged, or a variant this device cannot read)</string>
+
+    <!-- Image tools -->
+    <string name="apply">Apply</string>
+    <string name="image_tools_pick_files">Select images here, then tap ⋮ › Edit images.</string>
+    <string name="image_tools_none">None of the selected files is an image.</string>
+    <plurals name="image_tools_skipped">
+        <item quantity="one">%1$d file is not an image and is skipped.</item>
+        <item quantity="other">%1$d files are not images and are skipped.</item>
+    </plurals>
+    <plurals name="image_tools_title">
+        <item quantity="one">Edit %1$d image</item>
+        <item quantity="other">Edit %1$d images</item>
+    </plurals>
+    <string name="image_tools_nothing">Choose at least one change.</string>
+    <string name="image_resize">Resize</string>
+    <string name="image_resize_keep">Keep size</string>
+    <string name="image_resize_side">Longest side</string>
+    <string name="image_resize_percent">Percentage</string>
+    <string name="image_resize_side_hint">Longest side in pixels</string>
+    <string name="image_resize_percent_hint">Percent of the original size</string>
+    <string name="image_resize_range">Enter a number from %1$d to %2$d</string>
+    <string name="image_crop">Crop (centred)</string>
+    <string name="image_crop_none">None</string>
+    <string name="image_rotate">Rotate and flip</string>
+    <string name="image_flip_h">Flip ↔</string>
+    <string name="image_flip_v">Flip ↕</string>
+    <string name="image_strip">Remove metadata</string>
+    <string name="image_strip_hint">Removes EXIF, GPS location, camera details and comments. Saved as a new file next to the original.</string>
+    <plurals name="job_image_edit">
+        <item quantity="one">Edit %1$d image</item>
+        <item quantity="other">Edit %1$d images</item>
+    </plurals>
 </resources>

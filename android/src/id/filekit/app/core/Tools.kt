@@ -21,7 +21,7 @@ object Tools {
     val all: List<Tool> = listOf(
         Tool("convert", R.string.tool_convert, R.drawable.ic_tool_convert, "0.3", available = true),
         Tool("compress", R.string.tool_compress, R.drawable.ic_tool_compress, "0.3"),
-        Tool("images", R.string.tool_images, R.drawable.ic_tool_image, "0.3"),
+        Tool("images", R.string.tool_images, R.drawable.ic_tool_image, "0.3", available = true),
         Tool("images_to_pdf", R.string.tool_images_to_pdf, R.drawable.ic_tool_pdf, "0.4"),
         Tool("merge_pdf", R.string.tool_merge_pdf, R.drawable.ic_tool_merge, "0.4"),
         Tool("split_pdf", R.string.tool_split_pdf, R.drawable.ic_tool_split, "0.4"),

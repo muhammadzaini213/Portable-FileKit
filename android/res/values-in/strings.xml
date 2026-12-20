@@ -150,4 +150,33 @@
         <item quantity="other">%1$d file sudah berformat %2$s dan dilewati.</item>
     </plurals>
     <string name="job_error_unreadable">file ini tidak bisa dibuka (rusak, atau varian yang tidak bisa dibaca perangkat ini)</string>
+
+    <!-- Alat gambar -->
+    <string name="apply">Terapkan</string>
+    <string name="image_tools_pick_files">Pilih gambar di sini, lalu ketuk ⋮ › Edit gambar.</string>
+    <string name="image_tools_none">Tidak ada gambar di antara file yang dipilih.</string>
+    <plurals name="image_tools_skipped">
+        <item quantity="other">%1$d file bukan gambar dan dilewati.</item>
+    </plurals>
+    <plurals name="image_tools_title">
+        <item quantity="other">Edit %1$d gambar</item>
+    </plurals>
+    <string name="image_tools_nothing">Pilih minimal satu perubahan.</string>
+    <string name="image_resize">Ubah ukuran</string>
+    <string name="image_resize_keep">Tetap</string>
+    <string name="image_resize_side">Sisi terpanjang</string>
+    <string name="image_resize_percent">Persentase</string>
+    <string name="image_resize_side_hint">Sisi terpanjang dalam piksel</string>
+    <string name="image_resize_percent_hint">Persen dari ukuran asli</string>
+    <string name="image_resize_range">Masukkan angka %1$d sampai %2$d</string>
+    <string name="image_crop">Potong (di tengah)</string>
+    <string name="image_crop_none">Tidak</string>
+    <string name="image_rotate">Putar dan balik</string>
+    <string name="image_flip_h">Balik ↔</string>
+    <string name="image_flip_v">Balik ↕</string>
+    <string name="image_strip">Hapus metadata</string>
+    <string name="image_strip_hint">Menghapus EXIF, lokasi GPS, detail kamera, dan komentar. Disimpan sebagai file baru di samping aslinya.</string>
+    <plurals name="job_image_edit">
+        <item quantity="other">Edit %1$d gambar</item>
+    </plurals>
 </resources>

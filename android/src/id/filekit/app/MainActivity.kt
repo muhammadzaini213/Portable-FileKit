@@ -31,6 +31,8 @@ import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.ui.ConvertFlow
+import id.filekit.app.ui.ImageToolsDialog
+import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.jobs.TransferTask
 import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.JobText
@@ -61,6 +63,12 @@ class MainActivity : BaseActivity() {
         ConvertFlow(this) { sources, target ->
             files?.clearSelection()
             submit(ConvertTask(Registry.get(this), sources, target))
+        }
+    }
+    private val imageTools by lazy {
+        ImageToolsDialog(this) { sources, edit ->
+            files?.clearSelection()
+            submit(ImageEditTask(Registry.get(this), sources, edit))
         }
     }
     private var home: HomeView? = null
@@ -152,8 +160,11 @@ class MainActivity : BaseActivity() {
             onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onSelectionChanged = { updateFab() },
             onTransfer = ::startTransfer,
-            onConvert = { picked ->
-                convertFlow.start(picked)
+            onTool = { id, picked ->
+                when (id) {
+                    "convert" -> convertFlow.start(picked)
+                    "images" -> imageTools.start(picked)
+                }
             },
         )
 
@@ -268,9 +279,15 @@ class MainActivity : BaseActivity() {
     }
 
     private fun onTool(tool: Tool) {
-        if (tool.id == "convert") {
+        // Tools that work on files start from a selection in Files.
+        val hint = when (tool.id) {
+            "convert" -> R.string.convert_pick_files
+            "images" -> R.string.image_tools_pick_files
+            else -> null
+        }
+        if (hint != null && tool.available) {
             select(Tab.FILES)
-            Toast.makeText(this, R.string.convert_pick_files, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
             return
         }
         if (!tool.available) {
