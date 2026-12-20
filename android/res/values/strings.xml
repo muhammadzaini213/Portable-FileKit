@@ -190,4 +190,46 @@
         <item quantity="one">Edit %1$d image</item>
         <item quantity="other">Edit %1$d images</item>
     </plurals>
+
+    <!-- Compress -->
+    <string name="compress">Compress</string>
+    <string name="compress_pick_files">Select images here, then tap ⋮ › Compress.</string>
+    <string name="compress_none">Only JPG, PNG and WebP images can be compressed for now.</string>
+    <plurals name="compress_skipped">
+        <item quantity="one">%1$d file is skipped: only JPG, PNG and WebP for now.</item>
+        <item quantity="other">%1$d files are skipped: only JPG, PNG and WebP for now.</item>
+    </plurals>
+    <plurals name="compress_title">
+        <item quantity="one">Compress %1$d file</item>
+        <item quantity="other">Compress %1$d files</item>
+    </plurals>
+    <string name="compress_original">Now: %1$s</string>
+    <string name="compress_level">Quality</string>
+    <string name="compress_high">High</string>
+    <string name="compress_high_hint">Small saving, no visible loss</string>
+    <string name="compress_medium">Medium</string>
+    <string name="compress_medium_hint">Good balance for sharing</string>
+    <string name="compress_low">Low</string>
+    <string name="compress_low_hint">Smallest file that still looks fine</string>
+    <string name="compress_target">Target size</string>
+    <string name="compress_target_hint">Highest quality that fits a size</string>
+    <string name="compress_custom">Custom</string>
+    <string name="compress_custom_hint">Set quality and size yourself</string>
+    <string name="compress_target_input">Size per file</string>
+    <string name="compress_target_note">Each file is made as good as it can be within this size.</string>
+    <string name="compress_target_error">Enter a size above 0</string>
+    <string name="compress_quality">Quality: %1$d</string>
+    <string name="compress_side_input">Longest side in pixels (empty: keep)</string>
+    <string name="compress_colors_input">PNG colours, 2–256 (empty: all)</string>
+    <string name="compress_keep">Keep original</string>
+    <string name="compress_keep_on">The result is saved as a new file next to the original.</string>
+    <string name="compress_keep_off">The original goes to the trash and the result takes its name.</string>
+    <plurals name="job_compress">
+        <item quantity="one">Compress %1$d file</item>
+        <item quantity="other">Compress %1$d files</item>
+    </plurals>
+    <string name="job_error_compress_unsupported">only JPG, PNG and WebP can be compressed for now</string>
+    <string name="job_error_not_smaller">already well compressed; no smaller file was made</string>
+    <string name="job_error_under_target">already %1$s, within the target; left as is</string>
+    <string name="job_error_target_missed">could not reach the target; the smallest result is %1$s</string>
 </resources>

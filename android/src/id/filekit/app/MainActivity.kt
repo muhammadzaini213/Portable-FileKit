@@ -31,6 +31,8 @@ import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.ui.ConvertFlow
+import id.filekit.app.ui.CompressDialog
+import id.filekit.app.core.compress.CompressTask
 import id.filekit.app.ui.ImageToolsDialog
 import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.jobs.TransferTask
@@ -69,6 +71,12 @@ class MainActivity : BaseActivity() {
         ImageToolsDialog(this) { sources, edit ->
             files?.clearSelection()
             submit(ImageEditTask(Registry.get(this), sources, edit))
+        }
+    }
+    private val compressDialog by lazy {
+        CompressDialog(this) { sources, options ->
+            files?.clearSelection()
+            submit(CompressTask(Registry.get(this), sources, options, root))
         }
     }
     private var home: HomeView? = null
@@ -164,6 +172,7 @@ class MainActivity : BaseActivity() {
                 when (id) {
                     "convert" -> convertFlow.start(picked)
                     "images" -> imageTools.start(picked)
+                    "compress" -> compressDialog.start(picked)
                 }
             },
         )
@@ -283,6 +292,7 @@ class MainActivity : BaseActivity() {
         val hint = when (tool.id) {
             "convert" -> R.string.convert_pick_files
             "images" -> R.string.image_tools_pick_files
+            "compress" -> R.string.compress_pick_files
             else -> null
         }
         if (hint != null && tool.available) {
