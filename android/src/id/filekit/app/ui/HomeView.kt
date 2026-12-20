@@ -15,6 +15,7 @@ import id.filekit.app.R
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
 import id.filekit.app.core.formatSize
+import id.filekit.app.core.jobs.JobEngine
 import java.io.File
 
 /** Home tab: grid of tools and the recent output files. */
@@ -25,6 +26,7 @@ class HomeView(
 ) : ScrollView(context) {
 
     private val recentBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val jobsBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     init {
         isFillViewport = true
@@ -32,11 +34,31 @@ class HomeView(
             orientation = LinearLayout.VERTICAL
             // Bottom padding leaves room for the "+" button.
             setPadding(context.dp(16), 0, context.dp(16), context.dp(96))
+            addView(jobsBox)
             addView(context.sectionLabel(context.getString(R.string.tools)))
             addView(toolGrid())
             addView(context.sectionLabel(context.getString(R.string.recent)))
             addView(recentBox)
         })
+    }
+
+    /** Running and queued jobs above the tools; hidden when there are none. */
+    fun showJobs(jobs: List<JobEngine.Active>) {
+        if (jobs.isEmpty()) {
+            jobsBox.removeAllViews()
+            return
+        }
+        if (jobsBox.childCount == 0) jobsBox.addView(context.sectionLabel(context.getString(R.string.jobs)))
+        // Reuse cards so the progress bars do not flicker on every update.
+        while (jobsBox.childCount - 1 > jobs.size) jobsBox.removeViewAt(jobsBox.childCount - 1)
+        jobs.forEachIndexed { i, job ->
+            val card = jobsBox.getChildAt(i + 1) as? JobCard ?: JobCard(context).also {
+                jobsBox.addView(it, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { setMargins(0, 0, 0, context.dp(8)) })
+            }
+            card.bind(job)
+        }
     }
 
     fun showRecents(files: List<File>) {

@@ -82,4 +82,47 @@
     <string name="empty_trash">Kosongkan Sampah</string>
     <string name="empty_trash_confirm">Hapus permanen semua isi Sampah? Tindakan ini tidak bisa dibatalkan.</string>
     <string name="deleted_from">Dari %1$s</string>
+
+    <!-- Salin / pindah -->
+    <string name="copy">Salin</string>
+    <string name="move">Pindahkan</string>
+    <string name="more">Lainnya</string>
+    <string name="paste_here">Tempel di sini</string>
+    <plurals name="paste_copy">
+        <item quantity="other">Salin %1$d item ke…</item>
+    </plurals>
+    <plurals name="paste_move">
+        <item quantity="other">Pindahkan %1$d item ke…</item>
+    </plurals>
+
+    <!-- Tugas -->
+    <string name="jobs">Tugas</string>
+    <string name="history">Riwayat</string>
+    <string name="history_empty">Belum ada tugas</string>
+    <string name="clear_history">Hapus riwayat</string>
+    <string name="clear_history_confirm">Hapus daftar tugas yang sudah selesai? File kamu tetap di tempatnya.</string>
+    <string name="cancel_job">Batalkan</string>
+    <string name="job_progress">%1$d dari %2$d · %3$s</string>
+    <string name="state_queued">Menunggu</string>
+    <string name="state_running">Berjalan</string>
+    <string name="state_done">Selesai</string>
+    <string name="state_failed">Gagal</string>
+    <string name="state_cancelled">Dibatalkan</string>
+    <plurals name="job_copy">
+        <item quantity="other">Salin %1$d item</item>
+    </plurals>
+    <plurals name="job_move">
+        <item quantity="other">Pindahkan %1$d item</item>
+    </plurals>
+    <plurals name="job_with_errors">
+        <item quantity="other">Selesai dengan %1$d masalah</item>
+    </plurals>
+    <string name="job_outputs">Hasil</string>
+    <string name="job_errors">Masalah</string>
+    <string name="show_in_files">Lihat di File</string>
+    <string name="job_error_missing">sudah tidak ada</string>
+    <string name="job_error_into_itself">folder tidak bisa dimasukkan ke dalam dirinya sendiri</string>
+    <string name="job_error_same_folder">sudah ada di folder ini</string>
+    <string name="job_error_source_kept">sudah disalin, tapi file aslinya tidak bisa dihapus</string>
+    <string name="job_error_interrupted">FileKit ditutup sebelum tugas selesai</string>
 </resources>
