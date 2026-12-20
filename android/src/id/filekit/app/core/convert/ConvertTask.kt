@@ -1,5 +1,11 @@
 package id.filekit.app.core.convert
 
+import id.filekit.app.core.archive.ArchiveBomb
+import id.filekit.app.core.archive.ArchiveOps
+import id.filekit.app.core.archive.ArchivePassword
+import id.filekit.app.core.archive.ArchiveUnreadable
+import id.filekit.app.core.archive.ArchiveUnsafe
+import id.filekit.app.core.compress.Level
 import id.filekit.app.core.convert.image.ImageCodec
 import id.filekit.app.core.jobs.CancelledException
 import id.filekit.app.core.jobs.JobContext
@@ -45,6 +51,14 @@ class ConvertTask(
                 throw e
             } catch (e: UnsupportedRoute) {
                 errors += JobError(source.name, "no_route")
+            } catch (e: ArchivePassword) {
+                errors += JobError(source.name, "archive_password")
+            } catch (e: ArchiveUnsafe) {
+                errors += JobError(source.name, "archive_unsafe", e.why)
+            } catch (e: ArchiveBomb) {
+                errors += JobError(source.name, "archive_bomb")
+            } catch (e: ArchiveUnreadable) {
+                errors += JobError(source.name, "archive_unreadable", e.message.orEmpty())
             } catch (e: PdfEncrypted) {
                 errors += JobError(source.name, "pdf_encrypted")
             } catch (e: PdfUnreadable) {
@@ -68,6 +82,7 @@ class ConvertTask(
         val engines = route.edges.map { it.engine }
         if ("pdf-writer" in engines) return imageToPdf(source, from, ctx)
         if ("pdf-renderer" in engines) return pdfToImages(source, ctx)
+        if ("zip" in engines || "commons-compress" in engines) return archiveToArchive(source, from, ctx)
 
         val bitmap = route.edges.firstOrNull { it.engine == "image" && it.to == "hub:bitmap" }
             ?.let { ImageCodec.decode(source, it.from) } ?: throw UnsupportedRoute()
@@ -102,6 +117,18 @@ class ConvertTask(
         }
         ctx.checkCancelled()
         return outputs
+    }
+
+    private fun archiveToArchive(source: File, from: Format, ctx: JobContext): List<File> {
+        val fromFmt = ArchiveOps.formatOf(from.id) ?: throw UnsupportedRoute()
+        val toFmt = ArchiveOps.formatOf(target.id) ?: throw UnsupportedRoute()
+        val ext = target.extensions.first()
+        val temp = File(ctx.workspace, "out.$ext")
+        val tmpDir = File(ctx.workspace, "repack")
+        ArchiveOps.repack(source, fromFmt, toFmt, temp, tmpDir, Level.MEDIUM) { ctx.checkCancelled() }
+        ctx.checkCancelled()
+        val dir = source.parentFile ?: throw UnsupportedRoute()
+        return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).$ext"))
     }
 
     private fun File.nameWithoutFormat(format: Format): String {

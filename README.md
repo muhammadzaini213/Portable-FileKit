@@ -32,7 +32,7 @@
 
 **English and Indonesian, light and dark:** follows the system by default, with an in-app switch in Settings.
 
-**Native and small:** plain Kotlin with framework views on Android, Tauri 2 on desktop — a 0.8 MB APK, no AndroidX, no Electron.
+**Native and small:** plain Kotlin with framework views on Android, Tauri 2 on desktop — a 1.9 MB APK, no AndroidX, no Electron.
 
 **No Gradle:** `android/build.sh` calls the Android SDK tools directly — `aapt2`, `kotlinc`, `d8`, `zipalign`, `apksigner`.
 
@@ -40,7 +40,9 @@
 
 **PDF (Android):** make a PDF from images (A4, Letter or fit image), turn PDF pages into PNG images (72 / 150 / 300 dpi), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
 
-**Coming next:** archives (`v0.5`), then audio/video and plugins — Android first, desktop follows.
+**Archives (Android):** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. All archive libraries are pure-Java jars vendored in `android/libs`.
+
+**Coming next:** audio/video (`v0.6`), then plugins — Android first, desktop follows.
 
 ## Download
 

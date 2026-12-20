@@ -111,20 +111,28 @@ build() {
 
     log "kotlinc: app sources"
     find src -name '*.kt' > "$OUT/kt-sources.txt"
+    # Vendored pure-Java archive libraries (see libs/NOTICE.md).
+    LIBS_CP=""
+    LIBS_JARS=()
+    for jar in libs/*.jar; do
+        [[ -f "$jar" ]] || continue
+        LIBS_CP="$LIBS_CP:$jar"
+        LIBS_JARS+=("$jar")
+    done
     "$KOTLINC" \
         -jvm-target "$JVM_TARGET" \
         -no-reflect \
-        -classpath "$ANDROID_JAR:$OUT/classes" \
+        -classpath "$ANDROID_JAR:$OUT/classes$LIBS_CP" \
         -d "$OUT/classes" \
         @"$OUT/kt-sources.txt"
 
-    log "d8: dex classes + kotlin stdlib"
+    log "d8: dex classes, libraries + kotlin stdlib"
     jar cf "$OUT/classes.jar" -C "$OUT/classes" .
     "$BT/d8" --release \
         --min-api "$MIN_SDK" \
         --lib "$ANDROID_JAR" \
         --output "$OUT/dex" \
-        "$OUT/classes.jar" "$KOTLIN_STDLIB" 2>&1 \
+        "$OUT/classes.jar" "$KOTLIN_STDLIB" "${LIBS_JARS[@]}" 2>&1 \
         | { grep -vE 'kotlin\.Metadata|kotlin metadata|Kotlin metadata|R8_[0-9]|^\s+at |Should never be called|kotlin-d8-r8-versions|^\s*$' || true; }
     # build-tools 34 (R8 8.2) predates Kotlin 2.x metadata: those warnings are harmless
     # (metadata only matters for kotlin-reflect, which the app does not use) and filtered above.

@@ -53,7 +53,7 @@ cd desktop && npm install && npm run tauri dev
 
 ## Guidelines
 
-- **Keep dependencies out.** The Android app uses only the Android framework and the Kotlin standard library (no AndroidX, no Gradle). The desktop backend uses `tauri` and `serde`. Ask in an issue before adding a dependency.
+- **Keep dependencies out.** The Android app uses only the Android framework and the Kotlin standard library (no AndroidX, no Gradle). The desktop backend uses `tauri` and `serde`. Archive support uses pure-Java jars vendored in `android/libs/` (see `android/libs/NOTICE.md`), dexed by `android/build.sh`. Ask in an issue before adding any other dependency.
 - **Keep both apps in step.** A new file feature goes into `android/src/id/filekit/app/core/` and `desktop/src-tauri/src/` together, with the UI kept thin on both sides. Update the platform table in `docs/index.html`.
 - **Never edit a version by hand.** Use `scripts/version.py` as described under Pull requests; it keeps `VERSION`, `tauri.conf.json`, `Cargo.toml`, `package.json` and the Android build in sync. Format: `vMAJOR.MINOR.PATCH+BUILD_COUNT`.
 - **Keep the style.** Match the code around your change; the UI uses the gold `#fed001` on dark `#1b1b1b` / `#2d2d2d` palette (see the Brand table in the README).
