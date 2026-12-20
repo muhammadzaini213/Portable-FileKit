@@ -2,6 +2,8 @@
   "name": "filekit-desktop",
   "private": true,
   "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "author": "Muhammad Zaini <muhammadzaini1118@gmail.com>",
   "type": "module",
   "scripts": {
     "dev": "vite",

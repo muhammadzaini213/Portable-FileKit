@@ -1,0 +1,55 @@
+# Contributing to FileKit
+
+Thanks for helping! Bug reports, ideas and pull requests are all welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Reporting bugs and ideas
+
+Open an [issue](https://github.com/muhammadzaini213/Portable-FileKit/issues) and include:
+
+- the FileKit version (the release tag, e.g. `v0.1.0+1`),
+- the device: Android version and phone model, or the desktop OS,
+- what you did, what you expected, and what happened,
+- a screenshot or the error text, if there is one.
+
+## Project layout
+
+| Part | Path | Language |
+| --- | --- | --- |
+| Android app | `android/` | Kotlin, framework views only, no Gradle, API 26+ |
+| Desktop app | `desktop/src-tauri/` | Rust (Tauri 2) |
+| Desktop UI | `desktop/index.html`, `desktop/src/` | vanilla JS + Vite |
+| Website | `docs/index.html` | one static HTML file (GitHub Pages) |
+| Versioning | `VERSION`, `scripts/version.py` | Python 3, standard library |
+
+## Development setup
+
+```bash
+git clone https://github.com/muhammadzaini213/Portable-FileKit.git
+cd Portable-FileKit
+mise install                       # JDK 21, Node 22, Kotlin 2.5 from mise.toml
+
+# Android APK (Android SDK build-tools 34 + platform 34 in ANDROID_HOME)
+cd android && ./build.sh && cd ..
+
+# Desktop app (Node, Rust and the Tauri system packages)
+cd desktop && npm install && npm run tauri dev
+```
+
+## Guidelines
+
+- **Keep dependencies out.** The Android app uses only the Android framework and the Kotlin standard library (no AndroidX, no Gradle). The desktop backend uses `tauri` and `serde`. Ask in an issue before adding a dependency.
+- **Keep both apps in step.** A new file feature goes into `android/src/id/filekit/app/core/` and `desktop/src-tauri/src/` together, with the UI kept thin on both sides. Update the platform table in `docs/index.html`.
+- **Never edit a version by hand.** Use `python3 scripts/version.py bump <major|minor|patch|build>`; it keeps `VERSION`, `tauri.conf.json`, `Cargo.toml`, `package.json` and the Android build in sync. Format: `vMAJOR.MINOR.PATCH+BUILD_COUNT`.
+- **Keep the style.** Match the code around your change; the UI uses the gold `#fed001` on dark `#1b1b1b` / `#2d2d2d` palette (see the Brand table in the README).
+- **Handle files safely.** Never follow `../` paths out of an archive, never delete without the user asking, and show errors instead of failing silently.
+
+## Pull requests
+
+1. Fork the repository and create a branch from `main` (for example `feat/zip-extract`).
+2. Make focused commits with clear messages in the imperative mood ("Add ZIP extract").
+3. Run `python3 scripts/version.py check`, build the parts you touched, and describe how you tested it in the pull request.
+4. Open the pull request against `main`.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the [GNU General Public License v3.0 or later](LICENSE).
