@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool, x11-utils, poppler-utils, p7zip-full, ffmpeg and ImageMagick.
+# openbox, xdotool, x11-utils, poppler-utils, p7zip-full, ffmpeg, ImageMagick and
+# LibreOffice in /usr/lib/libreoffice, but not on the PATH: the test finds it missing first.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
 set -euo pipefail
@@ -11,7 +12,7 @@ mkdir -p "$2"
 out=$(realpath "$2")
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
-mkdir -p "$HOME"/{Documents,Pictures,Music} "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+mkdir -p "$work/bin" "$HOME"/{Documents,Pictures,Music} "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_PICTURES_DIR="$HOME/Pictures"\nXDG_MUSIC_DIR="$HOME/Music"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
 ln -s "$HOME/Documents" "$HOME/Linked"
 convert -size 1200x900 plasma:navy-gold -quality 96 "$HOME/photo.jpg"
@@ -19,6 +20,10 @@ echo "Hello" > "$HOME/report.txt"
 convert -size 1200x900 plasma:red-blue -quality 96 "$HOME/Pictures/scan-1.jpg"
 convert -size 600x800 xc:none -fill darkgreen -draw 'circle 300,400 300,150' "$HOME/Pictures/scan-2.png"
 convert -size 900x1200 plasma:green-yellow -quality 96 "$HOME/Pictures/scan-3.jpg"
+office=/usr/lib/libreoffice/program/soffice
+! command -v soffice libreoffice || { echo "LibreOffice must not be on the PATH"; exit 1; }
+"$office" "-env:UserInstallation=file://$work/office" --headless --convert-to docx --outdir "$work" "$HOME/report.txt" >/dev/null
+[[ -s $work/report.docx ]]
 ffmpeg -v error -f lavfi -i testsrc=size=1280x720:rate=30:duration=4 -f lavfi -i sine=duration=4 \
     -pix_fmt yuv420p -metadata title=Secret "$HOME/Music/clip.mp4"
 ffmpeg -v error -f lavfi -i sine=duration=3 "$HOME/Music/song.wav"
@@ -36,10 +41,10 @@ click() { xdotool mousemove "$1" "$2" click "${3:-1}"; sleep 0.6; }
 shot() { sleep 0.6; import -window root "$out/$1.png"; echo "shot $1"; }
 fail() { echo "FAILED: $1"; import -window root "$out/failed.png"; xwininfo -root -tree; find "$HOME" | head -40; exit 1; }
 trap 'echo "FAILED at line $LINENO"; import -window root "$out/failed.png"' ERR
-# Waits up to 10 seconds for a condition.
+# Waits up to 10 seconds, or $wait, for a condition.
 check() {
     local what=$1; shift
-    for _ in $(seq 40); do if "$@"; then echo "ok $what"; return; fi; sleep 0.25; done
+    for _ in $(seq $((${wait:-10} * 4))); do if "$@"; then echo "ok $what"; return; fi; sleep 0.25; done
     fail "$what"
 }
 gone() { [[ ! -e $1 ]]; }
@@ -50,7 +55,7 @@ openbox & pids+=($!)
 sleep 1
 # CI has a session bus without desktop services behind it. Calls to them wait for a timeout,
 # so the app runs without a bus here.
-DBUS_SESSION_BUS_ADDRESS=disabled: NO_AT_BRIDGE=1 "$app" & app_pid=$!; pids+=("$app_pid")
+DBUS_SESSION_BUS_ADDRESS=disabled: NO_AT_BRIDGE=1 PATH="$work/bin:$PATH" "$app" & app_pid=$!; pids+=("$app_pid")
 # The window manager gives a new window the focus.
 ready() { [[ $(xdotool getactivewindow getwindowname 2>/dev/null) == FileKit ]]; }
 started=$SECONDS
@@ -138,6 +143,16 @@ tool 2 2; keys Down Down Return; check "TAR.GZ" in_tar "$docs/report.tar.gz" rep
 tool 2 3; keys Return; check "TAR.GZ to ZIP" opens "$docs/report (converted).zip" "" # report, report.7z, report.tar.gz
 7z x -so "$docs/report (converted).zip" report.txt 2>/dev/null | cmp -s - "$docs/report.txt" || fail "the converted ZIP has other content"
 shot 06p-archive-results
+
+# Office to PDF, first without LibreOffice. The dialog goes on once it is there.
+has_text() { [[ -s $1 ]] && pdftotext "$1" - 2>/dev/null | grep -q "$2"; }
+cp "$work/report.docx" "$docs/a letter.docx"
+keys F5; sleep 1; tool 1 2 # report, a letter.docx
+keys Tab Tab Return; sleep 1; shot 06pa-office-missing
+gone "$docs/a letter (converted).pdf" || fail "a PDF without LibreOffice"
+ln -s "$office" "$work/bin/soffice"
+keys Return; wait=60 check "Office to PDF" has_text "$docs/a letter (converted).pdf" Hello
+shot 06pb-office-result
 keys BackSpace; sleep 1
 
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
@@ -158,8 +173,13 @@ gone "$music/clip (trimmed).mp4" || fail "a start after the end was accepted"
 keys ctrl+a; typed "0:01"; keys Tab; typed "3"; keys Return
 check "trim and compress" media "$music/clip (trimmed).mp4" "h264,852,480 aac" 2
 [[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (trimmed).mp4") != *Secret* ]] || fail "the title is still there"
-tool 1 2; keys Down Return; check "sound of a video" media "$music/clip (audio).m4a" "aac" 4 # clip (trimmed).mp4, clip.mp4
-shot 06s-media-results
+tool 1 2; keys Down Down Down Down Down Return; check "sound of a video" media "$music/clip (audio).m4a" "aac" 4 # clip (trimmed).mp4, clip.mp4
+film() { [[ -s $1 && $(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 "$1" 2>/dev/null) == "$2" ]]; }
+tool 2 2; keys Down Down Down Return # clip (audio).m4a, clip (trimmed).mp4, clip.mp4
+wait=60 check "WebM" media "$music/clip (converted).webm" "vp9,1280,720 opus" 4
+tool 3 2; keys Down Down Down Down; shot 06s-gif # clip (audio).m4a, clip (converted).webm, clip (trimmed).mp4, clip.mp4
+keys Return; wait=30 check "GIF" film "$music/clip (converted).gif" "gif,480,270"
+shot 06t-media-results
 keys BackSpace; sleep 1
 
 click 500 260 3; shot 06-menu
@@ -169,6 +189,8 @@ keys ctrl+4; shot 08-trash
 keys ctrl+3; click 500 145; shot 09-history
 
 keys ctrl+comma; shot 10-settings
+xdotool mousemove 500 500 click --repeat 20 5; shot 10a-settings-end
+xdotool click --repeat 20 4; sleep 0.5
 click 290 422; click 290 258; shot 11-settings-dark-id
 colour=$(import -window root -crop 1x1+100+620 -depth 8 txt:- | grep -o '#[0-9A-F]\{6\}' | head -1)
 [[ $colour == "#1B1B1B" ]] || fail "dark theme (the page is $colour)"

@@ -72,6 +72,8 @@ Opus is always 48 kHz, and Vorbis on desktop is always stereo.
 |---|---|---|---|
 | Max resolution | 1080p | 720p | 480p |
 | H.264 CRF (desktop / ffmpeg) | 20 | 26 | 32 |
+| VP9 CRF for WebM (desktop / ffmpeg) | 30 | 35 | 40 |
+| Animated GIF (at most) | 640 px wide, 15 fps | 480 px, 12 fps | 320 px, 8 fps |
 | Bitrate (Android MediaCodec) | 0.10 bits/pixel/frame | 0.07 | 0.045 |
 | Frame rate | original | original | max 30 fps |
 | Audio | 160 kbps AAC | 128 kbps | 64 kbps |
@@ -79,6 +81,9 @@ Opus is always 48 kHz, and Vorbis on desktop is always stereo.
 On Android, MP4 is H.264 video with AAC audio, and the output bitrate is resolution × frame rate ×
 the bits/pixel/frame value above. Trimming from a start and end point cuts both the video and the
 audio to the same range. Audio extracted from a video uses the audio row of the Audio table above.
+
+On desktop MP4, MKV and MOV hold H.264 with AAC, and WebM holds VP9 with Opus at the bitrates of the
+Opus row. A GIF gets the 256 colours that fit the whole clip and has no sound.
 
 On desktop the size limits the shorter side, like on Android. High copies the sound of a video as it
 is when it is AAC already and nothing is trimmed. The place, title and other metadata of a video are

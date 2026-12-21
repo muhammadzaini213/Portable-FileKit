@@ -90,7 +90,7 @@ with the same options. New tools for both platforms come after that.
 | `v1.3.0` | PDF: images to PDF and back, merge, split, pages, compress | #15 #16 #17 #18 |
 | `v1.4.0` | archives | #19 #20 #21 |
 | `v1.5.0` | audio and video | #22 #23 #24 |
-| `v1.6.0` | plugins and installed tools | #26 #27 #28 |
+| `v1.6.0` | MKV, MOV, WebM and GIF; Office to PDF with an installed LibreOffice; plugin status | #26 #27 |
 | `v1.7.0` | PDF passwords, metadata, clear data, fuzz tests | #29 #30 #31 #32 |
 
 ## After v1.0
@@ -105,6 +105,7 @@ In rough order of value:
 4. PDF redaction, watermark, page numbers, drawn signature.
 5. Video → frames, images → slideshow video.
 6. Obtainium / F-Droid listing.
+7. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
 
 ## Out of scope
 

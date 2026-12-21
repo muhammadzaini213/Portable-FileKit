@@ -94,6 +94,17 @@ pub fn reveal(path: &Path) -> io::Result<()> {
     spawn(command)
 }
 
+/// Opens a page in the browser. The address is part of FileKit, never of a file.
+pub fn open_page(address: &'static str) -> io::Result<()> {
+    #[cfg(windows)]
+    let command = with_args("explorer.exe", &[address.as_ref()]);
+    #[cfg(target_os = "macos")]
+    let command = with_args("open", &[address.as_ref()]);
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let command = with_args("xdg-open", &[address.as_ref()]);
+    spawn(command)
+}
+
 /// Only a full path of something that exists: never an option or a web address.
 fn require(path: &Path) -> io::Result<()> {
     if !path.is_absolute() {
@@ -112,10 +123,15 @@ fn windows_explorer(path: &Path, select: bool) -> Command {
     command
 }
 
-#[cfg(unix)]
 fn with_args(program: &str, args: &[&std::ffi::OsStr]) -> Command {
     let mut command = Command::new(program);
     command.args(args);
+    separate(&mut command);
+    command
+}
+
+/// Keeps what an AppImage sets for FileKit itself away from another program.
+pub fn separate(command: &mut Command) {
     // Inside an AppImage these point into the image and would break the other app.
     if std::env::var_os("APPIMAGE").is_some() {
         for name in [
@@ -136,7 +152,6 @@ fn with_args(program: &str, args: &[&std::ffi::OsStr]) -> Command {
             command.env_remove(name);
         }
     }
-    command
 }
 
 fn spawn(mut command: Command) -> io::Result<()> {

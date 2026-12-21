@@ -25,6 +25,11 @@ pub enum Target {
     Flac,
     Wav,
     Mp4,
+    Mkv,
+    Mov,
+    Webm,
+    /// Animated, without sound.
+    Gif,
 }
 
 impl Target {
@@ -37,6 +42,10 @@ impl Target {
             Self::Flac => "flac",
             Self::Wav => "wav",
             Self::Mp4 => "mp4",
+            Self::Mkv => "mkv",
+            Self::Mov => "mov",
+            Self::Webm => "webm",
+            Self::Gif => "gif",
         }
     }
 
@@ -49,8 +58,15 @@ impl Target {
             Self::Ogg => "vorbis",
             Self::Flac => "flac",
             Self::Wav => "pcm_s16le",
-            Self::Mp4 => "h264",
+            Self::Mp4 | Self::Mkv | Self::Mov => "h264",
+            Self::Webm => "vp9",
+            Self::Gif => "gif",
         }
+    }
+
+    /// Whether it has pictures.
+    pub fn is_video(self) -> bool {
+        matches!(self, Self::Mp4 | Self::Mkv | Self::Mov | Self::Webm | Self::Gif)
     }
 }
 
@@ -185,15 +201,21 @@ fn by_level<T>(level: Level, high: T, medium: T, low: T) -> T {
     }
 }
 
-/// The ffmpeg options for the presets in spec/COMPRESSION.md. `from_video`: only the sound of a
-/// video is wanted.
+/// The size and frame rate of a GIF. It has no real compression, so it is small and slow.
+fn gif_filter(level: Level) -> String {
+    let (width, fps) = by_level(level, (640, 15), (480, 12), (320, 8));
+    format!("fps={fps},scale='min({width},iw)':-2:flags=lanczos")
+}
+
+/// The ffmpeg options for the presets in spec/COMPRESSION.md, for everything but GIF. `from_video`:
+/// only the sound of a video is wanted.
 fn options(info: &Info, settings: &Settings, from_video: bool) -> Vec<String> {
     let low = settings.level == Level::Low;
     let mut args: Vec<String> = Vec::new();
     let mut add = |more: &[&str]| args.extend(more.iter().map(|s| s.to_string()));
     let source = info.audio.as_ref();
 
-    if settings.to == Target::Mp4 {
+    if settings.to.is_video() {
         // The shorter side is limited, so an upright video gets the same quality. H.264 in 4:2:0
         // needs even sides.
         let side = by_level(settings.level, 1080, 720, 480);
@@ -203,10 +225,24 @@ fn options(info: &Info, settings: &Settings, from_video: bool) -> Vec<String> {
             filter.push_str(",fps=30");
         }
         add(&["-map", "0:V:0", "-map", "0:a:0?", "-vf", &filter, "-pix_fmt", "yuv420p"]);
-        add(&["-c:v", "libx264", "-crf", by_level(settings.level, "20", "26", "32")]);
-        add(&["-c:a", "aac", "-b:a", by_level(settings.level, "160k", "128k", "64k")]);
+        if settings.to == Target::Webm {
+            // "-b:v 0" makes the quality constant; "-cpu-used 4" is several times as fast as the
+            // default for a slightly larger file.
+            add(&["-c:v", "libvpx-vp9", "-crf", by_level(settings.level, "30", "35", "40")]);
+            add(&["-b:v", "0", "-cpu-used", "4", "-row-mt", "1"]);
+            add(&["-c:a", "opus", "-strict", "-2", "-ar", "48000"]);
+            add(&["-b:a", by_level(settings.level, "160k", "96k", "48k")]);
+        } else {
+            add(&["-c:v", "libx264", "-crf", by_level(settings.level, "20", "26", "32")]);
+            add(&["-c:a", "aac", "-b:a", by_level(settings.level, "160k", "128k", "64k")]);
+        }
         // Phones write the place a video was taken into it.
-        add(&["-map_metadata", "-1", "-movflags", "+faststart", "-f", "mp4"]);
+        add(&["-map_metadata", "-1"]);
+        match settings.to {
+            Target::Webm => add(&["-f", "webm"]),
+            Target::Mkv => add(&["-f", "matroska"]),
+            _ => add(&["-movflags", "+faststart", "-f", settings.to.extension()]),
+        }
         return args;
     }
 
@@ -234,7 +270,7 @@ fn options(info: &Info, settings: &Settings, from_video: bool) -> Vec<String> {
         ]),
         Target::Ogg => add(&["-c:a", "vorbis", "-strict", "-2", "-ac", "2", "-b:a", bitrate]),
         Target::Flac => add(&["-c:a", "flac"]),
-        Target::Wav | Target::Mp4 => add(&["-c:a", "pcm_s16le"]),
+        _ => add(&["-c:a", "pcm_s16le"]),
     }
     let slower = matches!(settings.to, Target::M4a | Target::Mp3 | Target::Ogg);
     if low && slower && source.is_some_and(|a| a.rate > 32_000) {
@@ -260,16 +296,17 @@ pub enum Made {
 }
 
 /// Writes `source` as `target`, which may exist. `tick` gets the progress from 0 to 1, or None
-/// when nothing new is known, and can stop the work.
+/// when nothing new is known, and can stop the work. `workspace` is a folder for other files.
 pub fn convert(
     source: &Path,
     target: &Path,
     info: &Info,
     settings: &Settings,
     from_video: bool,
+    workspace: &Path,
     tick: &dyn Fn(Option<f64>) -> Result<(), Cancelled>,
 ) -> Result<Made, Stop> {
-    let video = settings.to == Target::Mp4;
+    let video = settings.to.is_video();
     if video && info.video.is_none() {
         return Err(Stop::code("media_no_video"));
     }
@@ -280,15 +317,38 @@ pub fn convert(
     if settings.trims() && (length <= 0.0 || info.duration > 0.0 && settings.start >= info.duration) {
         return Err(Stop::code("media_trim"));
     }
-    let mut command = command()?;
-    command.args(["-y", "-v", "error", "-nostats", "-progress", "pipe:1"]);
-    if settings.start > 0.0 {
-        command.args(["-ss", &settings.start.to_string()]);
+    let input = || -> Result<Command, Stop> {
+        let mut command = command()?;
+        command.args(["-y", "-v", "error", "-nostats", "-progress", "pipe:1"]);
+        if settings.start > 0.0 {
+            command.args(["-ss", &settings.start.to_string()]);
+        }
+        if settings.end > 0.0 {
+            command.args(["-t", &(settings.end - settings.start).to_string()]);
+        }
+        command.arg("-i").arg(url(source));
+        Ok(command)
+    };
+    let mut command = input()?;
+    if settings.to == Target::Gif {
+        // First the 256 colours that fit the whole clip, then the pictures. Doing both at once
+        // would keep every picture in memory.
+        let (palette, filter) = (workspace.join("palette"), gif_filter(settings.level));
+        command.args(["-map", "0:V:0", "-vf", &format!("{filter},palettegen=stats_mode=diff")]);
+        command.args(["-pix_fmt", "bgra", "-f", "rawvideo"]).arg(url(&palette));
+        run(command, 0.0, tick)?;
+        if std::fs::metadata(&palette)?.len() == 0 {
+            return Err(Stop::code("media_unreadable"));
+        }
+        command = input()?;
+        command.args(["-f", "rawvideo", "-pixel_format", "bgra", "-video_size", "16x16", "-i"]);
+        command.arg(url(&palette)).arg("-filter_complex");
+        command.arg(format!("[0:V:0]{filter}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4[v]"));
+        command.args(["-map", "[v]", "-map_metadata", "-1", "-loop", "0", "-f", "gif"]);
+    } else {
+        command.args(options(info, settings, from_video));
     }
-    if settings.end > 0.0 {
-        command.args(["-t", &(settings.end - settings.start).to_string()]);
-    }
-    command.arg("-i").arg(url(source)).args(options(info, settings, from_video)).arg(url(target));
+    command.arg(url(target));
     let (time, frames) = run(command, length, tick)?;
 
     let empty = if video { frames == 0 } else { time <= 0.0 };
@@ -453,8 +513,9 @@ mod tests {
 
     fn go(source: &Path, target: &Path, settings: &Settings) -> Result<Made, Stop> {
         let info = Info::of(source)?;
-        let from_video = info.video.is_some() && settings.to != Target::Mp4;
-        convert(source, target, &info, settings, from_video, &|_| Ok(()))
+        let from_video = info.video.is_some() && !settings.to.is_video();
+        let workspace = target.parent().unwrap();
+        convert(source, target, &info, settings, from_video, workspace, &|_| Ok(()))
     }
 
     fn code(result: Result<Made, Stop>) -> &'static str {
@@ -525,6 +586,33 @@ Input #0, mov,mp4,m4a, from 'file:a':
     }
 
     #[test]
+    fn makes_every_video_format() {
+        let t = TempDir::new();
+        let source = talkie(t.path(), "a.mp4", 3);
+        let target = t.path().join("out");
+        for to in [Target::Mp4, Target::Mkv, Target::Mov, Target::Webm] {
+            for level in [Level::High, Level::Low] {
+                let made = go(&source, &target, &Settings { to, level, start: 1.0, ..PLAIN });
+                assert_eq!(made.unwrap(), Made::Whole, "{to:?}");
+                let (info, said) = (Info::of(&target).unwrap(), about(&target));
+                assert_eq!(info.video.unwrap().codec, to.codec());
+                assert_eq!(info.audio.unwrap().codec, if to == Target::Webm { "opus" } else { "aac" });
+                assert!((info.duration - 2.0).abs() < 0.2, "{to:?} {said}");
+                assert!(said.contains("640x360") && !said.contains("Secret"), "{said}");
+            }
+        }
+        for (level, size) in [(Level::High, "640x360"), (Level::Medium, "480x270"), (Level::Low, "320x180")] {
+            go(&source, &target, &Settings { to: Target::Gif, level, end: 2.0, ..PLAIN }).unwrap();
+            let (info, said) = (Info::of(&target).unwrap(), about(&target));
+            assert_eq!((info.video.unwrap().codec.as_str(), info.audio), ("gif", None));
+            assert!(said.contains(size), "{said}");
+        }
+        let sound = t.path().join("a.wav");
+        tone(&sound, 1);
+        assert_eq!(code(go(&sound, &target, &Settings { to: Target::Gif, ..PLAIN })), "media_no_video");
+    }
+
+    #[test]
     fn trims_and_takes_the_sound() {
         let t = TempDir::new();
         let source = talkie(t.path(), "a.mp4", 6);
@@ -565,7 +653,8 @@ Input #0, mov,mp4,m4a, from 'file:a':
         std::fs::write(&sound, &wav[..wav.len() / 2]).unwrap();
         let info = Info { duration: 4.0, exact: true, ..Info::of(&sound).unwrap() };
         let settings = Settings { to: Target::Mp3, ..PLAIN };
-        assert_eq!(convert(&sound, &target, &info, &settings, false, &|_| Ok(())).unwrap(), Made::CutShort);
+        let made = convert(&sound, &target, &info, &settings, false, t.path(), &|_| Ok(()));
+        assert_eq!(made.unwrap(), Made::CutShort);
     }
 
     #[test]
@@ -575,7 +664,7 @@ Input #0, mov,mp4,m4a, from 'file:a':
         tone(&source, 60);
         let info = Info::of(&source).unwrap();
         let settings = Settings { to: Target::Ogg, ..PLAIN };
-        let stopped = convert(&source, &target, &info, &settings, false, &|_| Err(Cancelled));
+        let stopped = convert(&source, &target, &info, &settings, false, t.path(), &|_| Err(Cancelled));
         assert!(matches!(stopped, Err(Stop::Cancelled)));
         std::fs::remove_file(&target).ok(); // on Windows this fails while ffmpeg still runs
         assert!(!target.exists());

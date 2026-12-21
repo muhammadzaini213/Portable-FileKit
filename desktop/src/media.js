@@ -1,7 +1,7 @@
 // The audio and video dialogs: convert, compress, trim, and take the sound out of a video.
 import { invoke } from "@tauri-apps/api/core";
 import { radio, sheet, start, toggle } from "./forms.js";
-import { t } from "./i18n.js";
+import { has, t } from "./i18n.js";
 import { el } from "./ui.js";
 
 const AUDIO = /\.(m4a|aac|mp3|ogg|oga|opus|flac|wav|amr|wma|aiff?)$/i;
@@ -11,6 +11,7 @@ const LOSSLESS = ["flac", "wav"];
 /** kbps for High, Medium and Low. */
 const BITRATES = { opus: [160, 96, 48] };
 const LEVELS = ["high", "medium", "low"];
+const FILMS = ["mp4", "mkv", "mov", "webm", "gif"];
 
 /** The tools that fit all of `files`, as menu items. */
 export function mediaTools(files) {
@@ -74,10 +75,21 @@ function videoDialog(files) {
   const time = (name) => el("label", { class: "field" }, t(`video_trim_${name}`),
     el("input", { class: "input", name, autocomplete: "off", spellcheck: "false" }));
   const known = el("p", { class: "note", hidden: true });
-  const quality = el("div", {}, el("h3", { class: "label" }, t("compress_level")),
-    el("div", { class: "options" }, LEVELS.map((id) => radio("level", id, t(`compress_${id}`), t(`video_${id}_hint`), id === "medium"))));
-  const outputs = el("div", { class: "options grid-options", onchange: (e) => (quality.hidden = e.target.value === "wav") },
-    radio("to", "mp4", t("video_mp4"), null, true),
+  const levels = el("div", { class: "options" });
+  const quality = el("div", {}, el("h3", { class: "label" }, t("compress_level")), levels);
+  let level = "medium";
+  levels.addEventListener("change", (e) => (level = e.target.value));
+  const update = (to) => {
+    quality.hidden = to === "wav";
+    const hint = (id, i) => {
+      if (to === "gif") return t(`gif_${id}_hint`);
+      return FILMS.includes(to) ? t(`video_${id}_hint`) : `${[256, 128, 64][i]} kbps · ${t(`audio_${id}_hint`)}`;
+    };
+    levels.replaceChildren(...LEVELS.map((id, i) => radio("level", id, t(`compress_${id}`), hint(id, i), id === level)));
+  };
+  update("mp4");
+  const outputs = el("div", { class: "options grid-options", onchange: (e) => update(e.target.value) },
+    FILMS.map((id) => radio("to", id, t(`video_${id}`), has(`video_${id}_note`) && t(`video_${id}_note`), id === "mp4")),
     ["m4a", "mp3", "wav"].map((id) => radio("to", id, t("video_audio", NAMES[id]))));
   if (files.length === 1) {
     invoke("media_length", { path: files[0].path }).then((seconds) => {

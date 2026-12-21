@@ -15,10 +15,12 @@ export function sheet({ title, body, yes, submit }) {
   const dialog = el("dialog", { class: "dialog sheet" }, form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const focus = document.activeElement;
     go.disabled = true;
     const wrong = await submit(new FormData(form));
     go.disabled = false;
     if (!wrong) return dialog.close();
+    focus?.focus(); // a button loses it while it is disabled
     problem.textContent = wrong;
     problem.scrollIntoView({ block: "nearest" }); // a tall dialog scrolls
   });

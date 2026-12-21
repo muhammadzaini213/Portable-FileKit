@@ -1,6 +1,5 @@
 // The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick for a
-// tool; one without it is not on desktop yet. `since` is the version that brings it; null means
-// after the desktop app has caught up with Android.
+// tool; one without it is not on desktop yet. `since` is the version that brings it.
 export const TOOLS = [
   { id: "convert", icon: "tool_convert", hint: "images_pick" },
   { id: "compress", icon: "tool_compress", hint: "files_pick" },
@@ -17,5 +16,5 @@ export const TOOLS = [
   { id: "protect_pdf", icon: "tool_lock", since: "1.7" },
   { id: "unlock_pdf", icon: "tool_unlock", since: "1.7" },
   { id: "metadata", icon: "tool_metadata", since: "1.7" },
-  { id: "office_to_pdf", icon: "tool_office", since: null },
+  { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];
