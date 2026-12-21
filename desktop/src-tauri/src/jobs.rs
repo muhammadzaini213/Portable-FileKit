@@ -88,7 +88,6 @@ pub struct Cancelled;
 
 /// What a running task may use: its workspace, the cancel flag and progress.
 pub struct JobContext<'a> {
-    #[allow(dead_code)] // for the conversion tools
     pub workspace: &'a Path,
     cancelled: &'a AtomicBool,
     report: &'a dyn Fn(Progress),

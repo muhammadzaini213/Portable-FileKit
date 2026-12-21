@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "1.3.0"
+version = "1.4.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
@@ -20,15 +20,22 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22" # previews of PDF pages for the window
+bzip2 = "0.6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] } # ZIP files keep local time
+flate2 = "1"
 hayro = "0.10" # draws PDF pages
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
 imagequant = "4" # palettes for smaller PNG files
 img-parts = "0.4" # puts EXIF and colour profiles back
 jpeg-encoder = "0.7" # chroma subsampling, which `image` cannot choose
 lopdf = { version = "0.48", default-features = false } # changes and writes PDF files
+lzma-rust2 = "0.26" # XZ; the version that sevenz-rust2 uses
 png = "0.18" # palette images
 resvg = "0.45"
+sevenz-rust2 = { version = "0.29", default-features = false, features = ["aes256", "bzip2", "compress", "deflate", "ppmd"] }
+tar = { version = "0.4", default-features = false }
 webp = { version = "0.3", default-features = false } # lossy WebP (libwebp)
+zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate-flate2-zlib-rs", "deflate64"] }
 
 [profile.release]
 codegen-units = 1
