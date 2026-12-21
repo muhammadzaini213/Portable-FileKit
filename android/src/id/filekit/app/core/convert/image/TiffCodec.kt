@@ -8,6 +8,8 @@ import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.channels.FileChannel
+import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
 /**
@@ -17,94 +19,120 @@ import java.util.zip.Inflater
  */
 object TiffCodec {
 
-    fun read(file: File): Bitmap {
-        val data = RandomAccessFile(file, "r").use { raf ->
+    /** Larger pictures are read at a half, a third … of their size. */
+    private const val MAX_PIXELS = 48_000_000L
+
+    fun read(file: File): Bitmap = try {
+        RandomAccessFile(file, "r").use { raf ->
             if (raf.length() > Int.MAX_VALUE) throw IOException("TIFF too large")
-            ByteArray(raf.length().toInt()).also { raf.readFully(it) }
+            // Mapped, not loaded: only the strip in use takes memory.
+            decode(raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length()))
         }
-        val bb = ByteBuffer.wrap(data)
+    } catch (e: RuntimeException) { // an offset or a size that points outside the file
+        throw IOException("damaged TIFF", e)
+    } catch (e: DataFormatException) {
+        throw IOException("damaged TIFF", e)
+    }
+
+    private fun decode(bb: ByteBuffer): Bitmap {
         bb.order(
-            when (String(data, 0, 2, Charsets.US_ASCII)) {
-                "II" -> ByteOrder.LITTLE_ENDIAN
-                "MM" -> ByteOrder.BIG_ENDIAN
+            when (bb.getShort(0).toInt()) {
+                0x4949 -> ByteOrder.LITTLE_ENDIAN
+                0x4D4D -> ByteOrder.BIG_ENDIAN
                 else -> throw IOException("not a TIFF")
             },
         )
         if (bb.getShort(2).toInt() != 42) throw IOException("BigTIFF is not supported")
-        val ifd = bb.getInt(4)
-        val tags = readTags(bb, ifd)
+        val tags = readTags(bb, bb.getInt(4))
 
         fun one(tag: Int, default: Int? = null) = tags[tag]?.firstOrNull() ?: default ?: throw IOException("TIFF tag $tag missing")
+        if (tags.containsKey(322)) throw IOException("tiled TIFF is not supported")
         val width = one(256)
         val height = one(257)
+        if (width <= 0 || height <= 0) throw IOException("bad TIFF size")
         val bits = tags[258] ?: listOf(1)
         val compression = one(259, 1)
         val photometric = one(262)
         val samples = one(277, 1)
-        val planar = one(284, 1)
         val predictor = one(317, 1)
-        if (tags.containsKey(322)) throw IOException("tiled TIFF is not supported")
         val bps = bits.first()
         if (bits.any { it != bps } || (bps != 8 && bps != 16)) throw IOException("only 8- and 16-bit TIFF is supported")
         val bytesPerSample = bps / 8
         val bigEndian = bb.order() == ByteOrder.BIG_ENDIAN
-        if (planar != 1) throw IOException("planar TIFF is not supported")
+        if (samples !in 1..64) throw IOException("bad TIFF sample count")
+        if (one(284, 1) != 1) throw IOException("planar TIFF is not supported")
         val offsets = tags[273] ?: throw IOException("TIFF has no strips")
         val counts = tags[279] ?: throw IOException("TIFF has no strip sizes")
-        val rowsPerStrip = one(278, height)
+        // -1 (2^32 - 1) is the standard's default: the whole picture in one strip.
+        val rowsPerStrip = one(278, height).let { if (it < 0) height else it }
+        if (rowsPerStrip == 0) throw IOException("bad TIFF strips")
         val palette = tags[320]
 
-        val rowBytes = width * samples * bytesPerSample
-        val pixels = IntArray(width * height)
+        var step = 1
+        while (width.toLong() / step * (height / step) > MAX_PIXELS) step++
+        val outWidth = maxOf(1, width / step)
+        val outHeight = maxOf(1, height / step)
+        var bitmap: Bitmap? = null // made when the first strip turns out to hold real data
+
+        val perRow = Math.multiplyExact(width, samples)
+        val rowBytes = Math.multiplyExact(perRow, bytesPerSample)
+        val values = IntArray(perRow)
+        val line = IntArray(outWidth)
+        val mask = if (bytesPerSample == 1) 0xFF else 0xFFFF
         var y = 0
         for (s in offsets.indices) {
             if (y >= height) break
             val rows = minOf(rowsPerStrip, height - y)
-            val raw = data.copyOfRange(offsets[s], offsets[s] + counts[s])
-            val strip = decompress(raw, compression, rows * rowBytes)
-            // One 8-bit value per sample: 16-bit samples keep their high byte.
-            val values = IntArray(rows * width * samples)
-            for (v in values.indices) {
-                val o = v * bytesPerSample
-                values[v] = when {
-                    bytesPerSample == 1 -> strip.getOrElse(o) { 0 }.toInt() and 0xFF
-                    bigEndian -> ((strip.getOrElse(o) { 0 }.toInt() and 0xFF) shl 8) or (strip.getOrElse(o + 1) { 0 }.toInt() and 0xFF)
-                    else -> ((strip.getOrElse(o + 1) { 0 }.toInt() and 0xFF) shl 8) or (strip.getOrElse(o) { 0 }.toInt() and 0xFF)
-                }
-            }
-            if (predictor == 2) {
-                val mask = if (bytesPerSample == 1) 0xFF else 0xFFFF
-                val perRow = width * samples
-                for (r in 0 until rows) {
-                    val base = r * perRow
-                    for (i in samples until perRow) values[base + i] = (values[base + i] + values[base + i - samples]) and mask
-                }
-            }
-            if (bytesPerSample == 2) for (v in values.indices) values[v] = values[v] ushr 8
+            val size = rows.toLong() * rowBytes
+            val at = offsets[s]
+            if (at < 0 || counts[s] < 0 || counts[s] > bb.limit() - at) throw IOException("TIFF is cut off")
+            val raw = ByteArray(counts[s])
+            (bb.duplicate().position(at) as ByteBuffer).get(raw)
+            // No compression used here shrinks more than this: the size is a lie.
+            if (size > Int.MAX_VALUE || size > raw.size * 1500L + 4096) throw IOException("TIFF strip too small for its size")
+            val strip = decompress(raw, compression, size.toInt())
+            val target = bitmap ?: Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888).also { bitmap = it }
             for (r in 0 until rows) {
-                for (x in 0 until width) {
-                    val i = (r * width + x) * samples
-                    fun c(k: Int) = values.getOrElse(i + k) { 0 }
-                    pixels[(y + r) * width + x] = when {
-                        photometric == 3 && palette != null -> {
-                            val n = palette.size / 3
-                            val p = c(0)
-                            argb(255, palette[p] shr 8, palette[n + p] shr 8, palette[2 * n + p] shr 8)
-                        }
-                        photometric == 0 -> (255 - c(0)).let { argb(255, it, it, it) }
-                        photometric == 1 && samples >= 2 -> argb(c(1), c(0), c(0), c(0))
-                        photometric == 1 -> argb(255, c(0), c(0), c(0))
-                        samples >= 4 -> argb(c(3), c(0), c(1), c(2))
-                        else -> argb(255, c(0), c(1), c(2))
+                val row = y + r
+                if (row % step != 0 || row / step >= outHeight) continue
+                // One value per sample; 16-bit samples keep their high byte below.
+                val base = r * rowBytes
+                for (v in 0 until perRow) {
+                    val o = base + v * bytesPerSample
+                    values[v] = when {
+                        bytesPerSample == 1 -> strip.getOrElse(o) { 0 }.toInt() and 0xFF
+                        bigEndian -> ((strip.getOrElse(o) { 0 }.toInt() and 0xFF) shl 8) or (strip.getOrElse(o + 1) { 0 }.toInt() and 0xFF)
+                        else -> ((strip.getOrElse(o + 1) { 0 }.toInt() and 0xFF) shl 8) or (strip.getOrElse(o) { 0 }.toInt() and 0xFF)
                     }
                 }
+                if (predictor == 2) for (v in samples until perRow) values[v] = (values[v] + values[v - samples]) and mask
+                if (bytesPerSample == 2) for (v in values.indices) values[v] = values[v] ushr 8
+                for (x in 0 until outWidth) {
+                    val i = x * step * samples
+                    val a = values[i]
+                    line[x] = when {
+                        photometric == 3 && palette != null -> {
+                            val n = palette.size / 3
+                            argb(255, palette[a] shr 8, palette[n + a] shr 8, palette[2 * n + a] shr 8)
+                        }
+                        photometric == 0 -> argb(255, 255 - a, 255 - a, 255 - a)
+                        photometric == 1 && samples >= 2 -> argb(values[i + 1], a, a, a)
+                        photometric == 1 || samples < 3 -> argb(255, a, a, a)
+                        else -> argb(if (samples >= 4) values[i + 3] else 255, a, values[i + 1], values[i + 2])
+                    }
+                }
+                target.setPixels(line, 0, outWidth, 0, row / step, outWidth, 1)
             }
             y += rows
         }
-        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        return bitmap ?: throw IOException("TIFF has no strips")
     }
 
     private fun argb(a: Int, r: Int, g: Int, b: Int) = (a shl 24) or (r shl 16) or (g shl 8) or b
+
+    /** The tags [decode] uses; others (previews, metadata) can be large. */
+    private val TAGS = setOf(256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 320, 322)
+    private const val MAX_VALUES = 1 shl 20
 
     private fun readTags(bb: ByteBuffer, ifd: Int): Map<Int, List<Int>> {
         val count = bb.getShort(ifd).toInt() and 0xFFFF
@@ -113,8 +141,10 @@ object TiffCodec {
             val e = ifd + 2 + i * 12
             val tag = bb.getShort(e).toInt() and 0xFFFF
             val type = bb.getShort(e + 2).toInt() and 0xFFFF
+            if (tag !in TAGS) continue
             val n = bb.getInt(e + 4)
             val size = when (type) { 1, 2, 6, 7 -> 1; 3, 8 -> 2; 4, 9 -> 4; else -> continue }
+            if (n < 0 || n > MAX_VALUES) throw IOException("bad TIFF tag $tag")
             val at = if (n * size <= 4) e + 8 else bb.getInt(e + 8)
             tags[tag] = List(n) { k ->
                 when (size) {
@@ -135,7 +165,7 @@ object TiffCodec {
             setInput(raw)
             val out = ByteArray(expected)
             var n = 0
-            while (n < expected && !finished()) { val r = inflate(out, n, expected - n); if (r == 0 && needsInput()) break; n += r }
+            while (n < expected && !finished()) { val r = inflate(out, n, expected - n); if (r == 0 && (needsInput() || needsDictionary())) break; n += r }
             end()
             out
         }
@@ -179,13 +209,13 @@ object TiffCodec {
             val code = next()
             if (code == 257) break
             if (code == 256) { reset(); width = 9; prev = null; continue }
-            val entry = when {
+            val entry = when { // 256 and 257 were handled, so no entry is empty
                 code < table.size -> table[code]
                 prev != null -> prev + prev[0]
                 else -> throw IOException("bad TIFF LZW data")
             }
             out.write(entry)
-            if (prev != null) table += prev + entry[0]
+            if (prev != null && table.size < 4096) table += prev + entry[0]
             prev = entry
             width = when { table.size + 1 >= 2048 -> 12; table.size + 1 >= 1024 -> 11; table.size + 1 >= 512 -> 10; else -> 9 }
             if (out.size() >= expected) break

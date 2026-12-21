@@ -154,7 +154,7 @@
         <item quantity="other">Convert %1$d items to %2$s</item>
     </plurals>
     <string name="job_error_no_route">this format cannot be converted to that one</string>
-    <string name="job_error_too_large">the image is too large for this device’s memory</string>
+    <string name="job_error_too_large">this file needs more memory than this device can give</string>
     <plurals name="convert_skipped">
         <item quantity="one">%1$d file is already %2$s and is skipped.</item>
         <item quantity="other">%1$d files are already %2$s and are skipped.</item>

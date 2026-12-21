@@ -14,11 +14,12 @@ import java.io.File
 
 private fun baseName(file: File) = file.name.substringBeforeLast('.', file.name)
 
-private fun archiveError(source: File, e: Exception): JobError? = when (e) {
+private fun archiveError(source: File, e: Throwable): JobError? = when (e) {
     is CancelledException -> throw e
     is ArchivePassword -> JobError(source.name, "archive_password")
     is ArchiveUnsafe -> JobError(source.name, "archive_unsafe", e.why)
     is ArchiveBomb -> JobError(source.name, "archive_bomb")
+    is ArchiveTooLarge, is OutOfMemoryError -> JobError(source.name, "too_large")
     is ArchiveUnreadable -> JobError(source.name, "archive_unreadable", e.message.orEmpty())
     else -> null
 }
@@ -62,6 +63,8 @@ class CreateArchiveTask(
             JobResult(listOf(output), emptyList())
         } catch (e: CancelledException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            JobResult(emptyList(), listOfNotNull(archiveError(first, e)))
         } catch (e: Exception) {
             archiveError(first, e)?.let { return JobResult(emptyList(), listOf(it)) }
             JobResult(emptyList(), listOf(JobError(first.name, "failed", e.message ?: e.javaClass.simpleName)))
@@ -121,6 +124,8 @@ class ExtractArchiveTask(
                 }
             } catch (e: CancelledException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                errors += listOfNotNull(archiveError(source, e))
             } catch (e: Exception) {
                 val known = archiveError(source, e)
                 if (known != null) errors += known

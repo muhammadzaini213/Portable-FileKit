@@ -148,16 +148,17 @@ class JobsActivity : BaseActivity() {
     private fun showResult(record: JobRecord) {
         val lines = buildList {
             add(JobText.summary(this@JobsActivity, record))
-            if (record.outputs.isNotEmpty()) {
+            // Problems first: in a large batch they would be lost below the output.
+            fun part(title: Int, items: List<String>) {
+                if (items.isEmpty()) return
                 add("")
-                add(getString(R.string.job_outputs))
-                record.outputs.forEach { add("• " + File(it).name) }
+                add(getString(title))
+                items.take(MAX_LISTED).forEach { add("• $it") }
+                val more = items.size - MAX_LISTED
+                if (more > 0) add(resources.getQuantityString(R.plurals.meta_more, more, more))
             }
-            if (record.errors.isNotEmpty()) {
-                add("")
-                add(getString(R.string.job_errors))
-                record.errors.forEach { add("• " + JobText.error(this@JobsActivity, it)) }
-            }
+            part(R.string.job_errors, record.errors.map { JobText.error(this@JobsActivity, it) })
+            part(R.string.job_outputs, record.outputs.map { File(it).name })
         }
         val folder = record.options["destination"]
             ?: record.outputs.firstOrNull()?.let { File(it).parent }
@@ -177,4 +178,6 @@ class JobsActivity : BaseActivity() {
         }
         dialog.show()
     }
+
+    private companion object { const val MAX_LISTED = 25 }
 }

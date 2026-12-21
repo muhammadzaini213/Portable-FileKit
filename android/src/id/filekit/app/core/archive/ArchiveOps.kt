@@ -10,6 +10,7 @@ import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionLevel
 import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import org.apache.commons.compress.MemoryLimitException
 import org.apache.commons.compress.PasswordRequiredException
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
@@ -24,8 +25,8 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.apache.commons.compress.compressors.gzip.GzipParameters
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
-import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import org.tukaani.xz.LZMA2Options
+import org.tukaani.xz.XZOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -40,6 +41,9 @@ class ArchiveUnsafe(val why: String) : RuntimeException(why)
 
 /** The archive expands far beyond its size: treated as a zip bomb. */
 class ArchiveBomb : RuntimeException("archive expands too much")
+
+/** Opening the archive needs more memory than the app may use. */
+class ArchiveTooLarge : RuntimeException("archive needs too much memory")
 
 /** The archive is damaged or not a format FileKit can open. */
 class ArchiveUnreadable(message: String) : RuntimeException(message)
@@ -174,7 +178,7 @@ object ArchiveOps {
                 Level.MEDIUM -> 5
                 Level.LOW -> 9
             }
-            seven.setContentMethods(listOf(SevenZMethodConfiguration(SevenZMethod.LZMA2, LZMA2Options(preset))))
+            seven.setContentMethods(listOf(SevenZMethodConfiguration(SevenZMethod.LZMA2, lzma(preset))))
             entries.forEachIndexed { i, (file, rel) ->
                 check()
                 val dir = file.isDirectory
@@ -201,6 +205,16 @@ object ArchiveOps {
         } finally {
             seven.close()
         }
+    }
+
+    /**
+     * The dictionary decides the memory: about 12 times its size while packing, so preset 9
+     * would want 674 MB. It is kept to what the app's heap allows.
+     */
+    private fun lzma(preset: Int): LZMA2Options = LZMA2Options(preset).apply {
+        var dict = 8 shl 20
+        while (dict > (1 shl 20) && dict * 12L > Runtime.getRuntime().maxMemory() / 5 * 2) dict /= 2
+        if (dictSize > dict) dictSize = dict
     }
 
     private fun tarEntries(entries: List<Pair<File, String>>): List<Pair<File, TarArchiveEntry>> =
@@ -276,7 +290,7 @@ object ArchiveOps {
             Level.LOW -> 9
         }
         FileOutputStream(out).buffered().use { raw ->
-            val xz = XZCompressorOutputStream(raw, preset)
+            val xz = XZOutputStream(raw, lzma(preset))
             writeTar(xz, entries, check, onProgress)
             xz.finish()
         }
@@ -285,12 +299,21 @@ object ArchiveOps {
     // --- Extract --------------------------------------------------------------
 
     private const val MAX_TOTAL_BYTES = 4L * 1024 * 1024 * 1024
+    private const val MAX_ENTRIES = 200_000
     private const val RATIO_LIMIT = 100L
     private const val RATIO_MIN_BYTES = 32L * 1024 * 1024
 
+    /** What unpacking may use: 7Z and XZ files choose their own dictionary size, up to 1.5 GB. */
+    private fun memoryLimitKb(): Int = (Runtime.getRuntime().maxMemory() / 1024 * 3 / 5).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
     private class Guard(private val archiveSize: Long) {
-        var total = 0L
-            private set
+        private var total = 0L
+        private var entries = 0
+
+        /** Millions of empty files fill a disk too, without adding a byte. */
+        fun entry() {
+            if (++entries > MAX_ENTRIES) throw ArchiveBomb()
+        }
 
         fun add(n: Int) {
             total += n
@@ -319,6 +342,8 @@ object ArchiveOps {
         val parts = name.split('/').filter { it.isNotEmpty() && it != "." }
         if (parts.isEmpty()) throw ArchiveUnsafe("empty name")
         if (parts.any { it == ".." }) throw ArchiveUnsafe(".. in path")
+        if ('\u0000' in name) throw ArchiveUnsafe("zero byte in a name")
+        if (parts.any { it.toByteArray().size > 255 }) throw ArchiveUnreadable("name too long")
         return parts.joinToString("/")
     }
 
@@ -342,6 +367,7 @@ object ArchiveOps {
         check: () -> Unit = {},
         onEntry: (name: String, bytes: Long) -> Unit = { _, _ -> },
     ) {
+        if (archive.length() == 0L) throw ArchiveUnreadable("empty file")
         destDir.mkdirs()
         when (format) {
             Format.ZIP -> extractZip(archive, destDir, password, check, onEntry)
@@ -368,6 +394,7 @@ object ArchiveOps {
             val guard = Guard(archive.length())
             for (header in headers) {
                 check()
+                guard.entry()
                 val rel = safeName(header.fileName)
                 if (header.isDirectory) {
                     targetFile(destDir, rel).mkdirs()
@@ -406,9 +433,11 @@ object ArchiveOps {
     ) {
         val pw = password?.takeIf { it.isNotEmpty() }?.toCharArray()
         val seven: SevenZFile = try {
-            if (pw != null) SevenZFile(archive, pw) else SevenZFile(archive)
+            SevenZFile.builder().setFile(archive).setPassword(pw).setMaxMemoryLimitKb(memoryLimitKb()).get()
         } catch (e: PasswordRequiredException) {
             throw ArchivePassword()
+        } catch (e: MemoryLimitException) {
+            throw ArchiveTooLarge()
         } catch (e: Exception) {
             if ((e.message ?: "").lowercase().contains("password")) throw ArchivePassword()
             throw ArchiveUnreadable(e.message ?: "cannot read 7z")
@@ -419,11 +448,14 @@ object ArchiveOps {
                 check()
                 val next: SevenZArchiveEntry? = try {
                     seven.nextEntry
+                } catch (e: MemoryLimitException) {
+                    throw ArchiveTooLarge()
                 } catch (e: Exception) {
                     if ((e.message ?: "").lowercase().contains("password")) throw ArchivePassword()
                     throw ArchiveUnreadable(e.message ?: "cannot read 7z")
                 }
                 val entry: SevenZArchiveEntry = next ?: break
+                guard.entry()
                 if (entry.isAntiItem) continue
                 val rel = safeName(entry.name)
                 if (entry.isDirectory) {
@@ -445,6 +477,8 @@ object ArchiveOps {
                     }
                 } catch (e: ArchiveBomb) {
                     throw e
+                } catch (e: MemoryLimitException) {
+                    throw ArchiveTooLarge()
                 } catch (e: IOException) {
                     if ((e.message ?: "").lowercase().contains("password")) throw ArchivePassword()
                     throw ArchiveUnreadable(e.message ?: "cannot read 7z entry")
@@ -461,22 +495,25 @@ object ArchiveOps {
         check: () -> Unit, onEntry: (String, Long) -> Unit,
     ) {
         archive.inputStream().buffered().use { raw ->
-            val stream: InputStream = when (format) {
-                Format.TAR -> raw
-                Format.TAR_GZ -> GzipCompressorInputStream(raw)
-                Format.TAR_XZ -> XZCompressorInputStream(raw)
-                else -> throw ArchiveUnreadable("not a tar")
-            }
             try {
+                val stream: InputStream = when (format) {
+                    Format.TAR -> raw
+                    Format.TAR_GZ -> GzipCompressorInputStream(raw)
+                    Format.TAR_XZ -> XZCompressorInputStream(raw, false, memoryLimitKb())
+                    else -> throw ArchiveUnreadable("not a tar")
+                }
                 TarArchiveInputStream(stream).use { tar ->
                     val guard = Guard(archive.length())
                     while (true) {
                         check()
                         val entry: TarArchiveEntry = try {
                             tar.getNextEntry()
+                        } catch (e: MemoryLimitException) {
+                            throw e
                         } catch (e: IOException) {
                             throw ArchiveUnreadable(e.message ?: "cannot read tar")
                         } ?: break
+                        guard.entry()
                         if (entry.isSymbolicLink || entry.isLink) continue
                         val rel = safeName(entry.name)
                         if (entry.isDirectory) {
@@ -496,6 +533,8 @@ object ArchiveOps {
                 throw e
             } catch (e: ArchiveUnreadable) {
                 throw e
+            } catch (e: MemoryLimitException) {
+                throw ArchiveTooLarge()
             } catch (e: IOException) {
                 throw ArchiveUnreadable(e.message ?: "cannot read archive")
             }

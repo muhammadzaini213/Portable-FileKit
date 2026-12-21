@@ -113,6 +113,10 @@ object JobEngine {
             finish(job, state, result)
         } catch (e: CancelledException) {
             finish(job, JobState.CANCELLED, JobResult(emptyList(), emptyList()))
+        } catch (e: OutOfMemoryError) {
+            finish(job, JobState.FAILED, JobResult(emptyList(), listOf(JobError("", "too_large"))))
+        } catch (e: StackOverflowError) { // hostile nesting: the job fails, the app stays
+            finish(job, JobState.FAILED, JobResult(emptyList(), listOf(JobError("", "failed", "nested too deep"))))
         } catch (e: Exception) {
             finish(job, JobState.FAILED, JobResult(emptyList(), listOf(JobError("", "failed", e.message ?: e.javaClass.simpleName))))
         } finally {

@@ -172,6 +172,8 @@ class MergePdfTask(
             throw e
         } catch (e: PdfUnreadable) {
             JobResult(emptyList(), errors + JobError(first.name, "pdf_unreadable", e.message.orEmpty()))
+        } catch (e: OutOfMemoryError) {
+            JobResult(emptyList(), errors + JobError(first.name, "too_large"))
         } catch (e: Exception) {
             JobResult(emptyList(), errors + JobError(first.name, "failed", e.message ?: e.javaClass.simpleName))
         }
@@ -218,6 +220,8 @@ class PdfEditTask(
             JobResult(emptyList(), listOf(JobError(source.name, "pdf_encrypted")))
         } catch (e: PdfUnreadable) {
             JobResult(emptyList(), listOf(JobError(source.name, "pdf_unreadable", e.message.orEmpty())))
+        } catch (e: OutOfMemoryError) {
+            JobResult(emptyList(), listOf(JobError(source.name, "too_large")))
         } catch (e: Exception) {
             JobResult(emptyList(), listOf(JobError(source.name, "failed", e.message ?: e.javaClass.simpleName)))
         }
@@ -291,6 +295,8 @@ class SplitPdfTask(
             JobResult(emptyList(), listOf(JobError(source.name, "pdf_encrypted")))
         } catch (e: PdfUnreadable) {
             JobResult(emptyList(), listOf(JobError(source.name, "pdf_unreadable", e.message.orEmpty())))
+        } catch (e: OutOfMemoryError) {
+            JobResult(emptyList(), listOf(JobError(source.name, "too_large")))
         } catch (e: Exception) {
             JobResult(emptyList(), listOf(JobError(source.name, "failed", e.message ?: e.javaClass.simpleName)))
         }
