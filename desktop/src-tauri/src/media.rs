@@ -154,8 +154,8 @@ fn number(stream: &str, unit: &str) -> f64 {
 fn program() -> Result<PathBuf, Stop> {
     let app = env::current_exe()?;
     let name = format!("filekit-ffmpeg{}", env::consts::EXE_SUFFIX);
-    // It is next to the app; tests run one folder deeper.
-    let folders = app.ancestors().skip(1).take(if cfg!(test) { 2 } else { 1 });
+    // It is next to the app; tests run some folders deeper, depending on the version of Cargo.
+    let folders = app.ancestors().skip(1).take(if cfg!(test) { 6 } else { 1 });
     folders.map(|dir| dir.join(&name)).find(|p| p.is_file()).ok_or(Stop::code("media_engine"))
 }
 
