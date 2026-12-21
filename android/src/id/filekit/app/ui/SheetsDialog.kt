@@ -58,13 +58,12 @@ class SheetsDialog(
         }
         val skipped = files.size - images.size
         if (images.isEmpty()) return toast(activity.getString(R.string.pdf_images_none))
-        if (skipped > 0) toast(activity.resources.getQuantityString(R.plurals.pdf_images_skipped, skipped, skipped))
-        Form(images.toMutableList()).show()
+        Form(images.toMutableList(), skipped).show()
     }
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 
-    private inner class Form(private val images: MutableList<SheetImage>) {
+    private inner class Form(private val images: MutableList<SheetImage>, private val skipped: Int) {
         private val ctx = activity
         private val thumbnails = Thumbnails(ctx)
         private var sheet = Sheet()
@@ -94,6 +93,7 @@ class SheetsDialog(
                 orientation = LinearLayout.VERTICAL
                 setPadding(ctx.dp(20), ctx.dp(8), ctx.dp(20), ctx.dp(8))
             }
+            ctx.skippedNote(skipped, R.plurals.pdf_images_skipped)?.let(body::addView)
             body.addView(HorizontalScrollView(ctx).apply {
                 background = ctx.rounded(ctx.color(R.color.bg), 12, ctx.color(R.color.border))
                 setPadding(ctx.dp(4), ctx.dp(8), ctx.dp(4), ctx.dp(8))

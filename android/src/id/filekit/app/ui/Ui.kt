@@ -68,6 +68,14 @@ fun Context.sectionLabel(text: String): TextView = TextView(this).apply {
     setPadding(dp(4), dp(20), dp(4), dp(8))
 }
 
+/** Says how many of the selected files a tool skips, and why; null if it uses all of them. */
+fun Context.skippedNote(skipped: Int, why: Int): TextView? = if (skipped <= 0) null else TextView(this).apply {
+    text = resources.getQuantityString(why, skipped, skipped)
+    textSize = 14f
+    setTextColor(color(R.color.text))
+    setPadding(dp(4), dp(8), dp(4), dp(4))
+}
+
 /** Plain rounded fill, optional 1dp border. */
 fun Context.rounded(fill: Int, radiusDp: Int, stroke: Int? = null): GradientDrawable =
     GradientDrawable().apply {

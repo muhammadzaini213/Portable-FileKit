@@ -1,26 +1,26 @@
-// Convert, compress and edit images: the dialogs that start a job for the selected files.
+// Convert and edit images: the dialogs that start a job for the selected files.
 import { invoke } from "@tauri-apps/api/core";
+import { compressTools } from "./compress.js";
 import { number, pick, radio, sheet, start, toggle } from "./forms.js";
-import { formatSize, t } from "./i18n.js";
+import { t } from "./i18n.js";
+import { fitting, isImage } from "./kinds.js";
 import { el, toast, toastError } from "./ui.js";
 
-export const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
-export const COMPRESSIBLE = /\.(jpe?g|png|webp)$/i;
-
-/** The tools that fit all of `files`, as menu items. */
+/** The tools for the images among `files`, as menu items. */
 export function imageTools(files) {
-  const all = (pattern) => files.length > 0 && files.every((f) => !f.is_dir && pattern.test(f.name));
+  const [images, note] = fitting(files, isImage, "images");
+  if (!images.length) return [];
   return [
-    all(IMAGE) && ["tool_convert", t("tool_convert"), () => convertDialog(files)],
-    all(COMPRESSIBLE) && ["tool_compress", t("tool_compress"), () => compressDialog(files)],
-    all(IMAGE) && ["tool_image", t("tool_images"), () => editDialog(files)],
-  ].filter(Boolean);
+    ["tool_convert", t("tool_convert"), () => convertDialog(images, note)],
+    ...compressTools(files),
+    ["tool_image", t("tool_images"), () => editDialog(images, note)],
+  ];
 }
 
 // --- Convert --------------------------------------------------------------------
 
 /** targets: [{ id, name, lossy, warnings }], sorted by the Rust side. */
-async function convertDialog(files) {
+async function convertDialog(files, note) {
   const paths = files.map((f) => f.path);
   let targets;
   try {
@@ -40,6 +40,7 @@ async function convertDialog(files) {
     targets.map((target) => radio("to", target.id, target.name, target.lossy && t("convert_lossy_tag"), target.id === first)));
   sheet({
     title: t("convert_to"),
+    note,
     body: [list, notes],
     yes: t("tool_convert"),
     submit: (form) => { start("convert_images", { sources: paths, to: form.get("to") }); },
@@ -47,69 +48,14 @@ async function convertDialog(files) {
   showNotes(first);
 }
 
-// --- Compress -------------------------------------------------------------------
-
-function compressDialog(files) {
-  const total = files.reduce((sum, f) => sum + f.size, 0);
-  const target = el("div", { class: "fields", hidden: true },
-    number("size", t("compress_target_input"), { value: "1", step: "any", min: "0" }),
-    pick("unit", t("compress_unit"), [["1048576", "MB"], ["1024", "KB"]]),
-    el("p", { class: "note" }, t("compress_target_note")));
-  const quality = el("input", { type: "range", name: "quality", min: "1", max: "100", value: "75" });
-  const label = el("span", {}, t("compress_quality", 75));
-  quality.addEventListener("input", () => (label.textContent = t("compress_quality", quality.value)));
-  const custom = el("div", { class: "fields", hidden: true },
-    el("label", { class: "field" }, label, quality),
-    number("side", t("compress_side_input")),
-    number("colors", t("compress_colors_input"), { min: "2", max: "256" }));
-  const levels = ["high", "medium", "low", "target", "custom"];
-  const sizes = Object.fromEntries(levels.map((id) => [id, el("span", { class: "meta" })]));
-  const option = (id) => {
-    const label = radio("level", id, t(`compress_${id}`), t(`compress_${id}_hint`), id === "medium");
-    label.append(sizes[id]);
-    return label;
-  };
-  const body = [
-    el("p", { class: "note" }, t("compress_original", formatSize(total))),
-    el("div", { class: "options", onchange: (e) => {
-      if (e.target.name !== "level") return;
-      target.hidden = e.target.value !== "target";
-      custom.hidden = e.target.value !== "custom";
-    } }, levels.map(option)),
-    target, custom,
-    el("div", { class: "options" },
-      toggle("strip", t("strip_metadata"), t("strip_metadata_hint")),
-      toggle("keep", t("compress_keep"), t("compress_keep_hint"))),
-  ];
-  invoke("estimate_images", { paths: files.map((f) => f.path) })
-    .then((found) => found?.forEach((bytes, i) => (sizes[levels[i]].textContent = t("compress_estimate", formatSize(bytes)))))
-    .catch(() => {}); // the sizes are only a hint
-  sheet({
-    title: t("compress_title", files.length),
-    body,
-    yes: t("tool_compress"),
-    submit: (form) => {
-      const level = form.get("level");
-      let how = { level };
-      if (level === "target") {
-        const bytes = Math.round(Number(form.get("size")) * Number(form.get("unit")));
-        if (!(bytes > 0)) return t("compress_target_error");
-        how = { target: bytes };
-      } else if (level === "custom") {
-        how = { custom: { quality: Number(form.get("quality")), longestSide: Number(form.get("side")), colors: Number(form.get("colors")) } };
-      }
-      start("compress_images", { sources: files.map((f) => f.path), how, keepMetadata: !form.get("strip"), keepOriginal: !!form.get("keep") });
-    },
-  });
-}
-
 // --- Edit -----------------------------------------------------------------------
 
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"];
 
-function editDialog(files) {
+function editDialog(files, note) {
   sheet({
     title: t("edit_title", files.length),
+    note,
     body: el("div", { class: "fields" },
       pick("rotate", t("edit_rotate"), [["0", t("edit_none")], ["90", t("edit_right")], ["270", t("edit_left")], ["180", "180°"]]),
       pick("flip", t("edit_flip"), [["", t("edit_none")], ["h", t("edit_flip_h")], ["v", t("edit_flip_v")]]),

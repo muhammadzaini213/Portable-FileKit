@@ -40,6 +40,16 @@ class ConvertFlow(
         if (todo.isNotEmpty()) confirm(todo, target, routes)
     }
 
+    /** Files of different kinds have no format in common, so one kind goes first. */
+    private fun chooseKind(kinds: List<Pair<Int, List<File>>>) {
+        val names = kinds.map { (title, files) -> activity.resources.getQuantityString(title, files.size, files.size) }
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.convert_which)
+            .setItems(names.toTypedArray()) { _, which -> start(kinds[which].second) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     fun start(files: List<File>) {
         pending = null
         val registry = Registry.get(activity)
@@ -52,7 +62,12 @@ class ConvertFlow(
         if (sources.isEmpty()) return
 
         val targets = Planner(registry).commonTargets(sources.values.toList())
-        if (targets.isEmpty()) return toast(activity.getString(R.string.convert_none))
+        if (targets.isEmpty()) {
+            val kinds = KINDS.map { (title, fits) -> title to sources.filterValues(fits) }
+                .filter { (_, some) -> some.isNotEmpty() && Planner(registry).commonTargets(some.values.toList()).isNotEmpty() }
+            if (kinds.isEmpty()) return toast(activity.getString(R.string.convert_none))
+            return chooseKind(kinds.map { (title, some) -> title to some.keys.toList() })
+        }
 
         val labels = targets.map { (format, routes) ->
             val locked = routes.flatMap { it.lockedBy(registry) }.distinct()
@@ -110,6 +125,15 @@ class ConvertFlow(
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 
     private companion object {
+        /** What a mixed selection can hold, for [chooseKind]. */
+        val KINDS = listOf<Pair<Int, (Format) -> Boolean>>(
+            R.plurals.folders_images to { it.kind == "image" },
+            R.plurals.folders_pdfs to { it.id == "pdf" },
+            R.plurals.folders_audio to { it.kind == "audio" },
+            R.plurals.folders_videos to { it.kind == "video" },
+            R.plurals.folders_archives to { it.kind == "archive" },
+        )
+
         val OPAQUE = setOf("jpg", "heic", "avif")
         val MAY_HAVE_ALPHA = setOf("png", "webp", "gif", "ico", "tiff", "bmp", "heic", "avif", "svg")
         val ANIMATED = setOf("gif")

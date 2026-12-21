@@ -1,6 +1,7 @@
 // The Files page: places, path, folder listing with multi-select, and copy/move by paste.
 import { invoke } from "@tauri-apps/api/core";
 import { archiveTools } from "./archives.js";
+import { compressTools } from "./compress.js";
 import { folderTools } from "./folders.js";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
@@ -22,8 +23,13 @@ const state = {
   scroll: 0,
 };
 
-/** The tools for the selected files. */
-const tools = () => [...imageTools(chosen()), ...pdfTools(chosen()), ...mediaTools(chosen()), ...officeTools(chosen()), ...metadataTools(chosen()), ...folderTools(chosen()), ...archiveTools(chosen())];
+/** The tools for the selected files. Compress is among the tools of images and of PDFs; it is one tool for all of them. */
+const tools = () => {
+  const files = chosen();
+  const all = [...imageTools(files), ...pdfTools(files), ...mediaTools(files), ...compressTools(files), ...officeTools(files), ...metadataTools(files), ...folderTools(files), ...archiveTools(files)];
+  const compress = all.findIndex(([id]) => id === "tool_compress");
+  return all.filter(([id], i) => id !== "tool_compress" || i === compress);
+};
 
 let ui; // elements of the page while it is shown
 

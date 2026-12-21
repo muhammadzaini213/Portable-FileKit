@@ -4,7 +4,14 @@ import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.archive.ArchiveOps.Format
 import id.filekit.app.core.archive.ArchiveUnreadable
 import id.filekit.app.core.archive.ArchiveUnsafe
+import id.filekit.app.core.compress.CompressAllTask
 import id.filekit.app.core.compress.Level
+import id.filekit.app.core.jobs.CancelledException
+import id.filekit.app.core.jobs.JobContext
+import id.filekit.app.core.jobs.JobError
+import id.filekit.app.core.jobs.JobResult
+import id.filekit.app.core.jobs.JobTask
+import id.filekit.app.core.jobs.Progress
 import id.filekit.app.core.pdf.P
 import id.filekit.app.core.pdf.PagePick
 import id.filekit.app.core.pdf.PdfDoc
@@ -24,6 +31,7 @@ import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.system.exitProcess
@@ -298,7 +306,38 @@ private fun folders() {
     }
 }
 
+private fun together() {
+    class Fake(override val inputs: List<File>, val saved: Long, val stop: Boolean = false) : JobTask {
+        override val kind = "fake"
+        override val options = emptyMap<String, String>()
+        override fun run(ctx: JobContext): JobResult {
+            if (stop) throw CancelledException()
+            inputs.forEachIndexed { i, f -> ctx.report(Progress(i, inputs.size, f.name, i.toFloat() / inputs.size)) }
+            return JobResult(inputs.drop(1), listOf(JobError(inputs[0].name, "bad")), saved * 2, saved)
+        }
+    }
+    fun files(vararg names: String) = names.map { File(it) }
+    val first = Fake(files("a", "b", "c"), 10)
+    check("tasks of several kinds run as one job") {
+        val seen = mutableListOf<Progress>()
+        val task = CompressAllTask(listOf(first, Fake(files("d"), 5)), emptyMap())
+        same(task.inputs.map { it.name }, listOf("a", "b", "c", "d"))
+        val result = task.run(JobContext(root, AtomicBoolean()) { seen += it })
+        same(result.outputs.map { it.name }, listOf("b", "c"))
+        same(result.errors.map { it.file }, listOf("a", "d"))
+        same(result.bytesBefore to result.bytesAfter, 30L to 15L)
+        same(seen.map { it.fileIndex }, listOf(0, 1, 2, 3))
+        same(seen.all { it.fileCount == 4 }, true)
+        same(seen.last().overall, 0.75f)
+    }
+    check("cancelling one stops the whole job") {
+        val task = CompressAllTask(listOf(Fake(files("d"), 5, stop = true), first), emptyMap())
+        same(try { task.run(JobContext(root, AtomicBoolean()) {}); false } catch (e: CancelledException) { true }, true)
+    }
+}
+
 fun main() {
+    together()
     archives()
     sheets()
     folders()

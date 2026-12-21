@@ -56,7 +56,7 @@ private fun mediaTime(us: Long): String {
 }
 
 /** Quality cards High / Medium / Low shared by the audio and video sheets. */
-private fun qualityCards(
+internal fun qualityCards(
     activity: Activity,
     hints: List<Int>,
     onSelect: (Level) -> Unit,
@@ -104,11 +104,11 @@ class AudioDialog(
         val audio = files.filter { it.isFile && registry.formatOf(it)?.kind == "audio" }
         val skipped = files.size - audio.size
         if (audio.isEmpty()) return mediaToast(activity, activity.getString(R.string.audio_none))
-        if (skipped > 0) mediaToast(activity, activity.resources.getQuantityString(R.plurals.media_skipped, skipped, skipped))
         val ctx = activity
         var targetId = "aac"
         var level = Level.MEDIUM
         val body = mediaBody(ctx)
+        ctx.skippedNote(skipped, R.plurals.media_skipped)?.let(body::addView)
         body.addView(mediaMuted(ctx, ctx.getString(R.string.audio_note)))
         body.addView(ctx.sectionLabel(ctx.getString(R.string.audio_output)))
 
@@ -161,11 +161,11 @@ class VideoDialog(
         val videos = files.filter { it.isFile && registry.formatOf(it)?.kind == "video" }
         val skipped = files.size - videos.size
         if (videos.isEmpty()) return mediaToast(activity, activity.getString(R.string.video_none))
-        if (skipped > 0) mediaToast(activity, activity.resources.getQuantityString(R.plurals.media_skipped, skipped, skipped))
         val ctx = activity
         var mode = VideoTask.Mode.MP4
         var level = Level.MEDIUM
         val body = mediaBody(ctx)
+        ctx.skippedNote(skipped, R.plurals.media_skipped)?.let(body::addView)
         body.addView(mediaMuted(ctx, ctx.getString(R.string.video_note)))
         body.addView(ctx.sectionLabel(ctx.getString(R.string.video_output)))
 

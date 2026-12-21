@@ -15,6 +15,8 @@ import android.widget.TextView
 import android.widget.Toast
 import id.filekit.app.core.formatSize
 import id.filekit.app.R
+import id.filekit.app.core.compress.CompressAllTask
+import id.filekit.app.core.compress.CompressAllTask.Companion.Part
 import id.filekit.app.core.compress.CompressOptions
 import id.filekit.app.core.compress.Estimate
 import id.filekit.app.core.compress.ImageCompression
@@ -25,8 +27,9 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * The compress sheet (spec/COMPRESSION.md): High / Medium / Low with an estimated size
- * each, Target size, Custom, and the Remove metadata / Keep original switches.
+ * The compress sheet (spec/COMPRESSION.md). Images get High / Medium / Low with an estimated
+ * size each, Target size and Custom; PDFs have their own sheet; everything else, also mixed,
+ * shares one level. All have the Remove metadata / Keep original switches.
  */
 class CompressDialog(
     private val activity: Activity,
@@ -37,20 +40,64 @@ class CompressDialog(
 
     fun start(files: List<File>) {
         val registry = Registry.get(activity)
-        if (files.any { it.isFile && registry.formatOf(it)?.id == "pdf" }) {
-            PdfCompressDialog(activity, onCompress).start(files)
-            return
-        }
-        val usable = files.filter { it.isFile }.mapNotNull { f ->
-            registry.formatOf(f)?.id?.takeIf { it in ImageCompression.SUPPORTED }?.let { f to it }
-        }
+        val kinds = files.filter { it.isFile }.mapNotNull { f -> CompressAllTask.partOf(registry, f)?.let { f to it } }.toMap()
+        val usable = kinds.keys.toList()
         val skipped = files.size - usable.size
-        if (usable.isEmpty()) return toast(activity.getString(R.string.compress_none))
-        if (skipped > 0) toast(activity.resources.getQuantityString(R.plurals.compress_skipped, skipped, skipped))
-        show(usable)
+        when (kinds.values.distinct().singleOrNull()) {
+            Part.IMAGE -> show(usable.map { it to registry.formatOf(it)!!.id }, skipped)
+            Part.PDF -> PdfCompressDialog(activity, onCompress).start(usable, skipped)
+            else -> if (usable.isEmpty()) toast(activity.getString(R.string.compress_none)) else showMixed(kinds, skipped)
+        }
     }
 
-    private fun show(files: List<Pair<File, String>>) {
+    /** One level for everything, for a selection of more than images or PDFs. */
+    private fun showMixed(kinds: Map<File, Part>, skipped: Int) {
+        val ctx = activity
+        val files = kinds.keys.toList()
+        val body = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(20), ctx.dp(4), ctx.dp(20), ctx.dp(8))
+        }
+        ctx.skippedNote(skipped, R.plurals.compress_skipped)?.let(body::addView)
+        body.addView(muted(listOf(
+            Part.IMAGE to R.plurals.folders_images,
+            Part.PDF to R.plurals.folders_pdfs,
+            Part.AUDIO to R.plurals.folders_audio,
+            Part.VIDEO to R.plurals.folders_videos,
+        ).mapNotNull { (part, name) ->
+            val n = kinds.values.count { it == part }
+            if (n == 0) null else ctx.resources.getQuantityString(name, n, n)
+        }.joinToString(" · ")))
+        body.addView(muted(ctx.getString(R.string.compress_original, size(files.sumOf { it.length() })), top = 0))
+
+        var level = Level.MEDIUM
+        body.addView(ctx.sectionLabel(ctx.getString(R.string.compress_level)))
+        body.addView(qualityCards(ctx, listOf(R.string.compress_high_hint, R.string.compress_medium_hint, R.string.compress_low_hint)) { level = it }.first)
+        if (kinds.values.any { it == Part.AUDIO || it == Part.VIDEO }) body.addView(muted(ctx.getString(R.string.compress_media_note), top = 0))
+
+        val strip = switch(ctx.getString(R.string.image_strip), true)
+        val documents = kinds.values.any { it == Part.IMAGE || it == Part.PDF }
+        if (documents) {
+            body.addView(strip)
+            body.addView(muted(ctx.getString(R.string.compress_strip_hint), top = 0))
+        }
+        val keep = switch(ctx.getString(R.string.compress_keep), true)
+        body.addView(keep)
+        val keepHint = muted(ctx.getString(R.string.compress_keep_on))
+        body.addView(keepHint)
+        keep.setOnCheckedChangeListener { _, on -> keepHint.setText(if (on) R.string.compress_keep_on else R.string.compress_keep_off) }
+
+        AlertDialog.Builder(ctx)
+            .setTitle(ctx.resources.getQuantityString(R.plurals.compress_title, files.size, files.size))
+            .setView(ScrollView(ctx).apply { addView(body) })
+            .setPositiveButton(R.string.compress) { _, _ ->
+                onCompress(files, CompressOptions(level = level, stripMetadata = strip.isChecked, keepOriginal = keep.isChecked))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun show(files: List<Pair<File, String>>, skipped: Int) {
         val ctx = activity
         val formats = files.map { it.second }.toSet()
         val original = files.sumOf { it.first.length() }
@@ -61,6 +108,7 @@ class CompressDialog(
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(20), ctx.dp(4), ctx.dp(20), ctx.dp(8))
         }
+        ctx.skippedNote(skipped, R.plurals.compress_skipped)?.let(body::addView)
         body.addView(muted(ctx.getString(R.string.compress_original, size(original))))
 
         // Mode cards

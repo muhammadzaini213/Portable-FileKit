@@ -2,6 +2,7 @@
 mod abuse;
 mod archive;
 mod archive_tools;
+mod compress_tools;
 mod formats;
 mod fs;
 mod image_tools;
@@ -22,6 +23,7 @@ mod trash;
 
 use archive::Format;
 use archive_tools::ArchiveTask;
+use compress_tools::CompressTask;
 use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
@@ -152,6 +154,19 @@ fn compress_images(
 ) -> String {
     let trash = (!keep_original).then(|| app.trash.clone());
     app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Compress { how, keep_metadata, trash } }))
+}
+
+/// Images, PDFs, audio and video together, all at the same level.
+#[tauri::command(async)]
+fn compress_files(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    level: Level,
+    keep_metadata: bool,
+    keep_original: bool,
+) -> String {
+    let trash = (!keep_original).then(|| app.trash.clone());
+    app.jobs.submit(Box::new(CompressTask::new(sources, level, keep_metadata, trash)))
 }
 
 #[tauri::command(async)]
@@ -329,7 +344,7 @@ fn convert_media(
     keep_original: bool,
 ) -> String {
     let trash = (!keep_original).then(|| app.trash.clone());
-    app.jobs.submit(Box::new(MediaTask { sources, kind, settings, trash }))
+    app.jobs.submit(Box::new(MediaTask { sources, kind, settings, shrink: false, trash }))
 }
 
 /// Where LibreOffice is; looked up every time, because it may have been installed just now.
@@ -457,6 +472,7 @@ pub fn run() {
             convert_images,
             estimate_images,
             compress_images,
+            compress_files,
             edit_images,
             pdf_open,
             pdf_page,

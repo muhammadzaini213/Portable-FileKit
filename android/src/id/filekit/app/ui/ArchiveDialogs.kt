@@ -96,9 +96,9 @@ class ExtractArchiveDialog(
         }
         val skipped = files.size - archives.size
         if (archives.isEmpty()) return arcToast(activity, activity.getString(R.string.archive_extract_none))
-        if (skipped > 0) arcToast(activity, activity.resources.getQuantityString(R.plurals.archive_extract_skipped, skipped, skipped))
         val ctx = activity
         val body = arcBody(ctx)
+        ctx.skippedNote(skipped, R.plurals.archive_extract_skipped)?.let(body::addView)
         body.addView(arcMuted(ctx, ctx.getString(R.string.archive_extract_note)))
         val password = arcPasswordInput(ctx, ctx.getString(R.string.archive_password))
         body.addView(ctx.sectionLabel(ctx.getString(R.string.archive_password_title)))

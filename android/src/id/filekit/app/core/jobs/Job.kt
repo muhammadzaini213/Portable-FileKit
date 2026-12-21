@@ -45,6 +45,9 @@ class JobContext(
 ) {
     val isCancelled get() = cancelled.get()
 
+    /** The same job with its own progress, for a task that runs other tasks. */
+    fun part(onProgress: (Progress) -> Unit) = JobContext(workspace, cancelled, onProgress)
+
     /** Call often (every chunk, every file); throws once the user cancels. */
     fun checkCancelled() {
         if (cancelled.get()) throw CancelledException()

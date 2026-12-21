@@ -19,6 +19,13 @@ Two switches appear for every level:
 - **Remove metadata** (EXIF/GPS, PDF author and producer, audio tags). Default: on.
 - **Keep original.** Default: on; the result is a new file.
 
+## Several kinds at once
+
+Images, PDFs, audio and video selected together are compressed in one job, all at the same
+level; Target size, Custom, greyscale and mono need a selection of one kind. Audio becomes M4A
+(AAC) and video becomes MP4 (H.264 + AAC), without their metadata. A result that is not smaller
+than its original is not kept.
+
 ## Presets
 
 ### Images (JPG, WEBP, AVIF, HEIC)

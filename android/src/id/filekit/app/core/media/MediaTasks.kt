@@ -52,6 +52,8 @@ class AudioTask(
     private val mono: Boolean,
     private val keepOriginal: Boolean,
     private val storageRoot: File,
+    /** Compress: a result that is not smaller is not kept. */
+    private val shrink: Boolean = false,
 ) : JobTask {
 
     override val kind = KIND
@@ -66,6 +68,8 @@ class AudioTask(
     override fun run(ctx: JobContext): JobResult {
         val outputs = mutableListOf<File>()
         val errors = mutableListOf<JobError>()
+        var before = 0L
+        var after = 0L
         val target = if (targetId == AudioTarget.WAV.id) AudioTarget.WAV else AudioTarget.AAC
         inputs.forEachIndexed { index, source ->
             ctx.checkCancelled()
@@ -76,11 +80,19 @@ class AudioTask(
                 return@forEachIndexed
             }
             try {
+                val size = source.length()
                 val temp = File(ctx.workspace, "out-$index.${target.ext}")
                 MediaOps.transcodeAudio(source, temp, target.id, level, mono, 0L, 0L) { ctx.checkCancelled() }
                 ctx.checkCancelled()
-                val same = format.id == target.id
-                outputs += placeMedia(temp, source, target.ext, if (same) "compressed" else "converted", keepOriginal, storageRoot)
+                if (shrink && temp.length() >= size) {
+                    temp.delete()
+                    errors += JobError(source.name, "not_smaller")
+                    return@forEachIndexed
+                }
+                val suffix = if (shrink || format.id == target.id) "compressed" else "converted"
+                val out = placeMedia(temp, source, target.ext, suffix, keepOriginal, storageRoot)
+                outputs += out
+                if (shrink) { before += size; after += out.length() }
             } catch (e: CancelledException) {
                 throw e
             } catch (e: OutOfMemoryError) {
@@ -90,7 +102,7 @@ class AudioTask(
             }
         }
         if (inputs.isNotEmpty()) ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
-        return JobResult(outputs, errors)
+        return JobResult(outputs, errors, before, after)
     }
 
     companion object { const val KIND = "audio" }
@@ -109,6 +121,8 @@ class VideoTask(
     private val endUs: Long,
     private val keepOriginal: Boolean,
     private val storageRoot: File,
+    /** Compress: a result that is not smaller is not kept. */
+    private val shrink: Boolean = false,
 ) : JobTask {
 
     enum class Mode(val id: String, val ext: String) {
@@ -130,6 +144,8 @@ class VideoTask(
     override fun run(ctx: JobContext): JobResult {
         val outputs = mutableListOf<File>()
         val errors = mutableListOf<JobError>()
+        var before = 0L
+        var after = 0L
         inputs.forEachIndexed { index, source ->
             ctx.checkCancelled()
             ctx.report(Progress(index, inputs.size, source.name, index.toFloat() / inputs.size))
@@ -139,15 +155,21 @@ class VideoTask(
                 return@forEachIndexed
             }
             try {
+                val size = source.length()
                 val temp = File(ctx.workspace, "out-$index.${mode.ext}")
                 val out = when (mode) {
                     Mode.MP4 -> {
                         MediaOps.transcodeVideo(source, temp, level, startUs, endUs, ctx.workspace) { ctx.checkCancelled() }
                         ctx.checkCancelled()
+                        if (shrink && temp.length() >= size) {
+                            temp.delete()
+                            errors += JobError(source.name, "not_smaller")
+                            return@forEachIndexed
+                        }
                         val trimmed = startUs > 0 || endUs > 0
                         val suffix = when {
                             trimmed -> "trimmed"
-                            format.id == "mp4" -> "compressed"
+                            shrink || format.id == "mp4" -> "compressed"
                             else -> "converted"
                         }
                         placeMedia(temp, source, "mp4", suffix, keepOriginal, storageRoot)
@@ -160,6 +182,7 @@ class VideoTask(
                     }
                 }
                 outputs += out
+                if (shrink) { before += size; after += out.length() }
             } catch (e: CancelledException) {
                 throw e
             } catch (e: OutOfMemoryError) {
@@ -169,7 +192,7 @@ class VideoTask(
             }
         }
         if (inputs.isNotEmpty()) ctx.report(Progress(inputs.size - 1, inputs.size, inputs.last().name, 1f))
-        return JobResult(outputs, errors)
+        return JobResult(outputs, errors, before, after)
     }
 
     companion object { const val KIND = "video" }
