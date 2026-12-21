@@ -75,6 +75,8 @@ around `+18`.
 ### v1.0.0: Stable
 
 - The `v0.9` line with its fixes, nothing new.
+- Android only. The desktop app gets the same tools in later releases; its open issues stay in
+  their milestones.
 
 ## After v1.0
 
