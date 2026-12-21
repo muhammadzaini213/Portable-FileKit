@@ -25,6 +25,7 @@ import android.widget.TextView
 import android.widget.Toast
 import id.filekit.app.R
 import id.filekit.app.core.FileOps
+import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.convert.image.ImageCodec
 import id.filekit.app.core.pdf.ImagesToPdfTask
@@ -238,6 +239,7 @@ class SheetsDialog(
 
         /** Order, turns and removing, in a list that only holds the rows on the screen. */
         private fun arrange() {
+            val nameOf = FolderFiles.names(images.map { it.file })
             val adapter = object : BaseAdapter() {
                 override fun getCount() = images.size
                 override fun getItem(position: Int) = images[position]
@@ -280,7 +282,7 @@ class SheetsDialog(
 
                     fun show(position: Int) {
                         at = position
-                        label.text = images[position].file.name
+                        label.text = nameOf(images[position].file)
                         picture.show(images[position])
                     }
 
@@ -302,7 +304,7 @@ class SheetsDialog(
                 addView(LinearLayout(ctx).apply {
                     setPadding(ctx.dp(16), 0, ctx.dp(16), 0)
                     addView(chip(ctx.getString(R.string.sheet_sort)) {
-                        images.sortWith { a, b -> FileOps.compareNames(a.file.name, b.file.name) }
+                        images.sortWith { a, b -> FileOps.compareNames(nameOf(a.file), nameOf(b.file)) }
                         adapter.notifyDataSetChanged()
                     })
                     addView(chip(ctx.getString(R.string.sheet_reverse)) { images.reverse(); adapter.notifyDataSetChanged() })

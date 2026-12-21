@@ -99,6 +99,7 @@ tools come to both platforms together:
 | Version | Both platforms get | Issues |
 |---|---|---|
 | `v1.8.0` | several images per PDF sheet, with paper, layout, margins and a preview | #96 |
+| `v1.9.0` | tools for whole folders with their subfolders | #93 |
 
 ## After v1.0
 

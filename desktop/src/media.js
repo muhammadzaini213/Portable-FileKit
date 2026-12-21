@@ -4,8 +4,8 @@ import { radio, sheet, start, toggle } from "./forms.js";
 import { has, t } from "./i18n.js";
 import { el } from "./ui.js";
 
-const AUDIO = /\.(m4a|aac|mp3|ogg|oga|opus|flac|wav|amr|wma|aiff?)$/i;
-const VIDEO = /\.(mp4|m4v|mkv|mov|webm|3gp|avi|flv)$/i;
+export const AUDIO = /\.(m4a|aac|mp3|ogg|oga|opus|flac|wav|amr|wma|aiff?)$/i;
+export const VIDEO = /\.(mp4|m4v|mkv|mov|webm|3gp|avi|flv)$/i;
 const NAMES = { m4a: "M4A (AAC)", mp3: "MP3", opus: "Opus", ogg: "Ogg Vorbis", flac: "FLAC", wav: "WAV" };
 const LOSSLESS = ["flac", "wav"];
 /** kbps for High, Medium and Low. */

@@ -1,6 +1,7 @@
 // The Files page: places, path, folder listing with multi-select, and copy/move by paste.
 import { invoke } from "@tauri-apps/api/core";
 import { archiveTools } from "./archives.js";
+import { folderTools } from "./folders.js";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
 import { imageTools } from "./images.js";
@@ -22,7 +23,7 @@ const state = {
 };
 
 /** The tools for the selected files. */
-const tools = () => [...imageTools(chosen()), ...pdfTools(chosen()), ...mediaTools(chosen()), ...officeTools(chosen()), ...metadataTools(chosen()), ...archiveTools(chosen())];
+const tools = () => [...imageTools(chosen()), ...pdfTools(chosen()), ...mediaTools(chosen()), ...officeTools(chosen()), ...metadataTools(chosen()), ...folderTools(chosen()), ...archiveTools(chosen())];
 
 let ui; // elements of the page while it is shown
 

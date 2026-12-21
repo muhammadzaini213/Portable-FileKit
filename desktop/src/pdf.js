@@ -1,12 +1,12 @@
 // The PDF dialogs: PDF to images, merge, split, change pages, compress, and passwords.
 import { invoke } from "@tauri-apps/api/core";
-import { number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
+import { distinctNames, number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
 import { errorText, formatSize, t } from "./i18n.js";
+import { IMAGE } from "./images.js";
 import { sheetsDialog } from "./sheets.js";
 import { el, iconButton, toastError } from "./ui.js";
 
-const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
-const PDF = /\.pdf$/i;
+export const PDF = /\.pdf$/i;
 const PREVIEW_SIDE = 200;
 
 /** The tools that fit all of `files`, as menu items. */
@@ -26,7 +26,6 @@ export function pdfTools(files) {
 }
 
 const paths = (files) => files.map((f) => f.path);
-const fileRow = (file) => el("span", { class: "name", title: file.name }, file.name);
 
 function toImagesDialog(files) {
   sheet({
@@ -42,7 +41,8 @@ function toImagesDialog(files) {
 }
 
 function mergeDialog(files) {
-  const order = orderList(files, { row: fileRow });
+  const nameOf = distinctNames(files);
+  const order = orderList(files, { row: (file) => el("span", { class: "name", title: file.path }, nameOf(file)) });
   sheet({
     title: t("pdf_merge_title", files.length),
     body: [el("p", { class: "note" }, t("pdf_merge_note")), order.list],

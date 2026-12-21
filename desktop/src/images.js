@@ -4,8 +4,8 @@ import { number, pick, radio, sheet, start, toggle } from "./forms.js";
 import { formatSize, t } from "./i18n.js";
 import { el, toast, toastError } from "./ui.js";
 
-const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
-const COMPRESSIBLE = /\.(jpe?g|png|webp)$/i;
+export const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
+export const COMPRESSIBLE = /\.(jpe?g|png|webp)$/i;
 
 /** The tools that fit all of `files`, as menu items. */
 export function imageTools(files) {

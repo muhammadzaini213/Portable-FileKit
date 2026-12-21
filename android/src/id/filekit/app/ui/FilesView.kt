@@ -28,7 +28,7 @@ class FilesView(
     private val onOpenTrash: () -> Unit,
     private val onSelectionChanged: (Boolean) -> Unit,
     private val onTransfer: (sources: List<File>, destination: File, move: Boolean) -> Unit,
-    /** A tool started on the selection: "convert", "images" or "compress". */
+    /** A tool started on the selection: an id of Tools, or "folders" for the files inside folders. */
     private val onTool: (toolId: String, files: List<File>) -> Unit,
 ) : LinearLayout(context) {
 
@@ -218,24 +218,27 @@ class FilesView(
         val hasVideo = files.any { registry.formatOf(it)?.kind == "video" }
         PopupMenu(context, moreButton).apply {
             menu.add(0, 1, 0, R.string.select_all)
-            menu.add(0, 5, 1, R.string.tool_compress)
-            menu.add(0, 4, 1, R.string.tool_images)
-            if (hasImage) menu.add(0, 6, 1, R.string.tool_images_to_pdf)
-            if (pdfCount >= 2) menu.add(0, 7, 1, R.string.tool_merge_pdf)
-            if (single != null && formats.firstOrNull() == "pdf") {
-                menu.add(0, 8, 1, R.string.tool_split_pdf)
-                menu.add(0, 9, 1, R.string.tool_pdf_pages)
-                menu.add(0, 10, 1, R.string.tool_pdf_to_images)
+            if (files.any { it.isDirectory }) menu.add(0, 18, 1, R.string.tool_folders)
+            else {
+                menu.add(0, 5, 1, R.string.tool_compress)
+                menu.add(0, 4, 1, R.string.tool_images)
+                if (hasImage) menu.add(0, 6, 1, R.string.tool_images_to_pdf)
+                if (pdfCount >= 2) menu.add(0, 7, 1, R.string.tool_merge_pdf)
+                if (single != null && formats.firstOrNull() == "pdf") {
+                    menu.add(0, 8, 1, R.string.tool_split_pdf)
+                    menu.add(0, 9, 1, R.string.tool_pdf_pages)
+                    menu.add(0, 10, 1, R.string.tool_pdf_to_images)
+                }
+                if (pdfCount >= 1) {
+                    menu.add(0, 16, 1, R.string.tool_protect_pdf)
+                    menu.add(0, 17, 1, R.string.tool_unlock_pdf)
+                }
+                if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
+                if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
+                menu.add(0, 15, 2, R.string.tool_metadata)
             }
-            if (pdfCount >= 1) {
-                menu.add(0, 16, 1, R.string.tool_protect_pdf)
-                menu.add(0, 17, 1, R.string.tool_unlock_pdf)
-            }
-            if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
-            if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
-            menu.add(0, 15, 2, R.string.tool_metadata)
             menu.add(0, 11, 2, R.string.archive_menu)
-            if (hasArchive) menu.add(0, 12, 2, R.string.tool_extract)
+            if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
             menu.add(0, 3, 2, R.string.share)
             if (single != null) menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
@@ -257,6 +260,7 @@ class FilesView(
                     15 -> onTool("metadata", files)
                     16 -> onTool("protect_pdf", files)
                     17 -> onTool("unlock_pdf", files)
+                    18 -> onTool("folders", files)
                 }
                 true
             }

@@ -633,4 +633,54 @@
         <item quantity="one">Unlock %1$d PDF</item>
         <item quantity="other">Unlock %1$d PDFs</item>
     </plurals>
+    <string name="tool_folders">Tools for files inside</string>
+    <string name="folders_reading">Counting the files…</string>
+    <string name="folders_sub">Include subfolders</string>
+    <string name="folders_note">Every result is saved next to its original.</string>
+    <plurals name="folders_found">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="folders_none">No files here</string>
+    <plurals name="folders_skipped">
+        <item quantity="one">%1$d has no tool and is skipped</item>
+        <item quantity="other">%1$d have no tool and are skipped</item>
+    </plurals>
+    <plurals name="folders_links">
+        <item quantity="one">%1$d link is skipped</item>
+        <item quantity="other">%1$d links are skipped</item>
+    </plurals>
+    <plurals name="folders_unreadable">
+        <item quantity="one">%1$d folder could not be opened</item>
+        <item quantity="other">%1$d folders could not be opened</item>
+    </plurals>
+    <string name="folders_more">only the first %1$d files are used</string>
+    <plurals name="folders_images">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
+    <plurals name="folders_compressible">
+        <item quantity="one">%1$d JPG, PNG or WebP</item>
+        <item quantity="other">%1$d JPG, PNG and WebP</item>
+    </plurals>
+    <plurals name="folders_pdfs">
+        <item quantity="one">%1$d PDF</item>
+        <item quantity="other">%1$d PDFs</item>
+    </plurals>
+    <plurals name="folders_audio">
+        <item quantity="one">%1$d audio file</item>
+        <item quantity="other">%1$d audio files</item>
+    </plurals>
+    <plurals name="folders_videos">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <plurals name="folders_archives">
+        <item quantity="one">%1$d archive</item>
+        <item quantity="other">%1$d archives</item>
+    </plurals>
+    <plurals name="folders_metadata">
+        <item quantity="one">%1$d file that can hold metadata</item>
+        <item quantity="other">%1$d files that can hold metadata</item>
+    </plurals>
 </resources>

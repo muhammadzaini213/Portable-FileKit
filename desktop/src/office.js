@@ -4,7 +4,7 @@ import { sheet, start } from "./forms.js";
 import { t } from "./i18n.js";
 import { button, el, toastError } from "./ui.js";
 
-const OFFICE = /\.(docx?|odt|rtf|xlsx?|ods|csv|pptx?|odp)$/i;
+export const OFFICE = /\.(docx?|odt|rtf|xlsx?|ods|csv|pptx?|odp)$/i;
 
 /** Where LibreOffice is, or null. */
 export const findLibreOffice = () => invoke("find_libreoffice");

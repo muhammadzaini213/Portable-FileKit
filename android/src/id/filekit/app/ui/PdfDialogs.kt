@@ -14,6 +14,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import id.filekit.app.R
+import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.compress.CompressOptions
 import id.filekit.app.core.compress.Level
 import id.filekit.app.core.convert.Registry
@@ -94,9 +95,10 @@ class MergePdfDialog(
         if (skipped > 0) pdfToast(activity, activity.resources.getQuantityString(R.plurals.pdf_only_skipped, skipped, skipped))
         val body = pdfBody(activity)
         body.addView(pdfMuted(activity, activity.getString(R.string.pdf_merge_order)))
+        val nameOf = FolderFiles.names(pdfs)
         pdfs.forEachIndexed { i, f ->
             body.addView(TextView(activity).apply {
-                text = "${i + 1}. ${f.name}"
+                text = "${i + 1}. ${nameOf(f)}"
                 textSize = 14f
                 setTextColor(activity.color(R.color.text))
                 setPadding(activity.dp(4), activity.dp(6), 0, activity.dp(6))

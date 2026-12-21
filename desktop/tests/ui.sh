@@ -199,6 +199,17 @@ keys Return; check "remove metadata" media "$music/clip (clean).mp4" "h264,1280,
 [[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (clean).mp4") != *Secret* ]] || fail "the title is still in the clean file"
 keys BackSpace; sleep 1
 
+# Tools on a folder and its subfolders: Trip is the last folder at home, after Documents,
+# Linked, Music, New stuff and Pictures.
+mkdir -p "$HOME/Trip/Day 1"
+cp "$HOME/photo.jpg" "$HOME/Trip/photo.jpg"; cp "$HOME/photo.jpg" "$HOME/Trip/Day 1/photo.jpg"
+cp "$HOME/Pictures/scan-1 (images).pdf" "$HOME/Trip/scans.pdf"; echo note > "$HOME/Trip/Day 1/note.txt"
+keys F5; sleep 1; tool 5 2; shot 06v-folder-tools
+keys Tab Tab Return; sleep 2; shot 06w-folder-compress
+keys Return; check "compress in a folder" smaller "$HOME/Trip/photo (compressed).jpg" "$HOME/photo.jpg"
+check "compress in a subfolder" smaller "$HOME/Trip/Day 1/photo (compressed).jpg" "$HOME/photo.jpg"
+mv "$HOME/Trip" "$work/trip"; keys F5; sleep 1
+
 click 500 260 3; shot 06-menu
 keys Escape End Delete; shot 07-delete
 keys Tab Return; check "delete" gone "$HOME/renamed.txt"

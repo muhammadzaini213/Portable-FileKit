@@ -3,6 +3,7 @@
 
 use serde::Serialize;
 use std::{
+    collections::HashSet,
     fs, io,
     path::{Path, PathBuf},
 };
@@ -82,6 +83,56 @@ pub fn list(dir: &Path) -> Result<Listing, OpError> {
         parent: dir.parent().map(|p| p.to_string_lossy().into_owned()),
         entries,
     })
+}
+
+/// The files that tools can use, from a selection of files and folders.
+#[derive(Default, Serialize)]
+pub struct Found {
+    pub files: Vec<FileEntry>,
+    /// Links inside the folders: following them could lead anywhere, also back.
+    pub links: usize,
+    pub unreadable: usize,
+    /// There are more files than `limit`.
+    pub more: bool,
+}
+
+/// Every folder gives its own files first, then the ones of its subfolders, by name. Hidden files
+/// are skipped, as in a listing. A link that was selected itself counts as what it points to.
+pub fn files_inside(paths: &[PathBuf], subfolders: bool, limit: usize) -> Found {
+    let mut found = Found::default();
+    let mut seen = HashSet::new();
+    let mut folders = Vec::new(); // to be read, the next one last
+    for path in paths {
+        match FileEntry::of(path) {
+            Some(entry) if entry.is_dir => folders.push(path.clone()),
+            Some(entry) => found.files.push(entry),
+            None => found.unreadable += 1,
+        }
+    }
+    folders.reverse();
+    while let Some(folder) = folders.pop() {
+        // The same folder can be selected twice, once through a link.
+        if !fs::canonicalize(&folder).is_ok_and(|real| seen.insert(real)) {
+            continue;
+        }
+        let Ok(listing) = list(&folder) else {
+            found.unreadable += 1;
+            continue;
+        };
+        let (links, entries): (Vec<_>, Vec<_>) = listing.entries.into_iter().partition(|e| e.is_link);
+        found.links += links.len();
+        let (inside, files): (Vec<_>, Vec<_>) = entries.into_iter().partition(|e| e.is_dir);
+        found.files.extend(files);
+        if found.files.len() > limit {
+            found.files.truncate(limit);
+            found.more = true;
+            break;
+        }
+        if subfolders {
+            folders.extend(inside.into_iter().rev().map(|e| folder.join(e.name)));
+        }
+    }
+    found
 }
 
 fn is_hidden(entry: &fs::DirEntry) -> bool {
@@ -249,6 +300,64 @@ mod tests {
         let upper = rename(&a, "A.txt").unwrap();
         assert_eq!(fs::read_to_string(upper).unwrap(), "a");
         assert!(new_folder(t.path(), " new ").unwrap().ends_with("new"));
+    }
+
+    #[test]
+    fn finds_the_files_inside_folders() {
+        let t = TempDir::new();
+        let trip = t.path().join("Trip");
+        fs::create_dir_all(trip.join("Day 1/Empty")).unwrap();
+        fs::create_dir(trip.join("Day 2")).unwrap();
+        for name in ["z.jpg", "Day 1/a.jpg", "Day 1/B.jpg", "Day 2/a.jpg", ".hidden", "Day 2/.hidden.jpg"] {
+            fs::write(trip.join(name), "x").unwrap();
+        }
+        let own = t.file("own.pdf", "x");
+        let names = |found: &Found| -> Vec<String> {
+            let inside = |f: &FileEntry| Path::new(&f.path).strip_prefix(t.path()).unwrap().to_path_buf();
+            found.files.iter().map(|f| inside(f).to_string_lossy().replace('\\', "/")).collect()
+        };
+        let all = files_inside(&[trip.clone(), own.clone()], true, 100);
+        let expected = ["own.pdf", "Trip/z.jpg", "Trip/Day 1/a.jpg", "Trip/Day 1/B.jpg", "Trip/Day 2/a.jpg"];
+        assert_eq!(names(&all), expected);
+        assert_eq!((all.links, all.unreadable, all.more), (0, 0, false));
+        assert_eq!(names(&files_inside(&[trip.clone()], false, 100)), ["Trip/z.jpg"]);
+        assert!(files_inside(&[trip.join("Day 1/Empty")], true, 100).files.is_empty());
+        assert_eq!(files_inside(&[t.path().join("gone")], true, 100).unreadable, 1);
+
+        let some = files_inside(&[trip.clone(), own], true, 3);
+        assert_eq!((some.files.len(), some.more), (3, true));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_inside_folders_are_not_followed() {
+        let t = TempDir::new();
+        let folder = t.path().join("folder");
+        fs::create_dir(&folder).unwrap();
+        let photo = t.file("photo.jpg", "x");
+        fs::write(folder.join("own.jpg"), "x").unwrap();
+        std::os::unix::fs::symlink(&folder, folder.join("loop")).unwrap();
+        std::os::unix::fs::symlink(&photo, folder.join("photo.jpg")).unwrap();
+        std::os::unix::fs::symlink(&folder, t.path().join("link")).unwrap();
+        // The selected link is the same folder again.
+        let found = files_inside(&[folder, t.path().join("link")], true, 100);
+        assert_eq!((found.files.len(), found.links), (1, 2));
+        let linked = files_inside(&[t.path().join("link")], true, 100);
+        assert_eq!(linked.files.len(), 1);
+    }
+
+    #[test]
+    fn finds_a_thousand_files_deep_down() {
+        let t = TempDir::new();
+        let mut folder = t.path().to_path_buf();
+        for i in 0..20 {
+            folder.push(format!("{i}"));
+            fs::create_dir(&folder).unwrap();
+            for n in 0..50 {
+                fs::write(folder.join(format!("{n}.jpg")), "").unwrap();
+            }
+        }
+        assert_eq!(files_inside(&[t.path().to_path_buf()], true, 5000).files.len(), 1000);
     }
 
     #[test]

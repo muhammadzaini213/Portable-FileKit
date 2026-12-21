@@ -234,3 +234,9 @@ button.row:hover { background: var(--accent-bg); }
 .paper img { position: absolute; object-fit: contain; }
 .paper.filled img { object-fit: cover; }
 @media (max-width: 640px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tools for files inside folders. */
+.kinds { max-height: 46vh; overflow: auto; }
+.kinds section { margin-bottom: 12px; }
+.kinds .btn { display: flex; align-items: center; gap: 8px; }
+.kinds .btn svg { width: 18px; height: 18px; }

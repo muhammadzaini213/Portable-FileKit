@@ -1,7 +1,7 @@
 // The Images to PDF dialog: how many images go on a sheet, the paper, and a preview of the pages.
 // sheet.rs works out where the images go, for the preview as well as for the PDF.
 import { invoke } from "@tauri-apps/api/core";
-import { number, orderList, pick, sheet, start } from "./forms.js";
+import { distinctNames, number, orderList, pick, sheet, start } from "./forms.js";
 import { errorText, t } from "./i18n.js";
 import { button, el, iconButton } from "./ui.js";
 
@@ -24,6 +24,7 @@ export async function sheetsDialog(files) {
   const thumbnails = lazyThumbnails();
 
   // --- Images -------------------------------------------------------------------
+  const nameOf = distinctNames(files);
   const row = (image) => {
     const picture = el("img", { alt: "" });
     thumbnails.show(picture, image);
@@ -32,12 +33,12 @@ export async function sheetsDialog(files) {
       thumbnails.show(picture, image);
       refresh();
     });
-    return [el("span", { class: "image-preview" }, picture), el("span", { class: "name", title: image.file.name }, image.file.name), rotate];
+    return [el("span", { class: "image-preview" }, picture), el("span", { class: "name", title: image.file.path }, nameOf(image.file)), rotate];
   };
   const order = orderList(images, { row, removable: true, changed: () => refresh() });
   const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
   const sorting = files.length > 1 && el("span", { class: "chips" },
-    button(t("sheet_sort"), () => order.arrange((items) => items.sort((a, b) => byName.compare(a.file.name, b.file.name)))),
+    button(t("sheet_sort"), () => order.arrange((items) => items.sort((a, b) => byName.compare(nameOf(a.file), nameOf(b.file))))),
     button(t("sheet_reverse"), () => order.arrange((items) => items.reverse())));
 
   // --- Settings -----------------------------------------------------------------

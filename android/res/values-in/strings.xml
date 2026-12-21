@@ -590,4 +590,43 @@
         <item quantity="one">Buka kunci %1$d PDF</item>
         <item quantity="other">Buka kunci %1$d PDF</item>
     </plurals>
+    <string name="tool_folders">Alat untuk isi folder</string>
+    <string name="folders_reading">Menghitung file…</string>
+    <string name="folders_sub">Sertakan subfolder</string>
+    <string name="folders_note">Setiap hasil disimpan di samping file aslinya.</string>
+    <plurals name="folders_found">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <string name="folders_none">Tidak ada file di sini</string>
+    <plurals name="folders_skipped">
+        <item quantity="other">%1$d dilewati karena tidak ada alatnya</item>
+    </plurals>
+    <plurals name="folders_links">
+        <item quantity="other">%1$d tautan dilewati</item>
+    </plurals>
+    <plurals name="folders_unreadable">
+        <item quantity="other">%1$d folder tidak bisa dibuka</item>
+    </plurals>
+    <string name="folders_more">hanya %1$d file pertama yang dipakai</string>
+    <plurals name="folders_images">
+        <item quantity="other">%1$d gambar</item>
+    </plurals>
+    <plurals name="folders_compressible">
+        <item quantity="other">%1$d JPG, PNG, dan WebP</item>
+    </plurals>
+    <plurals name="folders_pdfs">
+        <item quantity="other">%1$d PDF</item>
+    </plurals>
+    <plurals name="folders_audio">
+        <item quantity="other">%1$d audio</item>
+    </plurals>
+    <plurals name="folders_videos">
+        <item quantity="other">%1$d video</item>
+    </plurals>
+    <plurals name="folders_archives">
+        <item quantity="other">%1$d arsip</item>
+    </plurals>
+    <plurals name="folders_metadata">
+        <item quantity="other">%1$d file yang bisa berisi metadata</item>
+    </plurals>
 </resources>

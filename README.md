@@ -38,6 +38,8 @@
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
+**Whole folders:** select folders and FileKit counts what is inside, subfolders included, then offers the tools for each kind of file. Results are saved next to the originals, so the folders stay as they are.
+
 **PDF:** make a PDF from images, with 1 to 30 on a sheet (A4, F4/Folio, Letter, Legal, A3, A5 or as large as the image; layout, margins and a live preview), turn PDF pages into PNG images (72 / 150 / 300 dpi; on desktop also JPG and WebP), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
 
 **Archives:** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. On Android the archive libraries are pure-Java jars vendored in `android/libs`; on desktop they are Rust crates.
