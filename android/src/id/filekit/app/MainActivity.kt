@@ -51,7 +51,6 @@ import id.filekit.app.ui.ArchiveCreateDialog
 import id.filekit.app.ui.ExtractArchiveDialog
 import id.filekit.app.ui.MergePdfDialog
 import id.filekit.app.ui.PdfEditDialog
-import id.filekit.app.ui.PdfImagesToPdfDialog
 import id.filekit.app.ui.PdfToImagesDialog
 import id.filekit.app.ui.SplitPdfDialog
 import id.filekit.app.ui.ImageToolsDialog
@@ -61,6 +60,7 @@ import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.JobText
 import id.filekit.app.ui.FilesView
 import id.filekit.app.ui.HomeView
+import id.filekit.app.ui.SheetsDialog
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
 import id.filekit.app.ui.iconButton
@@ -122,9 +122,9 @@ class MainActivity : BaseActivity() {
         }
     }
     private val imagesToPdf by lazy {
-        PdfImagesToPdfDialog(this) { sources, size ->
+        SheetsDialog(this) { sources, sheet, turns, name ->
             files?.clearSelection()
-            submit(ImagesToPdfTask(Registry.get(this), sources, size))
+            submit(ImagesToPdfTask(Registry.get(this), sources, sheet, turns, name))
         }
     }
     private val pdfToImages by lazy {

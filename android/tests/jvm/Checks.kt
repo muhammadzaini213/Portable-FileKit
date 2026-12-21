@@ -8,6 +8,14 @@ import id.filekit.app.core.pdf.P
 import id.filekit.app.core.pdf.PagePick
 import id.filekit.app.core.pdf.PdfDoc
 import id.filekit.app.core.pdf.PdfOps
+import id.filekit.app.core.pdf.ImagePdf
+import id.filekit.app.core.pdf.PageOrientation
+import id.filekit.app.core.pdf.Paper
+import id.filekit.app.core.pdf.Sheet
+import id.filekit.app.core.pdf.SheetCell
+import id.filekit.app.core.pdf.SheetLayout
+import id.filekit.app.core.pdf.SheetQuality
+import id.filekit.app.core.pdf.Size
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
@@ -194,8 +202,69 @@ private fun pdfs() {
     }
 }
 
+// --- Images to PDF, with the numbers of sheet.rs in the desktop app -------------------
+
+private fun sheets() {
+    val wide = Size(300.0, 200.0)
+    val tall = Size(200.0, 300.0)
+    fun pages(images: List<Size>, sheet: Sheet) =
+        SheetLayout.plan(images, sheet).map { listOf(it.width, it.height, it.columns, it.rows, it.cells.size) }
+    fun of(n: Int) = Sheet(perSheet = n, margin = 10.0, gap = 5.0)
+    check("each page with one image turns") {
+        same(pages(listOf(wide, tall), Sheet()), listOf(listOf(842, 595, 1, 1, 1), listOf(595, 842, 1, 1, 1)))
+        same(pages(listOf(wide), Sheet(orientation = PageOrientation.PORTRAIT)), listOf(listOf(595, 842, 1, 1, 1)))
+    }
+    check("the grid shows the images largest") {
+        same(pages(List(5) { wide }, of(4)), listOf(listOf(842, 595, 2, 2, 4), listOf(842, 595, 2, 2, 1)))
+        same(pages(List(2) { tall }, of(2)), listOf(listOf(842, 595, 2, 1, 2)))
+        same(pages(List(2) { wide }, of(2)), listOf(listOf(595, 842, 1, 2, 2)))
+        same(pages(List(9) { tall }, of(9)), listOf(listOf(595, 842, 3, 3, 9)))
+        same(pages(List(6) { wide }, of(6)), listOf(listOf(595, 842, 2, 3, 6)))
+        same(pages(List(5) { wide }, of(5).copy(columns = 1))[0][2], 1)
+        same(pages(List(3) { wide }, of(3).copy(columns = 10))[0][2], 3)
+    }
+    check("margins and gaps are kept") {
+        val sheet = of(4).copy(columns = 2, orientation = PageOrientation.PORTRAIT)
+        val cells = SheetLayout.plan(List(4) { wide }, sheet)[0].cells
+        val mm = 72 / 25.4
+        same(cells[0].x, 10 * mm)
+        same(cells[3].image, 3)
+        same(Math.abs(cells[3].x - cells[0].x - cells[0].width - 5 * mm) < 1e-9, true)
+        same(Math.abs(cells[3].x + cells[3].width + 10 * mm - 595) < 1e-9, true)
+        same(Math.abs(cells[3].y + cells[3].height + 10 * mm - 842) < 1e-9, true)
+    }
+    check("a page can be as large as its image") {
+        val fit = Sheet(Paper.FIT, perSheet = 9)
+        fun of(w: Int, h: Int, sheet: Sheet) = pages(listOf(Size(w.toDouble(), h.toDouble())), sheet)[0].take(2)
+        same(of(1000, 400, fit), listOf(750, 300))
+        same(of(10, 100_000, fit), listOf(72, 14_400))
+        same(of(1000, 400, fit.copy(margin = 25.4)), listOf(894, 444))
+        same(of(8000, 4000, fit.copy(quality = SheetQuality.LOW)), listOf(842, 421))
+    }
+    check("margins that leave no room are refused") {
+        val sheet = Sheet(Paper.A5, perSheet = 30, margin = 50.0, gap = 40.0)
+        same(runCatching { SheetLayout.plan(listOf(wide), sheet) }.exceptionOrNull() is SheetLayout.MarginsTooLarge, true)
+        same(SheetLayout.plan(emptyList(), Sheet()).size, 0)
+    }
+    check("images are drawn in the middle of their cell") {
+        val cell = SheetCell(0, 10.0, 20.0, 100.0, 100.0)
+        same(cell.shown(Size(400.0, 200.0), false), Size(100.0, 50.0))
+        same(cell.shown(Size(400.0, 200.0), true), Size(200.0, 100.0))
+        same(ImagePdf.draw("I0", Size(100.0, 50.0), cell, 500, false, 1), "q 100.0000 0.0000 0.0000 50.0000 10.0000 405.0000 cm /I0 Do Q\n")
+        val clip = "10.0000 380.0000 100.0000 100.0000 re W n"
+        same(ImagePdf.draw("I1", Size(200.0, 100.0), cell, 500, true, 1), "q $clip 200.0000 0.0000 0.0000 100.0000 -40.0000 380.0000 cm /I1 Do Q\n")
+        for (o in 1..8) same(ImagePdf.turned(ImagePdf.turned(o, 1), 3), o)
+        same((0..3).map { ImagePdf.turned(1, it) }, listOf(1, 6, 3, 8))
+    }
+    check("names are sorted by their numbers") {
+        val names = listOf("img10.jpg", "IMG2.jpg", "img1.jpg", "a.jpg", "img02b.jpg")
+        same(names.sortedWith(FileOps::compareNames), listOf("a.jpg", "img1.jpg", "IMG2.jpg", "img02b.jpg", "img10.jpg"))
+    }
+}
+
 fun main() {
     archives()
+    sheets()
     names()
     pdfs()
     println("RESULT bad=$bad")

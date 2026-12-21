@@ -20,7 +20,6 @@ import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.pdf.PageEdit
 import id.filekit.app.core.pdf.PageRanges
 import id.filekit.app.core.pdf.PdfEncrypted
-import id.filekit.app.core.pdf.PdfPageSize
 import id.filekit.app.core.pdf.PdfRender
 import id.filekit.app.core.pdf.PdfUnreadable
 import id.filekit.app.core.pdf.SplitPdfTask
@@ -58,35 +57,6 @@ private fun pdfNumber(activity: Activity, hint: String) = EditText(activity).app
 private fun pdfToast(activity: Activity, text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 
 private fun isPdf(activity: Activity, file: File) = Registry.get(activity).formatOf(file)?.id == "pdf"
-
-/** Images → PDF: page size choice. */
-class PdfImagesToPdfDialog(
-    private val activity: Activity,
-    private val onApply: (files: List<File>, size: PdfPageSize) -> Unit,
-) {
-    fun start(files: List<File>) {
-        val registry = Registry.get(activity)
-        val images = files.filter { it.isFile && registry.formatOf(it)?.kind == "image" }
-        val skipped = files.size - images.size
-        if (images.isEmpty()) return pdfToast(activity, activity.getString(R.string.pdf_images_none))
-        if (skipped > 0) pdfToast(activity, activity.resources.getQuantityString(R.plurals.pdf_images_skipped, skipped, skipped))
-        var size = PdfPageSize.A4
-        val body = pdfBody(activity)
-        body.addView(pdfMuted(activity, activity.getString(R.string.pdf_images_note)))
-        body.addView(activity.sectionLabel(activity.getString(R.string.pdf_page_size)))
-        body.addView(activity.chipGroup(listOf(
-            activity.getString(R.string.pdf_size_a4),
-            activity.getString(R.string.pdf_size_letter),
-            activity.getString(R.string.pdf_size_fit),
-        ), 0) { size = PdfPageSize.values()[it] })
-        AlertDialog.Builder(activity)
-            .setTitle(activity.resources.getQuantityString(R.plurals.pdf_images_title, images.size, images.size))
-            .setView(ScrollView(activity).apply { addView(body) })
-            .setPositiveButton(R.string.pdf_create) { _, _ -> onApply(images, size) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-}
 
 /** PDF → images: DPI choice, one PNG per page. */
 class PdfToImagesDialog(

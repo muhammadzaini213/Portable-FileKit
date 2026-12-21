@@ -108,6 +108,7 @@ object JobText {
             "not_smaller" -> context.getString(R.string.job_error_not_smaller)
             "already_under_target" -> context.getString(R.string.job_error_under_target, size(context, error.detail))
             "target_missed" -> context.getString(R.string.job_error_target_missed, size(context, error.detail))
+            "margins_too_large" -> context.getString(R.string.job_error_margins_too_large)
             "not_image" -> context.getString(R.string.job_error_not_image)
             "not_pdf" -> context.getString(R.string.job_error_not_pdf)
             "pdf_encrypted" -> context.getString(R.string.job_error_pdf_encrypted)

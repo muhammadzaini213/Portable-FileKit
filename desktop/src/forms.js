@@ -61,10 +61,12 @@ export const pick = (name, label, options) =>
 
 /**
  * A list whose items can be moved, and removed if `removable`. `row(item)` returns what an item
- * shows; `items()` gives the items in their new order.
+ * shows; `items()` gives the items in their new order, `arrange(f)` changes it, and `changed`
+ * runs after every change.
  */
-export function orderList(items, { row, removable = false }) {
+export function orderList(items, { row, removable = false, changed = () => {} }) {
   const byRow = new Map();
+  const byItem = new Map();
   const make = (item) => {
     const move = (step) => (event) => {
       const other = step < 0 ? li.previousElementSibling : li.nextElementSibling;
@@ -73,18 +75,26 @@ export function orderList(items, { row, removable = false }) {
       else other.after(li);
       event.currentTarget.focus(); // moving an element takes the focus away
       li.scrollIntoView({ block: "nearest" });
+      changed();
     };
     const remove = () => {
       const next = li.nextElementSibling ?? li.previousElementSibling;
       li.remove();
       next?.querySelector("[data-step=remove]").focus();
+      changed();
     };
     const li = el("li", {}, row(item),
       iconButton("up", t("move_up"), move(-1), { "data-step": "up" }), iconButton("down", t("move_down"), move(1), { "data-step": "down" }),
       removable && iconButton("close", t("remove"), remove, { "data-step": "remove" }));
     byRow.set(li, item);
+    byItem.set(item, li);
     return li;
   };
   const list = el("ol", { class: "order" }, items.map(make));
-  return { list, items: () => [...list.children].map((li) => byRow.get(li)) };
+  const current = () => [...list.children].map((li) => byRow.get(li));
+  const arrange = (change) => {
+    list.append(...change(current()).map((item) => byItem.get(item)));
+    changed();
+  };
+  return { list, items: current, arrange };
 }

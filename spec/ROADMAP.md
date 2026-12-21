@@ -93,6 +93,13 @@ with the same options. New tools for both platforms come after that.
 | `v1.6.0` | MKV, MOV, WebM and GIF; Office to PDF with an installed LibreOffice; plugin status | #26 #27 |
 | `v1.7.0` | PDF passwords, metadata, clear data, fuzz tests | #29 #30 #31 #32 |
 
+With `v1.7.0` the desktop app has caught up, except for HEIC/AVIF (#78) and plugins. From here new
+tools come to both platforms together:
+
+| Version | Both platforms get | Issues |
+|---|---|---|
+| `v1.8.0` | several images per PDF sheet, with paper, layout, margins and a preview | #96 |
+
 ## After v1.0
 
 In rough order of value:

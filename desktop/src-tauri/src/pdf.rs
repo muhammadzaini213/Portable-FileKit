@@ -4,7 +4,8 @@
 use crate::{
     jobs::JobContext,
     outputs::{self, Stop},
-    picture::{decode, failed, fit, on_white, Level},
+    picture::{decode, encode, failed, fit, on_white, Level, Settings},
+    sheet::{self, Cell, Sheet},
 };
 use hayro::{
     hayro_interpret::InterpreterSettings,
@@ -520,12 +521,25 @@ fn jpeg(image: &DynamicImage, quality: u8) -> Result<Vec<u8>, jpeg_encoder::Enco
 
 // --- Images to PDF ----------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum PageSize {
-    A4,
-    Letter,
-    Fit,
+/// An image for a PDF.
+pub struct Source<'a> {
+    pub path: &'a Path,
+    pub format: &'a str,
+    /// Quarter turns to the right.
+    pub turns: u32,
+    /// In pixels, upright but not turned.
+    pub size: (u32, u32),
+}
+
+impl Source<'_> {
+    pub fn turned_size(&self) -> (f64, f64) {
+        let (w, h) = (f64::from(self.size.0), f64::from(self.size.1));
+        if self.turns % 2 == 1 {
+            (h, w)
+        } else {
+            (w, h)
+        }
+    }
 }
 
 /// Writes a PDF object by object, so that a hundred photos do not have to fit in memory.
@@ -591,59 +605,38 @@ struct Embedded {
     orientation: u8,
 }
 
-/// One page per image. `images` are paths with their format. `next` runs before each image.
+/// `next` runs before each image.
 pub fn from_images(
     out: impl Write,
-    images: &[(&Path, &str)],
-    size: PageSize,
+    images: &[Source],
+    sheet: &Sheet,
     next: impl Fn(usize) -> Result<(), Stop>,
 ) -> Result<(), Stop> {
+    let sizes: Vec<_> = images.iter().map(Source::turned_size).collect();
+    let pages = sheet::plan(&sizes, sheet)?;
     let mut pdf = PdfWriter::new(BufWriter::new(out))?;
     let mut profiles = HashMap::new(); // a phone uses one colour profile for all photos
     let parent = pdf.reserve();
     let mut kids: Vec<Object> = Vec::new();
-    for (index, (path, format)) in images.iter().enumerate() {
-        next(index)?;
-        let image = match photo(path)? {
-            Some(photo) => photo,
-            None => pixels(path, format)?,
-        };
-        let device = if image.channels == 1 { "DeviceGray" } else { "DeviceRGB" };
-        let space: Object = match image.icc {
-            None => device.into(),
-            Some(icc) => {
-                let id = match profiles.get(&icc) {
-                    Some(id) => *id,
-                    None => {
-                        let mut profile = Stream::new(
-                            dictionary! { "N" => image.channels, "Alternate" => device },
-                            icc.clone(),
-                        );
-                        profile.compress().map_err(unreadable)?;
-                        *profiles.entry(icc).or_insert(pdf.add(profile)?)
-                    }
-                };
-                vec!["ICCBased".into(), id.into()].into()
-            }
-        };
-        let mut dict = dictionary! {
-            "Type" => "XObject", "Subtype" => "Image", "Width" => image.width, "Height" => image.height,
-            "ColorSpace" => space, "BitsPerComponent" => 8, "Filter" => image.filter,
-        };
-        if image.filter == "FlateDecode" {
-            let columns = image.width;
-            dict.set("DecodeParms", dictionary! { "Predictor" => 15, "Colors" => 3, "Columns" => columns });
+    for page in &pages {
+        let (mut draw, mut objects) = (String::new(), Dictionary::new());
+        for (number, cell) in page.cells.iter().enumerate() {
+            next(cell.image)?;
+            let source = &images[cell.image];
+            let image = embedded(source, cell, sheet)?;
+            let orientation = turned(image.orientation, source.turns);
+            let (w, h) = (f64::from(image.width), f64::from(image.height));
+            let shown = if orientation >= 5 { (h, w) } else { (w, h) };
+            let shown = cell.shown(shown.0, shown.1, sheet.fill);
+            let name = format!("I{number}");
+            draw += &place(shown, cell, page.height as f64, sheet.fill, orientation, &name);
+            objects.set(name, embed(&mut pdf, &mut profiles, image)?);
         }
-        let object = pdf.add(Stream::new(dict, image.data))?;
-
-        let sideways = image.orientation >= 5;
-        let (w, h) = if sideways { (image.height, image.width) } else { (image.width, image.height) };
-        let ((page_w, page_h), draw) = place(f64::from(w), f64::from(h), size, image.orientation);
         let content = pdf.add(Stream::new(Dictionary::new(), draw.into_bytes()))?;
         let page = pdf.add(dictionary! {
             "Type" => "Page", "Parent" => parent, "Contents" => content,
-            "MediaBox" => vec![0.into(), 0.into(), page_w.into(), page_h.into()],
-            "Resources" => dictionary! { "XObject" => dictionary! { "I" => object } },
+            "MediaBox" => vec![0.into(), 0.into(), page.width.into(), page.height.into()],
+            "Resources" => dictionary! { "XObject" => objects },
         })?;
         kids.push(page.into());
     }
@@ -653,19 +646,88 @@ pub fn from_images(
     Ok(pdf.finish(root)?)
 }
 
-/// The page size in points, and the drawing that puts a `w` × `h` image in its middle.
-fn place(w: f64, h: f64, size: PageSize, orientation: u8) -> ((i64, i64), String) {
-    let fitted = |side: f64| (side * 0.75).round().clamp(72.0, 14_400.0) as i64;
-    let page = match size {
-        PageSize::A4 => (595, 842),
-        PageSize::Letter => (612, 792),
-        PageSize::Fit => (fitted(w), fitted(h)),
+/// The image as it is in its file, or a smaller JPEG if it has more pixels than the quality needs.
+fn embedded(source: &Source, cell: &Cell, sheet: &Sheet) -> Result<Embedded, Stop> {
+    /// Almost small enough is not worth encoding again.
+    const TOLERANCE: f64 = 1.1;
+    let (w, h) = source.turned_size();
+    let (shown_w, shown_h) = cell.shown(w, h, sheet.fill);
+    if let Some((dpi, quality)) = sheet.quality.limits() {
+        let wanted = shown_w.max(shown_h) / 72.0 * dpi;
+        if w.max(h) > wanted * TOLERANCE {
+            let picture = decode(source.path, source.format)?;
+            let image = fit(&picture.image, wanted.ceil().max(1.0) as u32);
+            let settings = Settings { quality, longest_side: 0, colors: 0 };
+            return Ok(Embedded {
+                data: encode(&image, "jpg", settings)?,
+                filter: "DCTDecode",
+                width: image.width(),
+                height: image.height(),
+                channels: 3,
+                icc: picture.icc,
+                orientation: 1,
+            });
+        }
+    }
+    match photo(source.path)? {
+        Some(photo) => Ok(photo),
+        None => pixels(source.path, source.format),
+    }
+}
+
+fn embed<W: Write>(
+    pdf: &mut PdfWriter<W>,
+    profiles: &mut HashMap<Vec<u8>, ObjectId>,
+    image: Embedded,
+) -> Result<ObjectId, Stop> {
+    let device = if image.channels == 1 { "DeviceGray" } else { "DeviceRGB" };
+    let space: Object = match image.icc {
+        None => device.into(),
+        Some(icc) => {
+            let id = match profiles.get(&icc) {
+                Some(id) => *id,
+                None => {
+                    let about = dictionary! { "N" => image.channels, "Alternate" => device };
+                    let mut profile = Stream::new(about, icc.clone());
+                    profile.compress().map_err(unreadable)?;
+                    *profiles.entry(icc).or_insert(pdf.add(profile)?)
+                }
+            };
+            vec!["ICCBased".into(), id.into()].into()
+        }
     };
-    let (page_w, page_h) = (page.0 as f64, page.1 as f64);
-    let scale = (page_w / w).min(page_h / h);
-    let (w, h) = (w * scale, h * scale);
-    let (x, y) = ((page_w - w) / 2.0, (page_h - h) / 2.0);
-    // Where the image's unit square lands; the y axis points up.
+    let mut dict = dictionary! {
+        "Type" => "XObject", "Subtype" => "Image", "Width" => image.width, "Height" => image.height,
+        "ColorSpace" => space, "BitsPerComponent" => 8, "Filter" => image.filter,
+    };
+    if image.filter == "FlateDecode" {
+        let columns = image.width;
+        dict.set("DecodeParms", dictionary! { "Predictor" => 15, "Colors" => 3, "Columns" => columns });
+    }
+    Ok(pdf.add(Stream::new(dict, image.data))?)
+}
+
+/// The EXIF orientation after `turns` more quarter turns to the right.
+fn turned(orientation: u8, turns: u32) -> u8 {
+    let next = |o| match o {
+        1 => 6,
+        6 => 3,
+        3 => 8,
+        8 => 1,
+        2 => 7,
+        7 => 4,
+        4 => 5,
+        5 => 2,
+        _ => 6,
+    };
+    (0..turns % 4).fold(orientation, |o, _| next(o))
+}
+
+/// Draws the image `name` with the size `w` × `h` in the middle of its cell.
+fn place((w, h): (f64, f64), cell: &Cell, page_h: f64, clip: bool, orientation: u8, name: &str) -> String {
+    let bottom = page_h - cell.y - cell.height; // here the y axis points up
+    let (x, y) = (cell.x + (cell.width - w) / 2.0, bottom + (cell.height - h) / 2.0);
+    // Where the image's unit square lands.
     let m = match orientation {
         2 => [-w, 0.0, 0.0, h, x + w, y],
         3 => [-w, 0.0, 0.0, -h, x + w, y + h],
@@ -676,7 +738,11 @@ fn place(w: f64, h: f64, size: PageSize, orientation: u8) -> ((i64, i64), String
         8 => [0.0, h, -w, 0.0, x + w, y],
         _ => [w, 0.0, 0.0, h, x, y],
     };
-    (page, format!("q {} cm /I Do Q", m.map(|n| format!("{n:.4}")).join(" ")))
+    let clip = match clip {
+        true => format!("{:.4} {bottom:.4} {:.4} {:.4} re W n ", cell.x, cell.width, cell.height),
+        false => String::new(),
+    };
+    format!("q {clip}{} cm /{name} Do Q\n", m.map(|n| format!("{n:.4}")).join(" "))
 }
 
 /// A JPEG goes in as it is, without its metadata: nothing is lost and the file stays small.
@@ -779,11 +845,21 @@ mod tests {
     }
 
     #[test]
-    fn puts_images_in_the_middle_of_the_page() {
-        let (page, draw) = place(200.0, 100.0, PageSize::A4, 1);
-        assert_eq!(page, (595, 842));
-        assert_eq!(draw, "q 595.0000 0.0000 0.0000 297.5000 0.0000 272.2500 cm /I Do Q");
-        assert_eq!(place(1000.0, 400.0, PageSize::Fit, 1).0, (750, 300));
-        assert_eq!(place(10.0, 100_000.0, PageSize::Fit, 1).0, (72, 14_400));
+    fn puts_images_in_the_middle_of_the_cell() {
+        let cell = Cell { image: 0, x: 10.0, y: 20.0, width: 100.0, height: 100.0 };
+        let draw = place((100.0, 50.0), &cell, 500.0, false, 1, "I0");
+        assert_eq!(draw, "q 100.0000 0.0000 0.0000 50.0000 10.0000 405.0000 cm /I0 Do Q\n");
+        let draw = place((200.0, 100.0), &cell, 500.0, true, 1, "I1");
+        let clip = "10.0000 380.0000 100.0000 100.0000 re W n";
+        assert_eq!(draw, format!("q {clip} 200.0000 0.0000 0.0000 100.0000 -40.0000 380.0000 cm /I1 Do Q\n"));
+    }
+
+    #[test]
+    fn four_turns_change_nothing() {
+        for orientation in 1..=8 {
+            assert_eq!(turned(orientation, 4), orientation);
+            assert_eq!(turned(turned(orientation, 1), 3), orientation);
+        }
+        assert_eq!([0, 1, 2, 3].map(|turns| turned(1, turns)), [1, 6, 3, 8]);
     }
 }
