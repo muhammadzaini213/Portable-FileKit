@@ -361,7 +361,7 @@ private fun renames() {
         same(plan.map { it.name to it.problem }, listOf("taken 001.txt" to null, "taken 002.txt" to null, "taken 003.txt" to "exists"))
         same(plan[0].file, files[2])
         same(Rename.plan(files, rule().copy(name = "same")).all { it.problem == "twice" }, true)
-        for (bad in listOf(rule().copy(after = "/"), rule().copy(find = "1"))) same(Rename.plan(files, bad)[0].problem, "invalid_name")
+        for (bad in listOf(rule().copy(after = "/x"), rule().copy(find = "1"))) same(Rename.plan(files, bad)[0].problem, "invalid_name")
         same(Rename.plan(listOf(file("a.md", "")), rule().copy(name = "A"))[0].problem, null)
     }
     check("names are swapped and undone") {

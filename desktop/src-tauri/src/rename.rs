@@ -183,9 +183,11 @@ fn problems(moves: &[Move]) -> Vec<Option<&'static str>> {
             let (old, new) = (name(&m.from), name(&m.to));
             // A name of only an extension would hide the file.
             let hidden = new.starts_with('.') && !old.starts_with('.');
+            // "a/b" would move the file into another folder.
+            let elsewhere = m.to.parent() != m.from.parent();
             if m.to == m.from {
                 None
-            } else if !valid_name(&new) || new.trim() != new || hidden {
+            } else if !valid_name(&new) || new.trim() != new || hidden || elsewhere {
                 Some("invalid_name")
             } else if count[&lower(&m.to)] > 1 {
                 Some("twice")
@@ -314,7 +316,7 @@ mod tests {
 
         let same = Rule { name: "same".into(), ..rule() };
         assert!(super::plan(&paths, &same).unwrap().iter().all(|p| p.problem == Some("twice")));
-        for bad in [Rule { after: "?".into(), ..rule() }, Rule { find: "1".into(), ..rule() }] {
+        for bad in [Rule { after: "/x".into(), ..rule() }, Rule { find: "1".into(), ..rule() }] {
             assert_eq!(super::plan(&paths, &bad).unwrap()[0].problem, Some("invalid_name"));
         }
         // Only the case changes.
