@@ -1,4 +1,5 @@
 import id.filekit.app.core.FileOps
+import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.archive.ArchiveOps.Format
 import id.filekit.app.core.archive.ArchiveUnreadable
@@ -262,9 +263,45 @@ private fun sheets() {
     }
 }
 
+// --- Files inside folders, as in the tests of fs.rs in the desktop app ----------------
+
+private fun folders() {
+    fun make(vararg names: String) = names.forEach { File(root, it).apply { parentFile!!.mkdirs(); writeText("x") } }
+    fun FolderFiles.names() = files.map { it.relativeTo(root).path }
+    check("files inside folders are found in order") {
+        make("own.pdf", "Trip/z.jpg", "Trip/Day 1/a.jpg", "Trip/Day 1/B.jpg", "Trip/Day 2/a.jpg", "Trip/.hidden", "Trip/Day 2/.hidden.jpg")
+        File(root, "Trip/Day 1/Empty").mkdirs()
+        val trip = File(root, "Trip")
+        val all = FolderFiles.find(listOf(trip, File(root, "own.pdf")), true)
+        same(all.names(), listOf("own.pdf", "Trip/z.jpg", "Trip/Day 1/a.jpg", "Trip/Day 1/B.jpg", "Trip/Day 2/a.jpg"))
+        same(listOf(all.links, all.unreadable, all.more), listOf<Any>(0, 0, false))
+        same(FolderFiles.find(listOf(trip), false).names(), listOf("Trip/z.jpg"))
+        same(FolderFiles.find(listOf(File(trip, "Day 1/Empty")), true).files.size, 0)
+        same(FolderFiles.find(listOf(File(root, "gone")), true).unreadable, 1)
+        val some = FolderFiles.find(listOf(trip, File(root, "own.pdf")), true, 3)
+        same(some.files.size to some.more, 3 to true)
+        same(all.files.map(FolderFiles.names(all.files)).last(), "Day 2/a.jpg")
+        same(FolderFiles.names(all.files.take(1))(all.files[0]), "own.pdf")
+    }
+    check("links inside folders are not followed") {
+        make("folder/own.jpg", "photo.jpg")
+        val folder = File(root, "folder").absoluteFile
+        fun link(name: String, to: File) = File(root, name).also { java.nio.file.Files.createSymbolicLink(it.toPath(), to.absoluteFile.toPath()) }
+        link("folder/loop", folder)
+        link("folder/photo.jpg", File(root, "photo.jpg"))
+        val found = FolderFiles.find(listOf(folder, link("link", folder)), true)
+        same(found.files.size to found.links, 1 to 2)
+    }
+    check("a thousand files deep down") {
+        for (i in 0 until 20) for (n in 0 until 50) make((0..i).joinToString("/") + "/$n.jpg")
+        same(FolderFiles.find(listOf(File(root, "0")), true).files.size, 1000)
+    }
+}
+
 fun main() {
     archives()
     sheets()
+    folders()
     names()
     pdfs()
     println("RESULT bad=$bad")

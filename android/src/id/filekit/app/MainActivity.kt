@@ -59,6 +59,7 @@ import id.filekit.app.core.jobs.TransferTask
 import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.JobText
 import id.filekit.app.ui.FilesView
+import id.filekit.app.ui.FoldersDialog
 import id.filekit.app.ui.HomeView
 import id.filekit.app.ui.SheetsDialog
 import id.filekit.app.ui.color
@@ -175,6 +176,7 @@ class MainActivity : BaseActivity() {
             submit(VideoTask(Registry.get(this), sources, mode, level, startUs, endUs, keep, root))
         }
     }
+    private val folderTools by lazy { FoldersDialog(this, ::startTool) }
     private var home: HomeView? = null
     private var files: FilesView? = null
     private lateinit var content: FrameLayout
@@ -271,32 +273,7 @@ class MainActivity : BaseActivity() {
             onOpenTrash = { startActivity(Intent(this, TrashActivity::class.java)) },
             onSelectionChanged = { updateFab() },
             onTransfer = ::startTransfer,
-            onTool = { id, picked ->
-                when (id) {
-                    "convert" -> convertFlow.start(picked)
-                    "images" -> imageTools.start(picked)
-                    "compress" -> {
-                        val kinds = picked.filter { it.isFile }.mapNotNull { Registry.get(this).formatOf(it)?.kind }
-                        when {
-                            "video" in kinds -> videoDialog.start(picked)
-                            "audio" in kinds -> audioDialog.start(picked)
-                            else -> compressDialog.start(picked)
-                        }
-                    }
-                    "audio" -> audioDialog.start(picked)
-                    "video" -> videoDialog.start(picked)
-                    "metadata" -> metadataDialog.start(picked)
-                    "protect_pdf" -> protectPdf.start(picked)
-                    "unlock_pdf" -> unlockPdf.start(picked)
-                    "images_to_pdf" -> imagesToPdf.start(picked)
-                    "pdf_to_images" -> pdfToImages.start(picked)
-                    "merge_pdf" -> mergePdf.start(picked)
-                    "split_pdf" -> splitPdf.start(picked)
-                    "pdf_pages" -> pdfEdit.start(picked)
-                    "zip" -> archiveCreate.start(picked)
-                    "extract" -> archiveExtract.start(picked)
-                }
-            },
+            onTool = ::startTool,
         )
 
         content = FrameLayout(this)
@@ -441,6 +418,35 @@ class MainActivity : BaseActivity() {
             return
         }
         // TODO(#6): start the tool's job.
+    }
+
+    /** A tool for [picked]. Only an archive takes folders as they are; the others ask which files inside. */
+    private fun startTool(id: String, picked: List<File>) {
+        if (id != "zip" && picked.any { it.isDirectory }) return folderTools.start(picked)
+        when (id) {
+            "convert" -> convertFlow.start(picked)
+            "images" -> imageTools.start(picked)
+            "compress" -> {
+                val kinds = picked.filter { it.isFile }.mapNotNull { Registry.get(this).formatOf(it)?.kind }
+                when {
+                    "video" in kinds -> videoDialog.start(picked)
+                    "audio" in kinds -> audioDialog.start(picked)
+                    else -> compressDialog.start(picked)
+                }
+            }
+            "audio" -> audioDialog.start(picked)
+            "video" -> videoDialog.start(picked)
+            "metadata" -> metadataDialog.start(picked)
+            "protect_pdf" -> protectPdf.start(picked)
+            "unlock_pdf" -> unlockPdf.start(picked)
+            "images_to_pdf" -> imagesToPdf.start(picked)
+            "pdf_to_images" -> pdfToImages.start(picked)
+            "merge_pdf" -> mergePdf.start(picked)
+            "split_pdf" -> splitPdf.start(picked)
+            "pdf_pages" -> pdfEdit.start(picked)
+            "zip" -> archiveCreate.start(picked)
+            "extract" -> archiveExtract.start(picked)
+        }
     }
 
     // --- Jobs ------------------------------------------------------------------

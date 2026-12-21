@@ -8,11 +8,11 @@ import { el } from "./ui.js";
 const CLEANABLE = /\.(pdf|jpe?g|png|webp|m4a|aac|mp3|ogg|oga|opus|flac|wav|mp4|m4v|mkv|mov|webm|3gp)$/i;
 const MAX_SHOWN = 20;
 
-const fits = (file) => !file.is_dir && CLEANABLE.test(file.name);
+export const isCleanable = (file) => !file.is_dir && CLEANABLE.test(file.name);
 
 /** The tool, as a menu item, if it fits at least one of `files`. */
 export function metadataTools(files) {
-  return files.some(fits) && files.every((f) => !f.is_dir) ? [["tool_metadata", t("tool_metadata"), () => metadataDialog(files)]] : [];
+  return files.some(isCleanable) && files.every((f) => !f.is_dir) ? [["tool_metadata", t("tool_metadata"), () => metadataDialog(files)]] : [];
 }
 
 function metadataDialog(files) {
@@ -21,7 +21,7 @@ function metadataDialog(files) {
     title: t("meta_title", files.length),
     body: [list, el("p", { class: "note" }, t("meta_hint"))],
     yes: t("tool_metadata"),
-    submit: () => { start("clean_metadata", { sources: files.filter(fits).map((f) => f.path) }); },
+    submit: () => { start("clean_metadata", { sources: files.filter(isCleanable).map((f) => f.path) }); },
   });
   fill(list, files, dialog);
 }
@@ -38,7 +38,7 @@ async function fill(list, files, dialog) {
 }
 
 async function about(file) {
-  if (!fits(file)) return el("p", { class: "note" }, t("meta_unsupported"));
+  if (!isCleanable(file)) return el("p", { class: "note" }, t("meta_unsupported"));
   try {
     const found = await invoke("find_metadata", { path: file.path });
     if (!found.length) return el("p", { class: "note" }, t("meta_nothing"));

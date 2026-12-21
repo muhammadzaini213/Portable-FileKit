@@ -65,6 +65,12 @@ fn list_dir(path: PathBuf) -> Result<Listing, OpError> {
 }
 
 #[tauri::command(async)]
+fn files_inside(paths: Vec<PathBuf>, subfolders: bool) -> fs::Found {
+    const LIMIT: usize = 20_000;
+    fs::files_inside(&paths, subfolders, LIMIT)
+}
+
+#[tauri::command(async)]
 fn new_folder(parent: PathBuf, name: String) -> Result<PathBuf, OpError> {
     fs::new_folder(&parent, &name)
 }
@@ -436,6 +442,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             places,
             list_dir,
+            files_inside,
             new_folder,
             rename_item,
             open_path,

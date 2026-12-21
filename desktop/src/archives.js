@@ -8,7 +8,7 @@ const NAMES = { zip: "ZIP", "7z": "7Z", tar: "TAR", "tar.gz": "TAR.GZ", "tar.xz"
 const EXTENSIONS = { zip: /\.zip$/i, "7z": /\.7z$/i, tar: /\.tar$/i, "tar.gz": /\.(tar\.gz|tgz)$/i, "tar.xz": /\.(tar\.xz|txz)$/i };
 
 /** A lone XZ file (not a TAR) is not supported. */
-const isArchive = (file) => !file.is_dir && ARCHIVE.test(file.name) && (!/\.xz$/i.test(file.name) || EXTENSIONS["tar.xz"].test(file.name));
+export const isArchive = (file) => !file.is_dir && ARCHIVE.test(file.name) && (!/\.xz$/i.test(file.name) || EXTENSIONS["tar.xz"].test(file.name));
 
 /** The tools that fit all of `files`, as menu items. */
 export function archiveTools(files) {

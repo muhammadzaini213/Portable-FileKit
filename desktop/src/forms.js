@@ -5,16 +5,24 @@ import { button, el, iconButton, toastError } from "./ui.js";
 
 export const start = (command, args) => invoke(command, args).catch(toastError);
 
+/** How to show the names of `files`: with their folder, if they come from more than one. */
+export function distinctNames(files) {
+  const folder = ({ path, name }) => path.slice(0, -name.length - 1);
+  const several = new Set(files.map(folder)).size > 1;
+  return (file) => (several ? `${folder(file).split(/[\\/]/).pop()}/${file.name}` : file.name);
+}
+
 /** A dialog with a form. `submit` returns a problem to show, or nothing to close it; it may
- * be async. */
+ * be async. Without `yes` the form only has a button to close it. */
 export function sheet({ title, body, yes, submit }) {
   const problem = el("p", { class: "problem", role: "alert" });
-  const go = el("button", { class: "btn primary" }, yes);
+  const go = yes && el("button", { class: "btn primary" }, yes);
   const form = el("form", {}, el("h2", {}, title), body, problem,
     el("div", { class: "actions" }, button(t("cancel"), () => dialog.close()), go));
   const dialog = el("dialog", { class: "dialog sheet" }, form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!yes) return;
     const focus = document.activeElement;
     go.disabled = true;
     const wrong = await submit(new FormData(form));
