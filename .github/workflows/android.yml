@@ -1,0 +1,114 @@
+# Builds the Android app and runs its checks that need no phone.
+#
+# Pull requests: build and check, signed with a throwaway key.
+# main:          the same, signed with the release key; the APK is kept for 7 days.
+# Tags v*:       the same, then attach FileKit.apk to the GitHub release.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: &paths
+      - "android/**"
+      - "spec/formats.json"
+      - "VERSION"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # The same versions as mise.toml.
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+      # Phones only install an update that is signed with this certificate.
+      CERTIFICATE: 40425aa711b03c9235373c41a9cdba9d776757c65e938c15b0c9c424a500fea3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag matches VERSION
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - name: JDK, Kotlin and the Android SDK
+        run: |
+          zip="$RUNNER_TEMP/kotlin.zip"
+          curl -fsSL --retry 3 -o "$zip" "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          echo "$KOTLIN_SHA256  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          for part in "build-tools;34.0.0" "platforms;android-34"; do
+            [[ -d "$ANDROID_HOME/${part/;//}" ]] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$part" > /dev/null
+          done
+      - name: Release key
+        if: github.event_name != 'pull_request'
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          (umask 077; base64 -d <<< "$KEY" > "$RUNNER_TEMP/release.keystore")
+          {
+            echo "KEYSTORE=$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_PASSWORD=$PASSWORD"
+            echo "KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
+      - name: Build
+        run: android/build.sh
+      - name: Checks without a phone
+        run: android/tests/jvm/run.sh
+      - name: The APK has the release certificate
+        if: github.event_name != 'pull_request'
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs android/build/FileKit-debug.apk | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certs.txt
+          mkdir out && cp android/build/FileKit-debug.apk out/FileKit.apk
+          cd out && sha256sum FileKit.apk | tee SHA256SUMS-android.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: android
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+  release:
+    name: Attach to the release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android
+          path: out
+      - name: Upload the APK and its checksum
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber
