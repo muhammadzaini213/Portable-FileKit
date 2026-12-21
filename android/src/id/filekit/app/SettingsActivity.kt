@@ -8,6 +8,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
+import id.filekit.app.core.formatSize
 import id.filekit.app.core.Language
 import id.filekit.app.core.Prefs
 import id.filekit.app.core.ThemeMode
@@ -105,8 +106,8 @@ class SettingsActivity : BaseActivity() {
             R.string.clear_data_summary,
             resources.getQuantityString(R.plurals.clear_data_history, u.historyEntries, u.historyEntries),
             resources.getQuantityString(R.plurals.clear_data_trash, u.trashItems, u.trashItems,
-                android.text.format.Formatter.formatShortFileSize(this, u.trashBytes)),
-            android.text.format.Formatter.formatShortFileSize(this, u.tempBytes),
+                formatSize(u.trashBytes)),
+            formatSize(u.tempBytes),
         )
     }
 

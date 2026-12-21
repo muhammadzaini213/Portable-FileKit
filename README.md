@@ -16,8 +16,8 @@
 ## Preview
 
 <p align="center">
-  <img src="docs/preview-site.png" alt="FileKit website hero with the desktop and phone file browser mock" width="48%">
-  <img src="docs/preview-download.png" alt="FileKit website download section with the Android APK from the latest release" width="48%">
+  <img src="docs/preview-site.png" alt="FileKit website hero with two phone screenshots" width="48%">
+  <img src="docs/preview-download.png" alt="FileKit website download section with the Android app, the Media plugin and the user guide" width="48%">
 </p>
 
 > The [project site](https://muhammadzaini213.github.io/Portable-FileKit/) (left) and its download section, filled from the latest GitHub release (right), in the gold `#fed001` and dark `#2d2d2d` palette.
@@ -58,6 +58,8 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 |---|---|---|
 | Android | `FileKit.apk` | Android 8.0 (API 26) or newer |
 | Linux, Windows, macOS | not released yet | build from source below |
+
+**User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 
 > On Android 11 and newer, turn on **Allow access to manage all files** when FileKit asks.
 
@@ -165,7 +167,7 @@ Portable-FileKit/
 ├── plugins/
 │   ├── build-plugin.sh              # Gradle-free plugin build, same key as the app
 │   └── media/                       # Media plugin: MediaCodec + ffmpeg (native/build-ffmpeg.sh)
-├── docs/                            # GitHub Pages site + README previews
+├── docs/                            # GitHub Pages site, user guide, README previews
 ├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version
 ├── VERSION                          # MAJOR.MINOR.PATCH+BUILD_COUNT

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FileKit: manage, compress and convert files on phone and PC</title>
-<meta name="description" content="FileKit is a small file manager for Android and desktop. Browse folders, compress archives and convert files on your own device.">
+<title>FileKit: convert, compress and edit files offline on Android</title>
+<meta name="description" content="A free, open source file manager for Android that converts, compresses and edits images, PDFs, audio, video and archives. No internet permission.">
 <meta name="theme-color" content="#1b1b1b">
 <link rel="icon" type="image/png" href="icon.png">
 <meta property="og:title" content="FileKit">
-<meta property="og:description" content="Manage, compress and convert files on Android, Windows, macOS and Linux.">
-<meta property="og:image" content="icon.png">
+<meta property="og:description" content="Convert, compress and edit images, PDFs, audio, video and archives on your phone, offline.">
+<meta property="og:image" content="https://muhammadzaini213.github.io/Portable-FileKit/icon.png">
 <style>
   :root {
     --bg: #1b1b1b;
@@ -92,39 +92,13 @@
   .cta { display: flex; gap: 10px; flex-wrap: wrap; }
   .fine { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
 
-  /* Desktop window + phone mock, drawn in CSS */
-  .stage { position: relative; height: 420px; }
-  .window {
-    position: absolute; right: 0; top: 0; width: 86%; background: var(--panel);
-    border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 30px 60px #0008;
+  /* Two phones with real screenshots */
+  .stage { display: flex; justify-content: center; align-items: flex-start; gap: 18px; }
+  .stage img {
+    display: block; width: 50%; max-width: 230px; height: auto; border: 2px solid var(--panel2);
+    border-radius: 24px; box-shadow: 0 30px 60px #000a;
   }
-  .window .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .window .bar b { color: var(--accent); letter-spacing: .18em; font-size: 13px; }
-  .window .bar .pill { margin-left: auto; padding: 4px 9px; font-size: 10.5px; }
-  .path { font-family: var(--mono); font-size: 11px; color: var(--accent); background: #1b1b1b; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; margin-bottom: 8px; }
-  .rows { background: #141414; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .rows div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 9px; font-size: 11.5px; border-bottom: 1px solid #262626; border-left: 2px solid transparent; }
-  .rows div:last-child { border-bottom: 0; }
-  .rows div.sel { background: var(--accent-bg); border-left-color: var(--accent); }
-  .rows span:last-child { color: var(--muted); font-family: var(--mono); font-size: 10px; }
-  .phone {
-    position: absolute; left: 0; bottom: 0; width: 210px; height: 360px; background: #111;
-    border: 2px solid #3a3a3a; border-radius: 28px; padding: 12px 9px; box-shadow: 0 30px 60px #000a;
-    display: flex; flex-direction: column; gap: 7px;
-  }
-  .phone .head { display: flex; justify-content: space-between; align-items: center; padding: 0 3px; }
-  .phone .head b { color: var(--accent); font-size: 10px; letter-spacing: .16em; }
-  .phone .head span { font-size: 8px; color: var(--ink-on-accent); background: var(--accent); border-radius: 6px; padding: 2px 6px; font-weight: 700; }
-  .phone .path { font-size: 8.5px; padding: 5px 7px; margin: 0; }
-  .phone .rows { flex: 1; background: var(--panel); border-radius: 12px; }
-  .phone .rows div { font-size: 9.5px; padding: 7px 8px; }
-  .phone .rows span:last-child { font-size: 8px; }
-  .progress { height: 6px; background: var(--panel2); border-radius: 999px; overflow: hidden; }
-  .progress i { display: block; height: 100%; width: 40%; background: var(--accent); border-radius: 999px; animation: fill 4s ease-in-out infinite; }
-  @keyframes fill { 0% { width: 8%; } 70%,100% { width: 100%; } }
-  @media (prefers-reduced-motion: reduce) { .progress i { animation: none; width: 64%; } }
-  @media (max-width: 860px) { .stage { height: 400px; max-width: 520px; } }
-  @media (max-width: 480px) { .phone { width: 170px; height: 300px; } .window { width: 92%; } }
+  .stage img + img { margin-top: 44px; }
 
   /* Features */
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -139,6 +113,13 @@
     border: 1px solid var(--accent); display: grid; place-items: center; margin-bottom: 14px;
   }
   .icon svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Screenshots */
+  .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  @media (max-width: 760px) { .shots { grid-template-columns: 1fr 1fr; } }
+  .shots figure { margin: 0; }
+  .shots img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 16px; }
+  .shots figcaption { margin-top: 10px; color: var(--muted); font-size: 13px; text-align: center; }
 
   /* Steps */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: step; }
@@ -160,6 +141,7 @@
   .dl.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
   .dl h3 { margin: 0; font-size: 17px; }
   .dl .req { color: var(--muted); font-size: 12.5px; margin: -6px 0 0; }
+  .dl .what { margin: 0; color: var(--muted); font-size: 13px; }
   .dl .files { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
   .dl .files .btn { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 13px; padding: 9px 12px; }
   .dl .files .btn small { font-family: var(--mono); font-size: 11px; opacity: .75; white-space: nowrap; }
@@ -194,8 +176,9 @@
     <a class="brand" href="#"><img src="icon.png" alt=""><span class="wordmark">FileKit</span></a>
     <nav>
       <a class="opt" href="#features">Features</a>
-      <a class="opt" href="#start">How it works</a>
+      <a class="opt" href="#screens">Screenshots</a>
       <a class="opt" href="#platforms">Platforms</a>
+      <a class="opt" href="FileKit-User-Guide.pdf">Guide</a>
       <a href="#download">Download</a>
       <a href="https://github.com/muhammadzaini213/Portable-FileKit">GitHub</a>
     </nav>
@@ -208,39 +191,17 @@
       <div>
         <span class="pill"><span class="dot"></span>Free · open source · works offline</span>
         <h1>Manage, <em>compress</em> and convert your files in one small app.</h1>
-        <p>FileKit is a light file manager for your phone and your PC. Browse folders, pack and unpack archives, and turn files into other formats. Everything stays on your own device.</p>
+        <p>FileKit is a light file manager with tools for images, PDFs, audio, video and archives. It has no internet permission, so everything stays on your own device.</p>
         <div class="cta">
           <a class="btn primary" href="#download" id="heroDownload">Download FileKit</a>
           <a class="btn ghost" href="https://github.com/muhammadzaini213/Portable-FileKit">View on GitHub</a>
         </div>
-        <div class="fine">Android 8.0+ app &nbsp;·&nbsp; Windows · macOS · Linux desktop</div>
+        <div class="fine">Android 8.0 or newer &nbsp;·&nbsp; 2 MB &nbsp;·&nbsp; desktop version in development</div>
       </div>
 
-      <div class="stage" aria-hidden="true">
-        <div class="window">
-          <div class="bar"><b>FILEKIT</b><span class="pill"><span class="dot"></span>3 items selected</span></div>
-          <div class="path">~/Documents/Projects</div>
-          <div class="rows">
-            <div><span>📁 Invoices</span><span>Folder</span></div>
-            <div class="sel"><span>📁 Photos 2026</span><span>Folder</span></div>
-            <div class="sel"><span>📄 report-final.pdf</span><span>1.4 MB</span></div>
-            <div class="sel"><span>📄 cover.png</span><span>842 KB</span></div>
-            <div><span>📦 backup.zip</span><span>212.0 MB</span></div>
-            <div><span>🎵 interview.flac</span><span>31.7 MB</span></div>
-          </div>
-        </div>
-        <div class="phone">
-          <div class="head"><b>FILEKIT</b><span>ZIP</span></div>
-          <div class="path">/storage/emulated/0</div>
-          <div class="rows">
-            <div><span>📁 DCIM</span><span>Folder</span></div>
-            <div class="sel"><span>📁 Download</span><span>Folder</span></div>
-            <div><span>📁 Music</span><span>Folder</span></div>
-            <div><span>📄 notes.txt</span><span>4 KB</span></div>
-            <div><span>📦 photos.zip</span><span>58 MB</span></div>
-          </div>
-          <div class="progress"><i></i></div>
-        </div>
+      <div class="stage">
+        <img src="screens/home.webp" width="540" height="1135" alt="FileKit home screen with a grid of tools">
+        <img src="screens/files.webp" width="540" height="1135" alt="FileKit listing the files in a folder">
       </div>
     </div>
   </section>
@@ -248,49 +209,73 @@
   <section id="features">
     <div class="wrap">
       <div class="label">Features</div>
-      <h2 class="title">Three tools, one app</h2>
-      <p class="lead">FileKit does the file jobs you would normally need three apps for. On Android, file management, background jobs, image, PDF, archive, audio and video tools work today. Plugins come next; desktop follows.</p>
+      <h2 class="title">Fifteen tools, one app</h2>
+      <p class="lead">FileKit does the file jobs you would normally need several apps or an upload site for. All of these work on Android today; the desktop app only browses folders so far.</p>
       <div class="grid3">
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
-          <h3>Browse <span class="tag">Ready</span></h3>
-          <p>Open any folder on your phone or computer, in English or Indonesian, light or dark.</p>
+          <h3>Browse</h3>
+          <p>Open any folder on your phone, in English or Indonesian, light or dark.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg></div>
-          <h3>Organize <span class="tag">Android</span></h3>
+          <h3>Organize</h3>
           <p>Copy, move, rename, share and delete many files at once, with a trash to undo and progress you can cancel.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg></div>
-          <h3>Compress <span class="tag">Android</span></h3>
+          <h3>Compress</h3>
           <p>Shrink images with High, Medium or Low quality, a target size, or your own settings; compress PDFs while text and vectors stay sharp; and compress audio and video at three levels.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg></div>
-          <h3>Archive <span class="tag">Android</span></h3>
+          <h3>Archive</h3>
           <p>Pack ZIP, 7Z, TAR.GZ and TAR.XZ with optional AES-256 passwords, unpack ZIP, 7Z, TAR, GZ and BZ2, and convert between archive formats safely.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>
-          <h3>Convert <span class="tag">Android</span></h3>
-          <p>Turn images, audio and video into other formats, make PDFs from images, turn PDF pages into images, merge and split PDFs, right on the device.</p>
+          <h3>Convert</h3>
+          <p>Turn images, audio, video and archives into other formats, many files at once. FileKit tells you beforehand when quality would be lost.</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg></div>
+          <h3>PDF tools</h3>
+          <p>Make PDFs from photos, merge, split, reorder and rotate pages, turn pages into images, and add or remove a password (AES-256).</p>
+        </div>
+        <div class="card feature">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg></div>
+          <h3>Edit images</h3>
+          <p>Resize, crop, rotate and flip one photo or a whole batch in the same way.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
-          <h3>Audio and video <span class="tag">Android</span></h3>
+          <h3>Audio and video</h3>
           <p>Make AAC/M4A or WAV from audio, MP4 (H.264) from video, trim clips and take the soundtrack out of a video, using the phone's own codecs.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
           <h3>Private by design</h3>
-          <p>No account, no cloud upload and no analytics. Your files never leave your device.</p>
+          <p>No account, no upload, no analytics. See and remove the location, camera and author hidden in your files.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
           <h3>Small and fast</h3>
-          <p>Plain Kotlin on Android and Tauri on desktop keep the download small and the app quick to start.</p>
+          <p>A 2 MB app in plain Kotlin that works on cheap phones too. Extra formats come as an optional plugin.</p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <div class="label">Screenshots</div>
+      <h2 class="title">What it looks like</h2>
+      <p class="lead">The Android app in its dark theme. There is a light theme too.</p>
+      <div class="shots">
+        <figure><img src="screens/compress.webp" width="540" height="1135" loading="lazy" alt="Compress dialog with quality levels and estimated sizes"><figcaption>Estimated size before you compress</figcaption></figure>
+        <figure><img src="screens/pages.webp" width="540" height="1135" loading="lazy" alt="PDF page editor with page thumbnails and buttons to rotate, move and delete"><figcaption>Rearrange PDF pages</figcaption></figure>
+        <figure><img src="screens/metadata.webp" width="540" height="1135" loading="lazy" alt="List of camera, date and GPS location found in a photo"><figcaption>See what a file gives away</figcaption></figure>
+        <figure><img src="screens/protect.webp" width="540" height="1135" loading="lazy" alt="Dialog to protect a PDF with a password and limit printing and copying"><figcaption>Lock a PDF with a password</figcaption></figure>
       </div>
     </div>
   </section>
@@ -303,15 +288,15 @@
       <div class="steps">
         <div class="card step">
           <h3>Download</h3>
-          <p>Get <code class="k">FileKit.apk</code> for Android or the installer for your computer.</p>
+          <p>Get <code class="k">FileKit.apk</code> below and open it on your phone.</p>
         </div>
         <div class="card step">
           <h3>Allow file access</h3>
           <p>On Android 11 and newer, turn on <b>Allow access to manage all files</b> when FileKit asks.</p>
         </div>
         <div class="card step">
-          <h3>Open a folder</h3>
-          <p>Tap a folder to open it and use <b>Back</b> or <b>↑</b> to go up a level.</p>
+          <h3>Pick a file and a tool</h3>
+          <p>Hold a file to select it, then choose a tool. The <a href="FileKit-User-Guide.pdf">user guide</a> explains each one.</p>
         </div>
       </div>
     </div>
@@ -321,27 +306,32 @@
     <div class="wrap">
       <div class="label">Download</div>
       <h2 class="title">Get FileKit</h2>
-      <p class="lead">Every file comes from the latest GitHub release. Your platform is highlighted.</p>
+      <p class="lead">The apps come from the latest GitHub release.</p>
       <div class="downloads">
         <div class="card dl" data-os="android">
           <h3>Android</h3>
           <p class="req">Android 8.0 or newer</p>
           <div class="files" data-files="android"></div>
         </div>
-        <div class="card dl" data-os="windows">
-          <h3>Windows</h3>
-          <p class="req">Windows 10 or 11, 64-bit</p>
-          <div class="files" data-files="windows"></div>
+        <div class="card dl">
+          <h3>Media plugin</h3>
+          <p class="req">Optional, for 64-bit ARM phones</p>
+          <p class="what">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF; opens WMA, AIFF, AVI and FLV. No icon, no internet permission.</p>
+          <div class="files" data-files="media"></div>
         </div>
-        <div class="card dl" data-os="mac">
-          <h3>macOS</h3>
-          <p class="req">Apple Silicon or Intel</p>
-          <div class="files" data-files="mac"></div>
+        <div class="card dl">
+          <h3>User guide</h3>
+          <p class="req">PDF, every tool step by step</p>
+          <div class="files">
+            <a class="btn" href="FileKit-User-Guide.pdf"><span>English</span><small>.pdf</small></a>
+            <a class="btn" href="FileKit-Panduan-Pengguna.pdf" lang="id"><span>Bahasa Indonesia</span><small>.pdf</small></a>
+          </div>
         </div>
-        <div class="card dl" data-os="linux">
-          <h3>Linux</h3>
-          <p class="req">64-bit, X11 or Wayland</p>
-          <div class="files" data-files="linux"></div>
+        <div class="card dl">
+          <h3>Windows, macOS, Linux</h3>
+          <p class="req">In development, no download yet</p>
+          <p class="what">The desktop app follows after the Android version. You can already build it from source.</p>
+          <div class="files"><a class="btn" href="https://github.com/muhammadzaini213/Portable-FileKit#desktop">Build from source</a></div>
         </div>
       </div>
       <p class="release-meta" id="releaseMeta">Loading the latest release… <a href="https://github.com/muhammadzaini213/Portable-FileKit/releases/latest">Open GitHub Releases</a></p>
@@ -352,32 +342,35 @@
     <div class="wrap">
       <div class="label">Platforms</div>
       <h2 class="title">What works where</h2>
-      <p class="lead">Both apps grow together: each feature lands on Android and desktop.</p>
+      <p class="lead">Android comes first. The desktop app gets the same tools later.</p>
       <div class="card table">
         <table>
-          <thead><tr><th>Feature</th><th>Android</th><th>Linux</th><th>Windows</th><th>macOS</th></tr></thead>
+          <thead><tr><th>Feature</th><th>Android</th><th>Desktop</th></tr></thead>
           <tbody>
-            <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Copy, move, rename, delete</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Trash with restore</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Convert images</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Image tools: resize, crop, rotate, remove metadata</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Show and remove metadata: PDF, photos, audio, video</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Compress images: levels, target size, custom</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Images to PDF, PDF to images</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Merge, split and extract PDF pages</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Reorder, rotate and delete PDF pages</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Protect PDF with a password (AES-256), unlock PDF</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Compress PDF at three levels</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>ZIP create and extract (optional AES-256)</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>7Z create and extract</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Extract TAR, TAR.GZ, TAR.XZ, GZ and BZ2; create TAR.GZ and TAR.XZ</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Safe extraction: paths, links and zip-bomb checks</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
-            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="n">Not yet</td><td class="n">Not yet</td><td class="n">Not yet</td></tr>
+            <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes, from source</td></tr>
+            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Copy, move, rename, delete</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Trash with restore</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Convert images</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Image tools: resize, crop, rotate, remove metadata</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Show and remove metadata: PDF, photos, audio, video</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Compress images: levels, target size, custom</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Images to PDF, PDF to images</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Merge, split and extract PDF pages</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Reorder, rotate and delete PDF pages</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Protect PDF with a password (AES-256), unlock PDF</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Compress PDF at three levels</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>ZIP create and extract (optional AES-256)</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>7Z create and extract</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Extract TAR, TAR.GZ, TAR.XZ, GZ and BZ2; create TAR.GZ and TAR.XZ</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Safe extraction: paths, links and zip-bomb checks</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Write HEIC and AVIF</td><td class="y">Android 9+ / 14+, if the phone can</td><td class="n">Not yet</td></tr>
+            <tr><td>MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF</td><td class="y">With the Media plugin</td><td class="n">Not yet</td></tr>
+            <tr><td>Office to PDF, OCR</td><td class="n">Planned after 1.0</td><td class="n">Planned after 1.0</td></tr>
           </tbody>
         </table>
       </div>
@@ -388,14 +381,14 @@
     <div class="wrap">
       <div class="label">First run</div>
       <h2 class="title">A few one-time permissions</h2>
-      <p class="lead">The installers are not code-signed yet, so your system may ask before the first launch.</p>
+      <p class="lead">FileKit is not in an app store, so Android asks before it installs.</p>
       <div class="notes">
         <div class="card">
-          <div class="label">Opening the installer</div>
+          <div class="label">What Android asks</div>
           <ul>
-            <li><b>Windows:</b> on the SmartScreen warning choose <i>More info → Run anyway</i>.</li>
-            <li><b>macOS:</b> right-click the app and choose <i>Open</i>.</li>
-            <li><b>Android:</b> allow installing apps from this source when asked.</li>
+            <li><b>Install:</b> allow installing apps from this source when asked.</li>
+            <li><b>File access:</b> needed to list and save your files. FileKit cannot send them anywhere.</li>
+            <li><b>Notifications:</b> optional, they show the progress of a job.</li>
           </ul>
         </div>
         <div class="card">
@@ -431,22 +424,10 @@
   var GROUPS = {
     // Exact names: the release also carries plugin APKs (FileKit-Media.apk …).
     android: [
-      { test: /^FileKit\.apk$/i, label: 'Android app' },
-      { test: /^FileKit-Media\.apk$/i, label: 'Media plugin (optional)' }
+      { test: /^FileKit\.apk$/i, label: 'Android app' }
     ],
-    windows: [
-      { test: /-setup\.exe$/i, label: 'Installer' },
-      { test: /\.msi$/i, label: 'MSI package' }
-    ],
-    mac: [
-      { test: /aarch64\.dmg$/i, label: 'Apple Silicon' },
-      { test: /(x64|x86_64)\.dmg$/i, label: 'Intel' },
-      { test: /universal\.dmg$/i, label: 'Universal' }
-    ],
-    linux: [
-      { test: /\.deb$/i, label: 'Debian / Ubuntu' },
-      { test: /\.rpm$/i, label: 'Fedora / openSUSE' },
-      { test: /\.AppImage$/i, label: 'AppImage' }
+    media: [
+      { test: /^FileKit-Media\.apk$/i, label: 'Media plugin' }
     ]
   };
 
@@ -468,9 +449,6 @@
   function detectOs() {
     var ua = navigator.userAgent || '';
     if (/Android/i.test(ua)) return 'android';
-    if (/Windows/i.test(ua)) return 'windows';
-    if (/Mac OS X|Macintosh/i.test(ua)) return 'mac';
-    if (/Linux|X11/i.test(ua)) return 'linux';
     return '';
   }
 
@@ -512,12 +490,12 @@
       if (firstForMine) {
         var hero = document.getElementById('heroDownload');
         hero.href = firstForMine.browser_download_url;
-        hero.textContent = 'Download for ' + { android: 'Android', windows: 'Windows', mac: 'macOS', linux: 'Linux' }[mine];
+        hero.textContent = 'Download for Android';
       }
     })
     .catch(function () {
       Array.prototype.forEach.call(containers, fallback);
-      meta.innerHTML = 'No release yet. <a href="' + RELEASES + '">Open GitHub Releases</a>';
+      meta.innerHTML = 'The release list could not be loaded. <a href="' + RELEASES + '">Open GitHub Releases</a>';
     });
 })();
 </script>

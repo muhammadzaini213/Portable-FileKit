@@ -17,3 +17,4 @@ desktop/src-tauri/gen/
 .vscode/
 *.iml
 .DS_Store
+__pycache__/

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
 import android.text.InputType
-import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
@@ -14,6 +13,7 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import id.filekit.app.core.formatSize
 import id.filekit.app.R
 import id.filekit.app.core.compress.CompressOptions
 import id.filekit.app.core.compress.Estimate
@@ -201,7 +201,7 @@ class CompressDialog(
         }
     }
 
-    private fun size(bytes: Long) = Formatter.formatShortFileSize(activity, bytes)
+    private fun size(bytes: Long) = formatSize(bytes)
 
     private fun muted(text: String, top: Int = 8) = TextView(activity).apply {
         this.text = text

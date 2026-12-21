@@ -97,11 +97,12 @@ class ConvertFlow(
     /** The warnings table of spec/CONVERSIONS.md. */
     private fun warnings(routes: List<Route>, target: Format): List<Int> = buildList {
         val sources = routes.map { it.from }
-        if (sources.any { it.lossy } && !target.lossy) add(R.string.warn_no_gain)
+        // A PDF keeps the JPEG as it is, so it neither grows nor "improves".
+        if (target.id != "pdf" && sources.any { it.lossy } && !target.lossy) add(R.string.warn_no_gain)
         else if (routes.any { it.lossy }) add(R.string.warn_lossy)
         if (target.id in OPAQUE && sources.any { it.id in MAY_HAVE_ALPHA }) add(R.string.warn_transparency)
         if (sources.any { it.id in ANIMATED } && target.id != "gif-anim") add(R.string.warn_animation)
-        if (routes.any { r -> r.edges.any { it.note?.contains("per page") == true } }) add(R.string.warn_many)
+        if (routes.any { r -> r.edges.any { it.from == "pdf" && it.note?.contains("per page") == true } }) add(R.string.warn_many)
     }
 
     private fun pluginName(id: String) = Plugins.displayName(id)
