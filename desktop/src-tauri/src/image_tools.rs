@@ -219,7 +219,9 @@ fn compress(
     let (bytes, fits) = match how {
         Compress::Level(level) => (encode(image, id, preset(level, id))?, true),
         Compress::Custom(settings) => (encode(image, id, settings)?, true),
-        Compress::Target(target) => fit_target(image, id, target)?,
+        Compress::Target(target) => {
+            fit_target(image, id, target.saturating_sub(picture.extra_bytes(keep_metadata)))?
+        }
     };
     let bytes = picture.finish(bytes, keep_metadata);
     if bytes.len() as u64 >= size {

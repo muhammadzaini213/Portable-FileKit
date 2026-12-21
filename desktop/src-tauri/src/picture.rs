@@ -87,6 +87,13 @@ pub fn decode(path: &Path, format: &str) -> Result<Picture> {
 }
 
 impl Picture {
+    /// At most how many bytes `finish` adds.
+    pub fn extra_bytes(&self, keep_metadata: bool) -> u64 {
+        const HEADERS: usize = 128;
+        let size = |part: &Option<Vec<u8>>| part.as_ref().map_or(0, |p| p.len() + HEADERS);
+        (size(&self.icc) + if keep_metadata { size(&self.exif) } else { 0 }) as u64
+    }
+
     /// Adds the colour profile, and the EXIF data if wanted, to an encoded file.
     pub fn finish(&self, encoded: Vec<u8>, keep_metadata: bool) -> Vec<u8> {
         let exif = self.exif.as_ref().filter(|_| keep_metadata);
@@ -456,7 +463,9 @@ mod tests {
             let encoded = encode(&image, format, preset(Level::High, format)).unwrap();
             let source = Picture { image, icc: Some(icc.clone()), exif: Some(exif.clone()) };
             let path = t.path().join(format!("a.{format}"));
-            std::fs::write(&path, source.finish(encoded.clone(), true)).unwrap();
+            let finished = source.finish(encoded.clone(), true);
+            assert!((finished.len() - encoded.len()) as u64 <= source.extra_bytes(true), "{format}");
+            std::fs::write(&path, finished).unwrap();
             let back = decode(&path, format).unwrap();
             assert_eq!((back.image.width(), back.image.height()), (40, 60), "{format} is turned");
             assert_eq!(back.icc.as_ref(), Some(&icc), "{format}");
