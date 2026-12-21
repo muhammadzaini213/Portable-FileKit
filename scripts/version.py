@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\+(\d+)$")
-SKIP_DIRS = {".git", "node_modules", "target", "build", "dist", ".gradle", "Library", "Temp", "gen"}
+SKIP_DIRS = {".git", ".claude", "node_modules", "target", "build", "dist", ".gradle", "Library", "Temp", "gen"}
 
 
 # --- Version value -----------------------------------------------------------
