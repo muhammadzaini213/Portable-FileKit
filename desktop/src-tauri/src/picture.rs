@@ -87,7 +87,9 @@ trait DecoderUser<T> {
     fn use_it(self, decoder: impl ImageDecoder) -> Result<T>;
 }
 
-fn limited<R: std::io::BufRead + std::io::Seek>(mut reader: ImageReader<R>) -> Result<impl ImageDecoder> {
+fn limited<R: std::io::BufRead + std::io::Seek + 'static>(
+    mut reader: ImageReader<R>,
+) -> Result<impl ImageDecoder> {
     let mut limits = Limits::no_limits();
     limits.max_alloc = Some(MAX_MEMORY);
     reader.limits(limits);
