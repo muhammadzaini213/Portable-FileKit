@@ -215,7 +215,7 @@ keys ctrl+2; shot 13-files-dark-id
 data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")
 [[ -s $data/recents.json && -n $(ls "$data/trash") ]] || fail "there is nothing to clear"
 keys ctrl+comma; xdotool mousemove 500 500 click --repeat 20 5; sleep 0.5
-click 873 372; shot 13a-clear-data
+click 728 309; shot 13a-clear-data
 keys Tab Return
 cleared() { [[ $(cat "$data/history.json") == "[]" && ! -e $data/recents.json && -z $(ls "$data/trash") ]]; }
 check "clear all data" cleared
