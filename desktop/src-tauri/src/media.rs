@@ -224,6 +224,27 @@ fn program() -> Result<PathBuf, Stop> {
     folders.map(|dir| dir.join(&name)).find(|p| p.is_file()).ok_or(Stop::code("media_engine"))
 }
 
+/// The first picture of a HEIC or AVIF file as PAM (no zlib needed), upright and with its tiles put together. The
+/// `image` crate reads neither, and the bundled ffmpeg does (AVIF with dav1d).
+pub fn still(path: &Path) -> Result<Vec<u8>, String> {
+    let run = |grid: bool| -> Result<Vec<u8>, String> {
+        let mut command = command().map_err(|_| "no ffmpeg".to_string())?;
+        command.args(["-v", "error", "-i"]).arg(url(path));
+        if grid {
+            // Phone photos are a grid of tiles; ffmpeg shows the whole picture as a stream group.
+            command.args(["-map", "0:g:0"]);
+        }
+        command.args(["-frames:v", "1", "-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "pipe:1"]);
+        let said =
+            command.stderr(Stdio::piped()).stdout(Stdio::piped()).output().map_err(|e| e.to_string())?;
+        match said.status.success() && !said.stdout.is_empty() {
+            true => Ok(said.stdout),
+            false => Err(String::from_utf8_lossy(&said.stderr).trim().to_string()),
+        }
+    };
+    run(true).or_else(|_| run(false))
+}
+
 fn command() -> Result<Command, Stop> {
     let mut command = Command::new(program()?);
     command.args(["-hide_banner", "-nostdin"]).stdin(Stdio::null());

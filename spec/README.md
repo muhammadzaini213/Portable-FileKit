@@ -22,7 +22,7 @@ These hold for every feature. A change that breaks one needs its own discussion 
 3. **Temporary files stay private.** Work happens in the app's private cache and is deleted when the job ends, fails or is cancelled.
 4. **Both platforms, same behaviour.** A feature ships on Android and desktop in the same version, with the same options and the same defaults.
 5. **English and Indonesian, light and dark.** Every screen and message exists in both languages and both themes.
-6. **No Google Play.** Releases go to GitHub Releases; Obtainium or F-Droid may come later.
+6. **No Google Play.** Releases go to GitHub Releases only.
 7. **No Gradle on Android.** `android/build.sh` builds everything, plugins included.
 
 ## Platforms
