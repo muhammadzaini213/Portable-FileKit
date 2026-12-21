@@ -598,7 +598,7 @@
     {
       "id": "mkv",
       "kind": "video",
-      "name": "Matroska",
+      "name": "MKV (Matroska)",
       "extensions": [
         "mkv"
       ],
@@ -626,7 +626,7 @@
     {
       "id": "mov",
       "kind": "video",
-      "name": "QuickTime",
+      "name": "MOV (QuickTime)",
       "extensions": [
         "mov"
       ],
