@@ -4,6 +4,7 @@ import { archiveTools } from "./archives.js";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
 import { imageTools } from "./images.js";
+import { mediaTools } from "./media.js";
 import { pdfTools } from "./pdf.js";
 import { askName, button, confirm, el, iconButton, openMenu, toast, toastError } from "./ui.js";
 
@@ -19,7 +20,7 @@ const state = {
 };
 
 /** The tools for the selected files. */
-const tools = () => [...imageTools(chosen()), ...pdfTools(chosen()), ...archiveTools(chosen())];
+const tools = () => [...imageTools(chosen()), ...pdfTools(chosen()), ...mediaTools(chosen()), ...archiveTools(chosen())];
 
 let ui; // elements of the page while it is shown
 

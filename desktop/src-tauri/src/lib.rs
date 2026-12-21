@@ -4,6 +4,8 @@ mod formats;
 mod fs;
 mod image_tools;
 mod jobs;
+mod media;
+mod media_tools;
 mod outputs;
 mod pdf;
 mod pdf_tools;
@@ -18,6 +20,7 @@ use archive_tools::ArchiveTask;
 use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
+use media_tools::MediaTask;
 use pdf::PageSize;
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
@@ -231,6 +234,25 @@ fn convert_archives(app: State<App>, sources: Vec<PathBuf>, to: Format) -> Strin
     app.jobs.submit(Box::new(ArchiveTask::new(sources, archive_tools::Tool::Convert { to })))
 }
 
+/// How long a video is, in seconds; 0 if that is not known.
+#[tauri::command(async)]
+fn media_length(path: PathBuf) -> f64 {
+    media::Info::of(&path).map_or(0.0, |info| info.duration)
+}
+
+/// `kind` says what the sources are; the sound of a video is a tool for videos.
+#[tauri::command(async)]
+fn convert_media(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    kind: media_tools::Kind,
+    settings: media::Settings,
+    keep_original: bool,
+) -> String {
+    let trash = (!keep_original).then(|| app.trash.clone());
+    app.jobs.submit(Box::new(MediaTask { sources, kind, settings, trash }))
+}
+
 #[tauri::command(async)]
 fn active_jobs(app: State<App>) -> Vec<ActiveView> {
     app.jobs.active()
@@ -320,6 +342,8 @@ pub fn run() {
             create_archive,
             extract_archives,
             convert_archives,
+            media_length,
+            convert_media,
             active_jobs,
             cancel_job,
             history,

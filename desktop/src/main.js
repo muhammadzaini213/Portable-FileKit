@@ -138,7 +138,7 @@ async function settingsView() {
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("shortcuts")),
       el("dl", {}, keys.map(([key, what]) => [el("dt", {}, key), el("dd", {}, what)]))),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("about")),
-      el("p", {}, `FileKit · ${t("version", version)}`), el("p", { class: "note" }, t("offline"))));
+      el("p", {}, `FileKit · ${t("version", version)}`), el("p", { class: "note" }, t("offline")), el("p", { class: "note" }, t("engines"))));
 }
 
 // --- Start ----------------------------------------------------------------------

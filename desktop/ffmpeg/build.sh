@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Build the ffmpeg program that ships inside the desktop app, with x264 (H.264) and LAME (MP3).
+# GitHub Actions runs this (.github/workflows/desktop.yml).
+#
+# Usage: desktop/ffmpeg/build.sh linux|windows|macos
+#
+#   linux    on Linux; needs gcc, make, nasm, pkg-config
+#   windows  on Linux as well, with gcc-mingw-w64-x86-64
+#   macos    on macOS, for Intel and Apple silicon; needs nasm and pkg-config
+#
+# Output: desktop/src-tauri/binaries/filekit-ffmpeg-<target>[.exe], the names that Tauri's
+# "externalBin" expects. It is not called "ffmpeg", because the .deb and .rpm put it in /usr/bin.
+#
+# Sources are pinned. Only what FileKit uses is enabled: no network, and no way to open anything
+# but a local file. x264 makes this a GPL build, like FileKit itself.
+set -euo pipefail
+
+OS="${1:-}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+OUT="$HERE/../src-tauri/binaries"
+WORK="${FFMPEG_WORK:-$(mktemp -d)}"
+JOBS="$(getconf _NPROCESSORS_ONLN)"
+
+FFMPEG=ffmpeg-8.0.4
+FFMPEG_SHA256=4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
+LAME=lame-3.100
+LAME_SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+X264_COMMIT=b35605ace3ddf7c1a5d67a2eb553f034aef41d55 # branch "stable"
+
+log() { printf '==> %s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+# Runs a noisy command; shows the end of what it said only if it fails.
+quiet() { "$@" >"$WORK/log" 2>&1 || { tail -60 "$WORK/log"; die "$1 failed"; }; }
+
+fetch() { # url file sha256
+    curl -sSfL --retry 5 --retry-all-errors -o "$WORK/$2" "$1"
+    if command -v sha256sum >/dev/null; then sum=$(sha256sum "$WORK/$2"); else sum=$(shasum -a 256 "$WORK/$2"); fi
+    [[ ${sum%% *} == "$3" ]] || die "checksum mismatch: $2"
+}
+
+DECODERS=(
+    aac aac_latm ac3 alac amrnb amrwb eac3 flac mp1 mp2 mp3 mp3float opus vorbis
+    wmav1 wmav2 wmapro wmalossless wmavoice adpcm_ima_qt adpcm_ima_wav adpcm_ms adpcm_swf gsm_ms
+    pcm_alaw pcm_mulaw pcm_u8 pcm_s8 pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_s32be
+    pcm_f32le pcm_f32be pcm_f64le pcm_f64be
+    h263 h264 hevc mpeg1video mpeg2video mpeg4 msmpeg4v1 msmpeg4v2 msmpeg4v3 flv vp6f vp8 vp9
+    wmv1 wmv2 wmv3 vc1 mjpeg prores theora rawvideo
+)
+ENCODERS=(aac libmp3lame opus vorbis flac pcm_s16le libx264)
+DEMUXERS=(mov matroska avi flv asf aiff wav w64 amr mp3 ogg flac aac ac3 mpegps mpegts yuv4mpegpipe)
+MUXERS=(ipod mp3 ogg opus flac wav mp4)
+PARSERS=(aac aac_latm ac3 flac h263 h264 hevc mjpeg mpeg4video mpegaudio mpegvideo opus vorbis vp8 vp9 vc1)
+BSFS=(aac_adtstoasc h264_mp4toannexb hevc_mp4toannexb extract_extradata vp9_superframe_split)
+FILTERS=(aresample aformat anull atrim asetpts null format scale fps trim setpts transpose hflip vflip rotate)
+
+list() { local IFS=,; echo "$*"; }
+
+build() { # target host os arch compiler prefix-of-the-tools extra-ffmpeg-options…
+    local target=$1 host=$2 os=$3 arch=$4 cc=$5 tools=$6; shift 6
+    local dir="$WORK/$target" exe=""
+    local prefix="$dir/prefix"
+    [[ $os == mingw32 ]] && exe=.exe
+    mkdir -p "$dir" "$prefix"
+    tar -xzf "$WORK/$LAME.tar.gz" -C "$dir"
+    tar -xJf "$WORK/$FFMPEG.tar.xz" -C "$dir"
+    cp -R "$WORK/x264" "$dir/x264"
+
+    log "$target: $LAME"
+    cd "$dir/$LAME"
+    CC="$cc" CFLAGS="-O2 -fPIC" AR="${tools}ar" RANLIB="${tools}ranlib" quiet ./configure --host="$host" --prefix="$prefix" \
+        --disable-shared --enable-static --disable-frontend --disable-decoder --disable-dependency-tracking
+    quiet make -j"$JOBS" install
+
+    log "$target: x264"
+    cd "$dir/x264"
+    CC="$cc" quiet ./configure --host="$host" --cross-prefix="$tools" --prefix="$prefix" \
+        --enable-static --enable-pic --disable-cli --disable-opencl --bit-depth=8 --chroma-format=420
+    quiet make -j"$JOBS" install
+
+    log "$target: $FFMPEG"
+    cd "$dir/$FFMPEG"
+    export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
+    quiet ./configure --prefix="$prefix" --enable-cross-compile --target-os="$os" --arch="$arch" \
+        --cc="$cc" --cross-prefix="$tools" --pkg-config=pkg-config --pkg-config-flags=--static \
+        --extra-cflags="-I$prefix/include" \
+        --enable-gpl --enable-version3 --enable-static --disable-shared --disable-autodetect \
+        --disable-everything --disable-doc --disable-debug --disable-network \
+        --disable-programs --enable-ffmpeg --disable-avdevice \
+        --enable-libx264 --enable-libmp3lame --enable-protocol=file,pipe \
+        --enable-decoder="$(list "${DECODERS[@]}")" --enable-encoder="$(list "${ENCODERS[@]}")" \
+        --enable-demuxer="$(list "${DEMUXERS[@]}")" --enable-muxer="$(list "${MUXERS[@]}")" \
+        --enable-parser="$(list "${PARSERS[@]}")" --enable-bsf="$(list "${BSFS[@]}")" \
+        --enable-filter="$(list "${FILTERS[@]}")" "$@" --extra-ldflags="-L$prefix/lib ${LINK:-}"
+    grep -q '^#define CONFIG_LIBX264_ENCODER 1' config_components.h || die "no H.264 encoder"
+    quiet make -j"$JOBS" ffmpeg
+
+    mkdir -p "$OUT"
+    cp "ffmpeg$exe" "$OUT/filekit-ffmpeg-$target$exe"
+    "${tools}strip" "$OUT/filekit-ffmpeg-$target$exe"
+    cd "$HERE"
+}
+
+[[ $OS =~ ^(linux|windows|macos)$ ]] || die "usage: build.sh linux|windows|macos"
+log "sources"
+fetch "https://ffmpeg.org/releases/$FFMPEG.tar.xz" "$FFMPEG.tar.xz" "$FFMPEG_SHA256"
+fetch "https://downloads.sourceforge.net/project/lame/lame/${LAME#lame-}/$LAME.tar.gz" "$LAME.tar.gz" "$LAME_SHA256"
+quiet git clone --branch stable https://code.videolan.org/videolan/x264.git "$WORK/x264"
+quiet git -C "$WORK/x264" checkout "$X264_COMMIT"
+
+case "$OS" in
+    linux)
+        build x86_64-unknown-linux-gnu x86_64-linux-gnu linux x86_64 gcc "" --enable-pthreads ;;
+    windows)
+        # One .exe that needs nothing but Windows itself.
+        LINK=-static build x86_64-pc-windows-msvc x86_64-w64-mingw32 mingw32 x86_64 \
+            x86_64-w64-mingw32-gcc x86_64-w64-mingw32- --enable-w32threads ;;
+    macos)
+        build aarch64-apple-darwin aarch64-apple-darwin darwin aarch64 "clang -arch arm64 -mmacosx-version-min=11.0" "" --enable-pthreads
+        build x86_64-apple-darwin x86_64-apple-darwin darwin x86_64 "clang -arch x86_64 -mmacosx-version-min=10.13" "" --enable-pthreads
+        # A universal app needs all three.
+        lipo -create "$OUT"/filekit-ffmpeg-{aarch64,x86_64}-apple-darwin -output "$OUT/filekit-ffmpeg-universal-apple-darwin"
+        codesign --force --sign - "$OUT"/filekit-ffmpeg-*-apple-darwin # stripping broke the signature
+        ;;
+esac
+ls -l "$OUT"

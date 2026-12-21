@@ -2,7 +2,7 @@
 
 use crate::{fs::free_path, jobs::Cancelled, picture::ImageError, trash::Trash};
 use std::{
-    fs::{self, File},
+    fs::{self, File, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
@@ -76,16 +76,43 @@ pub fn create(
     Ok(target)
 }
 
+/// Like `create`, for a program that writes the file itself. The empty file keeps the name.
+pub fn create_at(
+    source: &Path,
+    name: &str,
+    write: impl FnOnce(&Path) -> Result<(), Stop>,
+) -> Result<PathBuf, Stop> {
+    let target = free_path(source.parent().unwrap_or(Path::new(".")), name);
+    drop(File::create_new(&target)?);
+    let written =
+        write(&target).and_then(|()| Ok(OpenOptions::new().write(true).open(&target)?.sync_all()?));
+    if let Err(stop) = written {
+        let _ = fs::remove_file(&target);
+        return Err(stop);
+    }
+    Ok(target)
+}
+
 pub fn save(source: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, Stop> {
     create(source, name, |file| Ok(file.write_all(bytes)?))
 }
 
-/// Moves `source` to the trash and gives `result` its name. An original that cannot go to the
-/// trash stays, next to the result. Returns where the result is.
+/// Moves `source` to the trash and gives `result` its name; the result keeps its own extension.
+/// An original that cannot go to the trash stays, next to the result. Returns where the result is.
 pub fn replace(source: &Path, result: PathBuf, trash: &Mutex<Trash>) -> PathBuf {
     let trash = trash.lock().unwrap_or_else(PoisonError::into_inner);
-    if trash.move_in(&[source.to_path_buf()]).is_empty() && fs::rename(&result, source).is_ok() {
+    if !trash.move_in(&[source.to_path_buf()]).is_empty() {
+        return result;
+    }
+    let extension = |path: &Path| path.extension().unwrap_or_default().to_ascii_lowercase();
+    let target = if extension(source) == extension(&result) {
         source.to_path_buf()
+    } else {
+        let name = format!("{}.{}", stem(source), extension(&result).to_string_lossy());
+        free_path(source.parent().unwrap_or(Path::new(".")), &name)
+    };
+    if fs::rename(&result, &target).is_ok() {
+        target
     } else {
         result
     }

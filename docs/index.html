@@ -210,7 +210,7 @@
     <div class="wrap">
       <div class="label">Features</div>
       <h2 class="title">Fifteen tools, one app</h2>
-      <p class="lead">FileKit does the file jobs you would normally need several apps or an upload site for. All of these work on Android today; the desktop app is a file manager so far, and gets the tools next.</p>
+      <p class="lead">FileKit does the file jobs you would normally need several apps or an upload site for. All of these work on Android today; the desktop app has most of them and gets the rest next.</p>
       <div class="grid3">
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
@@ -250,7 +250,7 @@
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg></div>
           <h3>Audio and video</h3>
-          <p>Make AAC/M4A or WAV from audio, MP4 (H.264) from video, trim clips and take the soundtrack out of a video, using the phone's own codecs.</p>
+          <p>Make AAC/M4A or WAV from audio, MP4 (H.264) from video, trim clips and take the soundtrack out of a video, on your own device.</p>
         </div>
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
@@ -365,11 +365,12 @@
             <tr><td>7Z create and extract</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Extract TAR, TAR.GZ, TAR.XZ, GZ and BZ2; create TAR.GZ and TAR.XZ</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Safe extraction: paths, links and zip-bomb checks</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
-            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
-            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Write HEIC and AVIF</td><td class="y">Android 9+ / 14+, if the phone can</td><td class="n">Not yet</td></tr>
-            <tr><td>MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF</td><td class="y">With the Media plugin</td><td class="n">Not yet</td></tr>
+            <tr><td>Make MP3, Ogg Vorbis, Opus and FLAC</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
+            <tr><td>Make MKV, MOV, WebM and animated GIF</td><td class="y">With the Media plugin</td><td class="n">Not yet</td></tr>
             <tr><td>Office to PDF, OCR</td><td class="n">Planned after 1.0</td><td class="n">Planned after 1.0</td></tr>
           </tbody>
         </table>
@@ -395,7 +396,7 @@
           <div class="label">Build it yourself</div>
           <ul>
             <li><b>Android, no Gradle:</b> <code class="k">cd android && ./build.sh</code> (needs the Android SDK, a JDK and <code class="k">kotlinc</code>).</li>
-            <li><b>Desktop:</b> <code class="k">cd desktop && npm ci && npm run tauri dev</code> (needs Node and Rust).</li>
+            <li><b>Desktop:</b> <code class="k">cd desktop && npm ci && npm run tauri dev</code> (needs Node, Rust, and <code class="k">ffmpeg/build.sh</code> run once).</li>
             <li><b>Details:</b> see the <a href="https://github.com/muhammadzaini213/Portable-FileKit#readme">README</a>.</li>
           </ul>
         </div>
