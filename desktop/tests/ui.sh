@@ -76,7 +76,10 @@ keys ctrl+4; shot 08-trash
 keys ctrl+3; click 500 145; shot 09-history
 
 keys ctrl+comma; shot 10-settings
-click 260 399; click 260 237; shot 11-settings-dark-id
+click 290 422; click 290 258; shot 11-settings-dark-id
+colour=$(import -window root -crop 1x1+500+620 -depth 8 txt:- | grep -o '#[0-9A-F]\{6\}' | head -1)
+[[ $colour == "#1B1B1B" ]] || fail "dark theme (the page is $colour)"
+keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 

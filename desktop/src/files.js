@@ -42,7 +42,7 @@ export async function filesView() {
     if (!e.target.closest("li")) select([]);
     folderMenu(e);
   });
-  const page = el("div", { class: "files" }, ui.places,
+  const page = el("div", { class: "files-page" }, ui.places,
     el("div", { class: "files-main" },
       el("div", { class: "path-row" }, ui.up, ui.path, iconButton("new_folder", t("new_folder"), newFolder)),
       ui.scroller, ui.bar));
@@ -235,7 +235,7 @@ function itemMenu(event) {
   const one = items.length === 1 ? items[0] : null;
   openMenu(event.clientX, event.clientY, [
     ...(one ? [[one.is_dir ? "folder" : "file", t("open"), () => activate(one)],
-      ["share", t("reveal"), () => invoke("reveal_path", { path: one.path }).catch(toastError)], null] : []),
+      ["folder", t("reveal"), () => invoke("reveal_path", { path: one.path }).catch(toastError)], null] : []),
     ["copy", t("copy"), () => pick(false)],
     ["move", t("move"), () => pick(true)],
     ...(one ? [["edit", t("rename"), rename]] : []),
