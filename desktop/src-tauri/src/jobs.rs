@@ -142,6 +142,7 @@ pub struct JobsEvent {
     pub finished: Option<JobRecord>,
 }
 
+type Queued = (Arc<Active>, Box<dyn Task>);
 type Notify = Box<dyn Fn(JobsEvent) + Send + Sync>;
 
 struct Shared {
@@ -155,7 +156,7 @@ struct Shared {
 
 pub struct JobEngine {
     shared: Arc<Shared>,
-    queue: Mutex<mpsc::Sender<(Arc<Active>, Box<dyn Task>)>>,
+    queue: Mutex<mpsc::Sender<Queued>>,
     next: AtomicU64,
 }
 
@@ -179,7 +180,7 @@ impl JobEngine {
         let _ = fs::remove_dir_all(shared.data.join("jobs"));
         shared.mark_interrupted();
 
-        let (queue, jobs) = mpsc::channel::<(Arc<Active>, Box<dyn Task>)>();
+        let (queue, jobs) = mpsc::channel::<Queued>();
         let worker = shared.clone();
         thread::Builder::new()
             .name("filekit-jobs".into())
@@ -451,7 +452,7 @@ mod tests {
         assert_eq!(finished.recv_timeout(WAIT).unwrap().state, JobState::Done);
         assert!(!lock(&seen).exists(), "the workspace is deleted");
         assert!(engine.is_idle());
-        assert_eq!(engine.recents(), [out.clone()]);
+        assert_eq!(engine.recents(), std::slice::from_ref(&out));
         assert_eq!(engine.history().len(), 1);
         engine.clear_history();
         assert!(engine.history().is_empty() && out.exists());

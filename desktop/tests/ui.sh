@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool and ImageMagick.
+# openbox, xdotool, x11-utils and ImageMagick.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
 set -euo pipefail
@@ -28,7 +28,8 @@ keys() { for k in "$@"; do xdotool key --clearmodifiers "$k"; sleep 0.4; done; }
 typed() { xdotool type --delay 30 "$1"; sleep 0.3; }
 click() { xdotool mousemove "$1" "$2" click "${3:-1}"; sleep 0.6; }
 shot() { sleep 0.6; import -window root "$out/$1.png"; echo "shot $1"; }
-fail() { echo "FAILED: $1"; import -window root "$out/failed.png"; find "$HOME" | head -40; exit 1; }
+fail() { echo "FAILED: $1"; import -window root "$out/failed.png"; xwininfo -root -tree; find "$HOME" | head -40; exit 1; }
+trap 'echo "FAILED at line $LINENO"; import -window root "$out/failed.png"' ERR
 # Waits up to 10 seconds for a condition.
 check() {
     local what=$1; shift
@@ -42,8 +43,10 @@ stopped() { ! kill -0 "$app_pid" 2>/dev/null; }
 openbox & pids+=($!)
 sleep 1
 "$app" & app_pid=$!; pids+=("$app_pid")
-window=$(timeout 30 xdotool search --sync --onlyvisible --name '^FileKit$' | head -1)
-xdotool windowactivate --sync "$window" windowmove "$window" 0 0
+# The window manager gives a new window the focus.
+ready() { [[ $(xdotool getactivewindow getwindowname 2>/dev/null) == FileKit ]]; }
+check "window" ready
+xdotool getactivewindow windowmove 0 0
 sleep 3
 shot 01-home
 
