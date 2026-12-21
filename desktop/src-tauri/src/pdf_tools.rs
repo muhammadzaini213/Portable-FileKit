@@ -86,7 +86,7 @@ impl Task for PdfTask {
     fn run(&mut self, ctx: &JobContext) -> Result<JobResult, Cancelled> {
         let mut result = JobResult::default();
         let done = match self.tool {
-            Tool::FromImages { size } => self.from_images(size, ctx, &mut result),
+            Tool::FromImages { size } => self.images_to_pdf(size, ctx, &mut result),
             Tool::Merge => self.merge(ctx, &mut result),
             _ => self.each(ctx, &mut result),
         };
@@ -122,7 +122,7 @@ impl PdfTask {
         Ok(())
     }
 
-    fn from_images(&self, size: PageSize, ctx: &JobContext, result: &mut JobResult) -> Result<(), Stop> {
+    fn images_to_pdf(&self, size: PageSize, ctx: &JobContext, result: &mut JobResult) -> Result<(), Stop> {
         let registry = Registry::get();
         let (mut images, mut positions) = (Vec::new(), Vec::new());
         for (index, source) in self.sources.iter().enumerate() {

@@ -429,7 +429,7 @@ impl<W: Write> PdfWriter<W> {
         let size = self.offsets.len() + 1;
         write!(self.out, "xref\n0 {size}\n0000000000 65535 f \n")?;
         for offset in &self.offsets {
-            write!(self.out, "{offset:010} 00000 n \n")?;
+            writeln!(self.out, "{offset:010} 00000 n ")?;
         }
         let trailer = format!(
             "trailer\n<< /Size {size} /Root {} 0 R >>\nstartxref\n{}\n%%EOF\n",
@@ -619,7 +619,8 @@ pub fn draw<'a>(page: &'a Page<'a>, cache: &RenderCache<'a>, scale: Scale) -> Re
             &RenderSettings::default(),
             &settings,
         );
-        let rgb = pixels.data_as_u8_slice().chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
+        let rgb =
+            pixels.data_as_u8_slice().as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
         let image = RgbImage::from_raw(pixels.width().into(), pixels.height().into(), rgb);
         Ok(image.ok_or(Stop::code("too_large"))?.into())
     })

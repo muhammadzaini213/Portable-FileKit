@@ -205,6 +205,7 @@ const TEXT = {
   pdf_edit_note: ["Rotate, reorder or remove pages. The original stays as it is.", "Putar, ubah urutan, atau buang halaman. File asli tidak berubah."],
   pdf_page_n: ["Page {0}", "Halaman {0}"],
   pdf_rotate: ["Rotate 90°", "Putar 90°"],
+  pdf_save_copy: ["Save copy", "Simpan salinan"],
   pdf_keep_page: ["Keep at least one page", "Sisakan minimal satu halaman"],
   pdf_compress_title: [{ one: "Compress {0} PDF", other: "Compress {0} PDFs" }, "Kompres {0} PDF"],
   pdf_compress_note: ["Text and drawings stay sharp; only images are made smaller.", "Teks dan gambar garis tetap tajam; hanya foto dan gambar yang diperkecil."],
