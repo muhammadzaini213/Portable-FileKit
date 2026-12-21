@@ -196,7 +196,7 @@
           <a class="btn primary" href="#download" id="heroDownload">Download FileKit</a>
           <a class="btn ghost" href="https://github.com/muhammadzaini213/Portable-FileKit">View on GitHub</a>
         </div>
-        <div class="fine">Android 8.0 or newer &nbsp;·&nbsp; 2 MB &nbsp;·&nbsp; desktop version in development</div>
+        <div class="fine">Android 8.0 or newer &nbsp;·&nbsp; 2 MB &nbsp;·&nbsp; desktop preview for Windows, macOS and Linux</div>
       </div>
 
       <div class="stage">
@@ -329,9 +329,9 @@
         </div>
         <div class="card dl">
           <h3>Windows, macOS, Linux</h3>
-          <p class="req">In development, no download yet</p>
-          <p class="what">The desktop app follows after the Android version. You can already build it from source.</p>
-          <div class="files"><a class="btn" href="https://github.com/muhammadzaini213/Portable-FileKit#desktop">Build from source</a></div>
+          <p class="req">Early preview, 64-bit</p>
+          <p class="what">Only browses folders so far; the tools follow. Not signed, so Windows and macOS warn before the first start.</p>
+          <div class="files" data-files="desktop"></div>
         </div>
       </div>
       <p class="release-meta" id="releaseMeta">Loading the latest release… <a href="https://github.com/muhammadzaini213/Portable-FileKit/releases/latest">Open GitHub Releases</a></p>
@@ -428,6 +428,12 @@
     ],
     media: [
       { test: /^FileKit-Media\.apk$/i, label: 'Media plugin' }
+    ],
+    desktop: [
+      { test: /-setup\.exe$/i, label: 'Windows' },
+      { test: /\.dmg$/i, label: 'macOS' },
+      { test: /\.AppImage$/i, label: 'Linux' },
+      { test: /\.deb$/i, label: 'Debian, Ubuntu' }
     ]
   };
 
