@@ -33,6 +33,8 @@ object Tools {
         Tool("video", R.string.tool_video, R.drawable.ic_tool_video, "0.6", available = true),
         Tool("protect_pdf", R.string.tool_protect_pdf, R.drawable.ic_tool_lock, "0.8", available = true),
         Tool("unlock_pdf", R.string.tool_unlock_pdf, R.drawable.ic_tool_unlock, "0.8", available = true),
+        Tool("number_pdf", R.string.tool_number_pdf, R.drawable.ic_tool_number, "1.12", available = true),
+        Tool("watermark_pdf", R.string.tool_watermark_pdf, R.drawable.ic_tool_watermark, "1.12", available = true),
         Tool("metadata", R.string.tool_metadata, R.drawable.ic_tool_metadata, "0.8", available = true),
         Tool("office_to_pdf", R.string.tool_office_to_pdf, R.drawable.ic_tool_office, AFTER_V1),
     )

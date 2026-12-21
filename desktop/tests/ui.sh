@@ -137,6 +137,24 @@ check "protect" locked "$merged (protected).pdf" secret
 tool 0 7; typed "wrong"; keys Return; sleep 1.5; shot 06lb-unlock-wrong
 gone "$merged (protected) (unlocked).pdf" || fail "a wrong password unlocked the PDF"
 tool 0 7; typed "secret"; keys Return; check "unlock" pages "$merged (protected) (unlocked).pdf" 5
+# Page numbers and a watermark, checked with Poppler. The unlocked PDF is the first one.
+unlocked="$merged (protected) (unlocked)"
+page_text() { [[ -s $1 ]] && pdftotext -f "$2" -l "$2" "$1" - 2>/dev/null | grep -qx "$3"; }
+# Text across the page may come out in pieces.
+page_has() { [[ -s $1 ]] && pdftotext -f "$2" -l "$2" "$1" - 2>/dev/null | tr -d ' \n\f' | grep -q "$3"; }
+tool 0 8; shot 06lc-page-numbers
+keys Return; check "page numbers" page_text "$unlocked (numbered).pdf" 5 5
+page_text "$unlocked (numbered).pdf" 1 1 || fail "the first page number"
+# Both PDFs at once: the numbered one is first now.
+click 500 160; xdotool keydown shift; click 500 198; xdotool keyup shift
+tool 1 6; typed "DRAFT"; keys Tab Tab Tab Tab Tab; typed "x"; keys Return; sleep 1; shot 06ld-watermark-wrong-pages
+gone "$unlocked (watermarked).pdf" || fail "a watermark with wrong pages"
+keys BackSpace; typed "2-3"; keys Return
+check "watermark" page_has "$unlocked (watermarked).pdf" 2 DRAFT
+check "watermark on many" page_has "$unlocked (numbered) (watermarked).pdf" 3 DRAFT
+page_has "$unlocked (numbered) (watermarked).pdf" 3 3 || fail "the number under the watermark"
+! page_has "$unlocked (watermarked).pdf" 1 DRAFT || fail "a watermark on a page that was not chosen"
+shot 06le-stamp-results
 keys BackSpace; sleep 1
 
 # Archives in Documents, checked with 7-Zip and tar. Its rows are named in the comments.

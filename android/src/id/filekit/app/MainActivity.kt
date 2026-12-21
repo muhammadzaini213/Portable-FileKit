@@ -106,6 +106,18 @@ class MainActivity : BaseActivity() {
             submit(id.filekit.app.core.pdf.UnlockPdfTask(Registry.get(this), sources, password))
         }
     }
+    private val pageNumbers by lazy {
+        id.filekit.app.ui.PageNumbersDialog(this) { sources, numbers ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.StampPdfTask(Registry.get(this), sources, numbers))
+        }
+    }
+    private val watermark by lazy {
+        id.filekit.app.ui.WatermarkDialog(this) { sources, watermark ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.StampPdfTask(Registry.get(this), sources, watermark))
+        }
+    }
     private val metadataDialog by lazy {
         id.filekit.app.ui.MetadataDialog(this) { sources ->
             files?.clearSelection()
@@ -400,6 +412,8 @@ class MainActivity : BaseActivity() {
             "metadata" -> R.string.meta_pick
             "protect_pdf" -> R.string.pdf_protect_pick
             "unlock_pdf" -> R.string.pdf_unlock_pick
+            "number_pdf" -> R.string.stamp_numbers_pick
+            "watermark_pdf" -> R.string.stamp_watermark_pick
             else -> null
         }
         if (hint != null && tool.available) {
@@ -428,6 +442,8 @@ class MainActivity : BaseActivity() {
             "metadata" -> metadataDialog.start(picked)
             "protect_pdf" -> protectPdf.start(picked)
             "unlock_pdf" -> unlockPdf.start(picked)
+            "number_pdf" -> pageNumbers.start(picked)
+            "watermark_pdf" -> watermark.start(picked)
             "images_to_pdf" -> imagesToPdf.start(picked)
             "pdf_to_images" -> pdfToImages.start(picked)
             "merge_pdf" -> mergePdf.start(picked)

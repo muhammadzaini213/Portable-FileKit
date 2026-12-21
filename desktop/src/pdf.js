@@ -1,4 +1,5 @@
-// The PDF dialogs: PDF to images, merge, split, change pages, compress, and passwords.
+// The PDF dialogs: PDF to images, merge, split, change pages, compress, passwords, page numbers
+// and watermarks.
 import { invoke } from "@tauri-apps/api/core";
 import { compressTools } from "./compress.js";
 import { distinctNames, number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
@@ -24,6 +25,8 @@ export function pdfTools(files) {
     ...compressTools(files),
     ["tool_lock", t("tool_protect_pdf"), () => protectDialog(pdfs, note)],
     ["tool_unlock", t("tool_unlock_pdf"), () => unlockDialog(pdfs, note)],
+    ["tool_number", t("tool_number_pdf"), () => numbersDialog(pdfs, note)],
+    ["tool_watermark", t("tool_watermark_pdf"), () => watermarkDialog(pdfs, note)],
   ].filter(Boolean);
 }
 
@@ -183,4 +186,92 @@ function unlockDialog(files, note) {
       start("unlock_pdf", { sources: paths(files), password: form.get("password") });
     },
   });
+}
+
+const POINTS_PER_MM = 72 / 25.4;
+const POSITIONS = ["top-left", "top-centre", "top-right", "bottom-left", "bottom-centre", "bottom-right"];
+/** What a page number looks like: {n} is the number and {total} the last one. */
+const FORMATS = { n: () => "{n}", of: () => "{n} / {total}", page: () => t("stamp_page_template") };
+/** The colours of a watermark, the same as on Android. */
+export const COLOURS = { grey: [128, 128, 128], red: [211, 47, 47], blue: [30, 90, 168], green: [46, 125, 50], black: [0, 0, 0] };
+
+/** A whole number from a field, or nothing if it is not one between `min` and `max`. */
+function whole(form, name, min, max) {
+  const value = Number(form.get(name));
+  return Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+function numbersDialog(files, note) {
+  const select = (name, options, value) => {
+    const field = pick(name, t(`stamp_${name}`), options);
+    field.querySelector("select").value = value;
+    return field;
+  };
+  sheet({
+    title: t("stamp_numbers_title", files.length),
+    note,
+    body: [
+      el("div", { class: "fields" },
+        select("position", POSITIONS.map((id) => [id, t(`stamp_${id.replace("-", "_")}`)]), "bottom-centre"),
+        select("format", Object.keys(FORMATS).map((id) => [id, t(`stamp_format_${id}`)]), "n"),
+        number("start", t("stamp_start"), { value: 1, min: 0, max: 99999, required: true }),
+        number("size", t("stamp_size"), { value: 11, min: 6, max: 72, required: true }),
+        number("margin", t("stamp_margin"), { value: 10, min: 0, max: 100, required: true })),
+      el("div", { class: "options" }, toggle("skipFirst", t("stamp_skip_first"), t("stamp_skip_first_hint"), false)),
+      el("p", { class: "note" }, t("stamp_note")),
+    ],
+    yes: t("stamp_numbers_go"),
+    submit: (form) => {
+      const [vertical, horizontal] = form.get("position").split("-");
+      const first = whole(form, "start", 0, 99999);
+      const size = whole(form, "size", 6, 72);
+      const margin = whole(form, "margin", 0, 100);
+      if (first === null || size === null || margin === null) return t("stamp_bad_number");
+      const numbers = {
+        vertical, horizontal, start: first, size, margin: margin * POINTS_PER_MM,
+        format: FORMATS[form.get("format")](), skipFirst: !!form.get("skipFirst"),
+      };
+      start("number_pdf", { sources: paths(files), numbers });
+    },
+  });
+}
+
+function watermarkDialog(files, note) {
+  const text = el("input", { class: "input", name: "text", value: t("stamp_text_default"), spellcheck: "false", autocomplete: "off", maxlength: 200 });
+  const pages = el("input", { class: "input", name: "pages", placeholder: t("stamp_pages_all"), spellcheck: "false", autocomplete: "off" });
+  const colour = pick("colour", t("stamp_colour"), Object.keys(COLOURS).map((id) => [id, t(`stamp_colour_${id}`)]));
+  const dialog = sheet({
+    title: t("stamp_watermark_title", files.length),
+    note,
+    body: [
+      el("div", { class: "fields" },
+        el("label", { class: "field" }, t("stamp_text"), text),
+        number("size", t("stamp_size"), { value: 60, min: 6, max: 300, required: true }),
+        number("opacity", t("stamp_opacity"), { value: 30, min: 5, max: 100, step: 5, required: true }),
+        pick("angle", t("stamp_angle"), [["45", t("stamp_angle_diagonal")], ["0", t("stamp_angle_flat")]]),
+        colour,
+        el("label", { class: "field" }, t("stamp_pages"), pages)),
+      el("p", { class: "note" }, t("stamp_watermark_note")),
+    ],
+    yes: t("stamp_watermark_go"),
+    submit: async (form) => {
+      const words = form.get("text").trim();
+      if (!words) return t("stamp_text_needed");
+      const size = whole(form, "size", 6, 300);
+      const opacity = whole(form, "opacity", 5, 100);
+      if (size === null || opacity === null) return t("stamp_bad_number");
+      const watermark = {
+        text: words, size, opacity: opacity / 100, angle: Number(form.get("angle")),
+        color: COLOURS[form.get("colour")], pages: form.get("pages").trim(),
+      };
+      try {
+        await invoke("watermark_pdf", { sources: paths(files), watermark });
+      } catch (e) {
+        return errorText(e);
+      }
+    },
+  });
+  text.focus();
+  text.select();
+  return dialog;
 }
