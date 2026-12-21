@@ -58,11 +58,11 @@ around `+18`.
 
 - Plugin API, Settings → Plugins screen, install-through-browser flow ([PLUGINS.md](PLUGINS.md)).
 - **Media plugin**: Opus and FLAC with Android's own codecs; ffmpeg 8.0 + LAME for MP3, Ogg Vorbis, MKV, MOV, WebM and animated GIF, and to read WMA, AIFF, AVI and FLV.
-- HEIC and AVIF encode: later (Android's HEVC encoder + HEIF muxer; no ffmpeg needed).
 
 ### v0.8.0: Security and hardening
 
 - PDF password protect and unlock.
+- HEIC and AVIF encode with Android's own encoders, in the core app (no plugin).
 - Metadata scrubber for PDF, images and audio tags.
 - Secure cleanup of the job workspace; "clear all FileKit data" action.
 - Fuzz and abuse tests: broken files, zip bombs, path traversal, huge images, 1 000-file batches.
