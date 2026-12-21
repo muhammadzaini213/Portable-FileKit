@@ -42,10 +42,21 @@ stopped() { ! kill -0 "$app_pid" 2>/dev/null; }
 
 openbox & pids+=($!)
 sleep 1
-"$app" & app_pid=$!; pids+=("$app_pid")
+# CI has a session bus without desktop services behind it. Calls to them wait for a timeout,
+# so the app runs without a bus here.
+DBUS_SESSION_BUS_ADDRESS=disabled: NO_AT_BRIDGE=1 "$app" & app_pid=$!; pids+=("$app_pid")
 # The window manager gives a new window the focus.
 ready() { [[ $(xdotool getactivewindow getwindowname 2>/dev/null) == FileKit ]]; }
-check "window" ready
+started=$SECONDS
+until ready; do
+    if ((SECONDS - started > 60)); then
+        # Where does it hang?
+        sudo -n gdb -p "$app_pid" -batch -ex 'thread apply all bt 25' 2>/dev/null | grep -E '^(Thread|#)' || true
+        fail "window"
+    fi
+    sleep 0.5
+done
+echo "ok window after $((SECONDS - started)) s"
 xdotool getactivewindow windowmove 0 0
 sleep 3
 shot 01-home
