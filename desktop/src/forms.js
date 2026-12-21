@@ -18,8 +18,9 @@ export function sheet({ title, body, yes, submit }) {
     go.disabled = true;
     const wrong = await submit(new FormData(form));
     go.disabled = false;
-    if (wrong) problem.textContent = wrong;
-    else dialog.close();
+    if (!wrong) return dialog.close();
+    problem.textContent = wrong;
+    problem.scrollIntoView({ block: "nearest" }); // a tall dialog scrolls
   });
   dialog.addEventListener("close", () => dialog.remove());
   document.body.append(dialog);
