@@ -82,7 +82,8 @@ impl Task for ImageTask {
                 file_name: name.clone(),
                 overall: index as f64 / count as f64,
             });
-            match self.one(source, &name, ctx, &mut result.errors) {
+            let done = outputs::guarded("unreadable", || self.one(source, &name, ctx, &mut result.errors));
+            match done {
                 Ok(output) => result.outputs.push(output),
                 Err(Stop::Problem(code, detail)) => result.errors.push(JobError::new(name, code, detail)),
                 Err(Stop::Cancelled) => {

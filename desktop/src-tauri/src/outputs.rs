@@ -4,6 +4,7 @@ use crate::{fs::free_path, jobs::Cancelled, picture::ImageError, trash::Trash};
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
+    panic::{catch_unwind, AssertUnwindSafe},
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
 };
@@ -58,6 +59,11 @@ pub fn stem(path: &Path) -> String {
     path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
 }
 
+/// A damaged file can make a library panic; that must not end the whole job.
+pub fn guarded<T>(code: &'static str, work: impl FnOnce() -> Result<T, Stop>) -> Result<T, Stop> {
+    catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(Stop::Problem(code, "internal error".into())))
+}
+
 /// Creates a new file called `name`, or "name (1)" …, next to `source`. If `write` fails, nothing
 /// is left behind.
 pub fn create(
@@ -67,7 +73,7 @@ pub fn create(
 ) -> Result<PathBuf, Stop> {
     let target = free_path(source.parent().unwrap_or(Path::new(".")), name);
     let mut file = File::create_new(&target)?;
-    let written = write(&mut file).and_then(|()| Ok(file.sync_all()?));
+    let written = guarded("failed", || write(&mut file)).and_then(|()| Ok(file.sync_all()?));
     drop(file);
     if let Err(stop) = written {
         let _ = fs::remove_file(&target);
@@ -84,8 +90,8 @@ pub fn create_at(
 ) -> Result<PathBuf, Stop> {
     let target = free_path(source.parent().unwrap_or(Path::new(".")), name);
     drop(File::create_new(&target)?);
-    let written =
-        write(&target).and_then(|()| Ok(OpenOptions::new().write(true).open(&target)?.sync_all()?));
+    let written = guarded("failed", || write(&target))
+        .and_then(|()| Ok(OpenOptions::new().write(true).open(&target)?.sync_all()?));
     if let Err(stop) = written {
         let _ = fs::remove_file(&target);
         return Err(stop);

@@ -55,20 +55,13 @@ async function homeView() {
 
 function tile(tool) {
   const name = t(`tool_${tool.id}`);
-  if (tool.hint) {
-    // Tools start from the files they work on.
-    const go = async () => {
-      await show("files");
-      toast(t(tool.hint, name));
-    };
-    return el("button", { type: "button", class: "tile", onclick: go },
-      el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));
-  }
-  const say = () => toast(t("coming_toast", name));
-  return el("button", { type: "button", class: "tile soon", onclick: say },
-    el("span", { class: "tile-icon" }, icon(tool.icon)),
-    el("span", { class: "tile-name" }, name),
-    el("span", { class: "tag" }, t("coming_in", tool.since)));
+  // Tools start from the files they work on.
+  const go = async () => {
+    await show("files");
+    toast(t(tool.hint, name));
+  };
+  return el("button", { type: "button", class: "tile", onclick: go },
+    el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));
 }
 
 // --- Trash ----------------------------------------------------------------------
@@ -127,8 +120,28 @@ function engines(libreOffice) {
         !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))]))];
 }
 
+/** What FileKit keeps about the user's files, and a way to clear all of it. */
+function privacy(usage) {
+  const clear = async () => {
+    if (!(await confirm({ title: t("clear_data_title"), text: t("clear_data_message"), yes: t("clear_data_confirm"), danger: true }))) return;
+    try {
+      await invoke("clear_data");
+      toast(t("clear_data_done"));
+    } catch (e) {
+      toastError(e);
+    }
+    if (page === "settings") show("settings");
+  };
+  const text = t("clear_data_summary", t("clear_data_history", usage.history), t("clear_data_recent", usage.recents),
+    t("clear_data_trash", usage.trash, formatSize(usage.trashBytes)), formatSize(usage.temporaryBytes));
+  return [el("h2", { class: "label" }, t("privacy")),
+    el("div", { class: "card rows" },
+      el("div", { class: "row" }, el("span", { class: "name" }, t("clear_data"), el("span", { class: "meta sub" }, text)),
+        button(t("clear"), clear)))];
+}
+
 async function settingsView() {
-  const [version, libreOffice] = await Promise.all([getVersion(), findLibreOffice()]);
+  const [version, libreOffice, usage] = await Promise.all([getVersion(), findLibreOffice(), invoke("data_usage")]);
   const choices = (key, current, options) =>
     el("fieldset", { class: "card choices" }, el("legend", { class: "label" }, t(key === "lang" ? "language" : "theme")),
       options.map(([value, label]) =>
@@ -148,6 +161,7 @@ async function settingsView() {
     choices("lang", langChoice(), [["system", t("follow_system")], ["en", "English"], ["id", "Bahasa Indonesia"]]),
     choices("theme", themeChoice(), [["system", t("follow_system")], ["light", t("light")], ["dark", t("dark")]]),
     engines(libreOffice),
+    privacy(usage),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("shortcuts")),
       el("dl", {}, keys.map(([key, what]) => [el("dt", {}, key), el("dd", {}, what)]))),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("about")),

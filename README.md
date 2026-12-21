@@ -46,9 +46,9 @@
 
 **Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
-**PDF passwords (Android):** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
+**PDF passwords:** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 
-**Metadata (Android):** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM, many files at once.
+**Metadata:** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM (on desktop also MKV, Ogg Vorbis and Opus), many files at once.
 
 **Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. Manage plugins in Settings → Plugins.
 
@@ -63,7 +63,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
 
-> The desktop app has the file manager, image and PDF tools so far; the [roadmap](spec/ROADMAP.md#desktop-catches-up) says when each tool arrives. It is not signed, so Windows and macOS warn before the first start.
+> The desktop app has the same tools as Android, except HEIC and AVIF. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 

@@ -153,6 +153,55 @@ impl Info {
     }
 }
 
+/// The texts in a file that are not its content.
+#[derive(Debug, Default, PartialEq)]
+pub struct Tags {
+    pub texts: Vec<(String, String)>,
+    /// Cover art.
+    pub pictures: bool,
+    pub chapters: usize,
+}
+
+pub fn tags(path: &Path) -> Result<Tags, Stop> {
+    File::open(path)?;
+    let said = command()?.arg("-i").arg(url(path)).output()?;
+    let said = String::from_utf8_lossy(&said.stderr);
+    Info::parse(&said).ok_or(Stop::code("media_unreadable"))?;
+    Ok(Tags::parse(&said))
+}
+
+impl Tags {
+    /// Lines such as "    title           : My song" that follow "  Metadata:".
+    fn parse(text: &str) -> Self {
+        let mut tags = Self::default();
+        // Chapters and covers have texts too, but those are not worth showing.
+        let (mut own, mut texts) = (true, false);
+        for line in text.lines().map(str::trim_start) {
+            if line.starts_with("Metadata:") {
+                texts = own;
+            } else if line.starts_with("Stream #") {
+                let cover = line.contains("(attached pic)");
+                tags.pictures |= cover;
+                (own, texts) = (!cover, false);
+            } else if line.starts_with("Chapter #") {
+                tags.chapters += 1;
+                (own, texts) = (false, false);
+            } else if ["Duration:", "Chapters:", "Side data:", "Program "].iter().any(|s| line.starts_with(s))
+            {
+                texts = false;
+            } else if let Some((name, value)) = line.split_once(": ").filter(|_| texts) {
+                if !name.is_empty() {
+                    tags.texts.push((name.trim_end().into(), value.into()));
+                } else if let Some((_, text)) = tags.texts.last_mut() {
+                    // The next line of the same text.
+                    *text = format!("{text}\n{value}");
+                }
+            }
+        }
+        tags
+    }
+}
+
 /// "00:01:02.50" as seconds.
 fn seconds(time: &str) -> Option<f64> {
     time.trim().split(':').try_fold(0.0, |sum, part| Some(sum * 60.0 + part.parse::<f64>().ok()?))
@@ -360,6 +409,38 @@ pub fn convert(
     Ok(if short && info.exact && !from_video { Made::CutShort } else { Made::Whole })
 }
 
+/// Copies the sound, pictures and subtitles as they are into a new file of the kind `format`,
+/// without tags, cover art and chapters.
+pub fn copy_without_tags(
+    source: &Path,
+    target: &Path,
+    format: &str,
+    video: bool,
+    tick: &dyn Fn(Option<f64>) -> Result<(), Cancelled>,
+) -> Result<Made, Stop> {
+    let info = Info::of(source)?;
+    if !video && info.audio.is_none() {
+        return Err(Stop::code("media_no_audio"));
+    }
+    let mut command = command()?;
+    command.args(["-y", "-v", "error", "-nostats", "-progress", "pipe:1", "-i"]).arg(url(source));
+    let wanted: &[&str] = if video { &["0:V?", "0:a?", "0:s?"] } else { &["0:a"] };
+    wanted.iter().for_each(|streams| {
+        command.args(["-map", streams]);
+    });
+    command.args(["-c", "copy", "-map_metadata", "-1", "-map_chapters", "-1", "-fflags", "+bitexact"]);
+    if matches!(format, "ipod" | "mp4" | "mov" | "3gp") {
+        command.args(["-movflags", "+faststart"]);
+    }
+    command.args(["-f", format]).arg(url(target));
+    let (time, frames) = run(command, info.duration, tick)?;
+    if time <= 0.0 && frames == 0 {
+        return Err(Stop::code("media_unreadable"));
+    }
+    let short = info.duration - time > 1.0 + info.duration * 0.05;
+    Ok(if short && info.exact { Made::CutShort } else { Made::Whole })
+}
+
 /// Runs ffmpeg to its end. Returns how many seconds and pictures it wrote.
 fn run(
     mut command: Command,
@@ -494,6 +575,65 @@ pub mod testing {
         fs::remove_file(pictures).unwrap();
         fs::remove_file(sound).unwrap();
         path
+    }
+
+    fn ffmpeg(work: impl FnOnce(&mut Command)) {
+        let mut command = command().unwrap();
+        command.args(["-y", "-v", "error"]);
+        work(&mut command);
+        let said = command.output().unwrap();
+        assert!(said.status.success(), "{}", String::from_utf8_lossy(&said.stderr));
+    }
+
+    /// A tone of 2 seconds with a title.
+    pub fn tagged(dir: &Path, name: &str, format: &str) -> PathBuf {
+        let (sound, path) = (dir.join("tone.tmp"), dir.join(name));
+        tone(&sound, 2);
+        ffmpeg(|c| {
+            c.arg("-i").arg(&sound).args(["-strict", "-2", "-ar", "48000", "-metadata", "title=Secret"]);
+            if format == "ogg" {
+                c.args(["-c:a", "vorbis"]);
+            }
+            c.args(["-f", format]).arg(&path);
+        });
+        fs::remove_file(sound).unwrap();
+        path
+    }
+
+    /// The same content with the same tags in another container.
+    pub fn copy(source: &Path, target: &Path, format: &str) {
+        ffmpeg(|c| {
+            c.arg("-i").arg(source).args(["-c", "copy", "-f", format]).arg(target);
+        });
+    }
+
+    /// Whether two files look and sound the same. Players may round the length of the end.
+    pub fn same_content(a: &Path, b: &Path) -> bool {
+        let (a, b) = (content(a), content(b));
+        a.len() == b.len()
+            && a.iter().zip(&b).all(|(a, b)| {
+                let common = a.len().min(b.len());
+                common > a.len().max(b.len()) * 9 / 10 && a[..common] == b[..common]
+            })
+    }
+
+    /// The pictures and the sound as they are decoded.
+    fn content(path: &Path) -> Vec<Vec<u8>> {
+        const WAV_HEADER: usize = 44;
+        let raw = path.with_extension("raw.tmp");
+        let info = Info::of(path).unwrap();
+        let decode = |map: &str, codec: &str, format: &str, skip: usize| {
+            let options = ["-map", map, "-c", codec, "-map_metadata", "-1", "-fflags", "+bitexact"];
+            ffmpeg(|c| {
+                c.arg("-i").arg(path).args(options).args(["-f", format]).arg(&raw);
+            });
+            let bytes = fs::read(&raw).unwrap();
+            fs::remove_file(&raw).unwrap();
+            bytes[skip..].to_vec()
+        };
+        let pictures = info.video.is_some().then(|| decode("0:V:0", "rawvideo", "rawvideo", 0));
+        let sound = info.audio.is_some().then(|| decode("0:a:0", "pcm_s16le", "wav", WAV_HEADER));
+        pictures.into_iter().chain(sound).collect()
     }
 
     /// Everything ffmpeg says about a file.

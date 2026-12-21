@@ -1,5 +1,4 @@
-// The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick for a
-// tool; one without it is not on desktop yet. `since` is the version that brings it.
+// The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick.
 export const TOOLS = [
   { id: "convert", icon: "tool_convert", hint: "images_pick" },
   { id: "compress", icon: "tool_compress", hint: "files_pick" },
@@ -13,8 +12,8 @@ export const TOOLS = [
   { id: "extract", icon: "tool_unarchive", hint: "archives_pick" },
   { id: "audio", icon: "tool_audio", hint: "audio_pick" },
   { id: "video", icon: "tool_video", hint: "video_pick" },
-  { id: "protect_pdf", icon: "tool_lock", since: "1.7" },
-  { id: "unlock_pdf", icon: "tool_unlock", since: "1.7" },
-  { id: "metadata", icon: "tool_metadata", since: "1.7" },
+  { id: "protect_pdf", icon: "tool_lock", hint: "pdf_pick" },
+  { id: "unlock_pdf", icon: "tool_unlock", hint: "pdf_pick" },
+  { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];

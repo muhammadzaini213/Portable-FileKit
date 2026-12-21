@@ -6,7 +6,7 @@ use crate::{
     fs::OpError,
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
     outputs::{self, Stop},
-    pdf::{self, PageSize, Pick, Scale},
+    pdf::{self, Allow, PageSize, Pick, Scale},
     picture::{encode, Level, Settings},
     trash::Trash,
 };
@@ -56,6 +56,15 @@ pub enum Tool {
         keep_metadata: bool,
         trash: Option<Arc<Mutex<Trash>>>,
     },
+    /// Passwords stay in memory; they never get into the history.
+    Protect {
+        open: String,
+        owner: String,
+        allow: Allow,
+    },
+    Unlock {
+        password: String,
+    },
 }
 
 pub struct PdfTask {
@@ -72,6 +81,8 @@ impl Task for PdfTask {
             Tool::Pages(_) => "pdf_edit",
             Tool::Split(_) => "split_pdf",
             Tool::Compress { .. } => "compress_pdf",
+            Tool::Protect { .. } => "protect_pdf",
+            Tool::Unlock { .. } => "unlock_pdf",
         }
     }
 
@@ -213,6 +224,12 @@ impl PdfTask {
                         });
                     })
                 }
+                Tool::Protect { open, owner, allow } => {
+                    protect(source, open, owner, *allow).map(|output| result.outputs.push(output))
+                }
+                Tool::Unlock { password } => {
+                    unlock(source, password).map(|output| result.outputs.push(output))
+                }
                 Tool::FromImages { .. } | Tool::Merge => unreachable!("these work on all files at once"),
             };
             match done {
@@ -296,6 +313,24 @@ fn compress(
             return Err(Stop::code("not_smaller"));
         }
         Ok(())
+    })
+}
+
+fn protect(source: &Path, open: &str, owner: &str, allow: Allow) -> Result<PathBuf, Stop> {
+    let mut doc = pdf::load(source).map_err(|stop| match stop {
+        Stop::Problem("pdf_encrypted", detail) => Stop::Problem("pdf_already_protected", detail),
+        stop => stop,
+    })?;
+    pdf::protect(&mut doc, open, owner, allow)?;
+    outputs::create(source, &format!("{} (protected).pdf", outputs::stem(source)), |file| {
+        pdf::write(&mut doc, file)
+    })
+}
+
+fn unlock(source: &Path, password: &str) -> Result<PathBuf, Stop> {
+    let mut doc = pdf::unlock(source, password)?;
+    outputs::create(source, &format!("{} (unlocked).pdf", outputs::stem(source)), |file| {
+        pdf::write(&mut doc, file)
     })
 }
 
@@ -395,6 +430,25 @@ mod tests {
         let path = t.path().join(name);
         doc.save(&path).unwrap();
         path
+    }
+
+    /// The encryption of PDF 1.4: no password to open, but limits.
+    fn old_lock(t: &TempDir, path: &Path) -> PathBuf {
+        let mut doc = Document::load(path).unwrap();
+        let id = || Object::string_literal("0123456789abcdef");
+        doc.trailer.set("ID", vec![id(), id()]);
+        let version = lopdf::EncryptionVersion::V2 {
+            document: &doc,
+            owner_password: "owner",
+            user_password: "",
+            key_length: 128,
+            permissions: lopdf::Permissions::PRINTABLE,
+        };
+        let state = lopdf::EncryptionState::try_from(version).unwrap();
+        doc.encrypt(&state).unwrap();
+        let locked = t.path().join("locked.pdf");
+        doc.save(&locked).unwrap();
+        locked
     }
 
     fn noise(w: u32, h: u32) -> RgbImage {
@@ -606,22 +660,75 @@ mod tests {
         assert!(again.outputs.is_empty() && again.errors[0].code == "not_smaller", "{:?}", again.errors);
         assert_eq!(fs::read_dir(t.path()).unwrap().count(), 2, "nothing is left behind");
 
-        // Without a password to open, but with limits.
-        let mut doc = Document::load(&a).unwrap();
-        let id = || Object::string_literal("0123456789abcdef");
-        doc.trailer.set("ID", vec![id(), id()]);
-        let version = lopdf::EncryptionVersion::V2 {
-            document: &doc,
-            owner_password: "owner",
-            user_password: "",
-            key_length: 128,
-            permissions: lopdf::Permissions::PRINTABLE,
-        };
-        let state = lopdf::EncryptionState::try_from(version).unwrap();
-        doc.encrypt(&state).unwrap();
-        let locked = t.path().join("locked.pdf");
-        doc.save(&locked).unwrap();
+        let locked = old_lock(&t, &a);
         assert_eq!(run(&[&locked], Tool::Split(Split::Every(1))).errors[0].code, "pdf_encrypted");
+    }
+
+    const ALL: Allow = Allow { print: true, copy: true, edit: true };
+
+    fn protect(source: &PathBuf, open: &str, owner: &str, allow: Allow) -> JobResult {
+        run(&[source], Tool::Protect { open: open.into(), owner: owner.into(), allow })
+    }
+
+    fn unlock(source: &PathBuf, password: &str) -> JobResult {
+        run(&[source], Tool::Unlock { password: password.into() })
+    }
+
+    /// Opens a PDF with the other PDF library than the one that encrypted it.
+    fn opens(path: &Path, password: &str) -> bool {
+        Pdf::new_with_password(fs::read(path).unwrap(), password).is_ok()
+    }
+
+    #[test]
+    fn protects_and_unlocks() {
+        let t = TempDir::new();
+        let a = sample(&t, "a.pdf", &[RED, GREEN]);
+        let locked = protect(&a, "rahasia é", "", ALL).outputs.remove(0);
+        assert_eq!(locked, t.path().join("a (protected).pdf"));
+        assert!(opens(&locked, "rahasia é") && !opens(&locked, "") && !opens(&locked, "wrong"));
+        let bytes = fs::read(&locked).unwrap();
+        assert!(!bytes.windows(12).any(|w| w == b"Secret title") && !bytes.windows(4).any(|w| w == b" re "));
+
+        assert_eq!(protect(&locked, "x", "", ALL).errors[0].code, "pdf_already_protected");
+        assert_eq!(unlock(&locked, "wrong").errors[0].code, "pdf_wrong_password");
+        assert_eq!(unlock(&a, "x").errors[0].code, "pdf_not_protected");
+        let open = unlock(&locked, "rahasia é").outputs.remove(0);
+        assert_eq!(open, t.path().join("a (protected) (unlocked).pdf"));
+        assert_eq!(pages(&open), pages(&a));
+        assert_eq!(pdf::info(&pdf::load(&open).unwrap()).0, [("Title".into(), "Secret title".into())]);
+        assert_eq!(fs::read_dir(t.path()).unwrap().count(), 3, "nothing else is left behind");
+    }
+
+    #[test]
+    fn limits_need_the_owner_password() {
+        let t = TempDir::new();
+        let a = sample(&t, "a.pdf", &[RED]);
+        let allow = Allow { print: true, copy: false, edit: false };
+        let limited = protect(&a, "", "owner", allow).outputs.remove(0);
+        assert!(opens(&limited, ""), "anyone may read it");
+        let state = Document::load(&limited).unwrap().encryption_state.unwrap();
+        let allowed = state.permissions();
+        assert!(
+            allowed.contains(lopdf::Permissions::PRINTABLE | lopdf::Permissions::COPYABLE_FOR_ACCESSIBILITY)
+        );
+        assert!(!allowed.intersects(lopdf::Permissions::COPYABLE | lopdf::Permissions::FILLABLE));
+        assert_eq!(unlock(&limited, "wrong").errors[0].code, "pdf_wrong_password");
+        assert_eq!(unlock(&limited, "owner").outputs.len(), 1);
+
+        // Both passwords work, and nobody knows an owner password that was not chosen.
+        let both = protect(&a, "open", "owner", allow).outputs.remove(0);
+        assert_eq!((unlock(&both, "open").outputs.len(), unlock(&both, "owner").outputs.len()), (1, 1));
+        let nobody = protect(&a, "", "", allow).outputs.remove(0);
+        assert_eq!(unlock(&nobody, "owner").errors[0].code, "pdf_wrong_password");
+    }
+
+    #[test]
+    fn unlocks_the_older_encryption() {
+        let t = TempDir::new();
+        let a = sample(&t, "a.pdf", &[BLUE]);
+        let locked = old_lock(&t, &a);
+        assert_eq!(unlock(&locked, "wrong").errors[0].code, "pdf_wrong_password");
+        assert_eq!(pages(&unlock(&locked, "owner").outputs[0]), pages(&a));
     }
 
     #[test]

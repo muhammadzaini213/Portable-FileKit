@@ -143,7 +143,8 @@ impl ArchiveTask {
         }
         let folder = free_path(source.parent().unwrap_or(Path::new(".")), &base);
         fs::create_dir(&folder)?;
-        if let Err(stop) = unpacking.unpack(format, &folder, password) {
+        let unpacked = outputs::guarded("archive_unreadable", || unpacking.unpack(format, &folder, password));
+        if let Err(stop) = unpacked {
             let _ = delete_tree(&folder);
             return Err(stop);
         }
@@ -159,7 +160,7 @@ impl ArchiveTask {
     ) -> Result<Made, Stop> {
         let content = workspace.join("content");
         fs::create_dir_all(&content)?;
-        let made = self.repack(source, to, &content, progress);
+        let made = outputs::guarded("archive_unreadable", || self.repack(source, to, &content, progress));
         let _ = delete_tree(&content);
         made
     }

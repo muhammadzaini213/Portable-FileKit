@@ -1,7 +1,10 @@
 //! Small JSON files in the app's data folder.
 
 use serde::{de::DeserializeOwned, Serialize};
-use std::{fs, io, path::Path};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 /// Reads `path`; a missing file gives the default. A damaged file is kept as `*.broken`
 /// instead of being overwritten by the next write.
@@ -23,6 +26,16 @@ pub fn write<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, serde_json::to_vec(value)?)?;
     fs::rename(&tmp, path)
+}
+
+/// The files that `read` set aside and that a crash during `write` left behind.
+pub fn leftovers(dir: &Path) -> Vec<PathBuf> {
+    let entries = fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path());
+    let left = |p: &PathBuf| {
+        let name = p.file_name().unwrap_or_default().to_string_lossy();
+        name.ends_with(".json.broken") || name.ends_with(".json.tmp")
+    };
+    entries.filter(left).collect()
 }
 
 pub fn now_ms() -> u64 {

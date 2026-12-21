@@ -29,7 +29,7 @@ export function sheet({ title, body, yes, submit }) {
   dialog.showModal();
   // A dialog gives the focus to its first control, which may be an option that is not chosen, or
   // a button inside a list.
-  (form.querySelector("input[type=radio]:checked") ?? (form.querySelector(".order") && go))?.focus();
+  (form.querySelector("input[type=radio]:checked") ?? (form.querySelector(".order, .found") && go))?.focus();
   return dialog;
 }
 
@@ -40,6 +40,17 @@ export const radio = (name, value, label, hint, checked = false) =>
 export const toggle = (name, label, hint, checked = true) =>
   el("label", { class: "option" }, el("input", { type: "checkbox", name, checked }),
     el("span", {}, label, hint && el("span", { class: "note" }, hint)));
+
+/** Password fields as { name: label }, and one switch that shows what is typed in all of them. */
+export function passwords(labels) {
+  const inputs = Object.entries(labels).map(([name, label]) =>
+    [label, el("input", { class: "input", type: "password", name, autocomplete: "off", spellcheck: "false" })]);
+  const show = (e) => inputs.forEach(([, input]) => (input.type = e.target.checked ? "text" : "password"));
+  return {
+    fields: inputs.map(([label, input]) => el("label", { class: "field" }, label, input)),
+    show: el("label", { class: "option" }, el("input", { type: "checkbox", onchange: show }), el("span", {}, t("password_show"))),
+  };
+}
 
 export const number = (name, label, props = {}) =>
   el("label", { class: "field" }, label, el("input", { class: "input", type: "number", name, min: "1", step: "1", ...props }));

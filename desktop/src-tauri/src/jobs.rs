@@ -30,7 +30,7 @@ pub enum JobState {
 }
 
 impl JobState {
-    fn finished(self) -> bool {
+    pub fn finished(self) -> bool {
         !matches!(self, Self::Queued | Self::Running)
     }
 }
@@ -259,6 +259,30 @@ impl JobEngine {
         self.shared.edit_history(|records| records.retain(|r| !r.state.finished()));
     }
 
+    /// Forgets everything about the user's files: finished jobs, recent files, and what a crash
+    /// left behind. Returns false, and does nothing, while a job runs.
+    pub fn clear_all(&self) -> bool {
+        // Held to the end, so that no job starts meanwhile.
+        let active = lock(&self.shared.active);
+        if !active.is_empty() {
+            return false;
+        }
+        self.clear_history();
+        {
+            let _guard = lock(&self.shared.recents);
+            let _ = fs::remove_file(self.shared.recents_file());
+        }
+        self.temporary().iter().for_each(|path| drop(delete_tree(path)));
+        true
+    }
+
+    /// Work folders and damaged lists. There are none unless something went wrong.
+    pub fn temporary(&self) -> Vec<PathBuf> {
+        let mut found = store::leftovers(&self.shared.data);
+        found.extend(Some(self.shared.data.join("jobs")).filter(|p| p.exists()));
+        found
+    }
+
     /// Files that jobs made, newest first; the ones that are gone are left out.
     pub fn recents(&self) -> Vec<PathBuf> {
         let _guard = lock(&self.shared.recents);
@@ -435,6 +459,37 @@ mod tests {
     }
 
     const WAIT: Duration = Duration::from_secs(10);
+
+    #[test]
+    fn clears_everything_but_not_during_a_job() {
+        let t = TempDir::new();
+        let (engine, finished, _quit) = engine(t.path());
+        let made = t.file("made.txt", "x");
+        let output = made.clone();
+        engine.submit(task(move |_| Ok(JobResult { outputs: vec![output.clone()], ..Default::default() })));
+        finished.recv_timeout(WAIT).unwrap();
+        while !engine.is_idle() {
+            thread::yield_now();
+        }
+        t.file("history.json.broken", "a name");
+        t.file("jobs/old/half.pdf", "x");
+        assert_eq!((engine.history().len(), engine.recents().len(), engine.temporary().len()), (1, 1, 2));
+
+        let id = engine.submit(task(|ctx| loop {
+            ctx.check_cancelled()?;
+            thread::yield_now();
+        }));
+        assert!(!engine.clear_all());
+        assert_eq!(engine.recents().len(), 1);
+        engine.cancel(&id);
+        finished.recv_timeout(WAIT).unwrap();
+        while !engine.is_idle() {
+            thread::yield_now();
+        }
+        assert!(engine.clear_all());
+        assert_eq!((engine.history().len(), engine.recents().len(), engine.temporary().len()), (0, 0, 0));
+        assert!(made.exists(), "files of the user stay");
+    }
 
     #[test]
     fn runs_and_remembers() {

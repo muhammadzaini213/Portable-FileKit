@@ -200,3 +200,13 @@ button.row:hover { background: var(--accent-bg); }
 .menu svg { width: 18px; height: 18px; color: var(--muted); }
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 0; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 80vw; padding: 10px 18px; background: var(--text); color: var(--bg); border-radius: 12px; z-index: 30; overflow-wrap: anywhere; }
+
+/* What the metadata dialog found, file by file. */
+.found { max-height: 46vh; overflow: auto; margin: 8px 0 12px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.found section { padding: 8px 0; }
+.found section + section { border-top: 1px solid var(--border); }
+.found h3 { margin: 0 0 4px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; }
+.found dt { color: var(--muted); }
+.found dd { margin: 0; overflow-wrap: anywhere; }
+.found p { margin: 0; }

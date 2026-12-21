@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "1.6.0"
+version = "1.7.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
@@ -23,6 +23,7 @@ base64 = "0.22" # previews of PDF pages for the window
 bzip2 = "0.6"
 chrono = { version = "0.4", default-features = false, features = ["clock"] } # ZIP files keep local time
 flate2 = "1"
+getrandom = "0.4" # keys for protected PDFs
 hayro = "0.10" # draws PDF pages
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
 imagequant = "4" # palettes for smaller PNG files
@@ -39,6 +40,10 @@ zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2" # stops LibreOffice together with what it started
+
+# Tests decode images and draw pages; without this the libraries are ten times as slow.
+[profile.dev.package."*"]
+opt-level = 2
 
 [profile.release]
 codegen-units = 1

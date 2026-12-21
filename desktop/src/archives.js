@@ -1,5 +1,5 @@
 // The archive dialogs: make an archive, extract archives, and convert them to another kind.
-import { radio, sheet, start } from "./forms.js";
+import { passwords, radio, sheet, start } from "./forms.js";
 import { t } from "./i18n.js";
 import { el } from "./ui.js";
 
@@ -26,12 +26,9 @@ const paths = (files) => files.map((f) => f.path);
 const options = (name, ids, label, first = ids[0]) =>
   el("div", { class: "options grid-options" }, ids.map((id) => radio(name, id, label(id), null, id === first)));
 
-/** A password field with a button-like switch that shows what is typed. */
 function passwordField(label) {
-  const input = el("input", { class: "input", type: "password", name: "password", autocomplete: "off", spellcheck: "false" });
-  const show = el("label", { class: "option" },
-    el("input", { type: "checkbox", onchange: (e) => (input.type = e.target.checked ? "text" : "password") }), el("span", {}, t("password_show")));
-  return el("div", { class: "fields" }, el("label", { class: "field" }, label, input), show);
+  const { fields, show } = passwords({ password: label });
+  return el("div", { class: "fields" }, fields, show);
 }
 
 function createDialog(files) {
