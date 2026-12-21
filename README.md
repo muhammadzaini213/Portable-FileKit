@@ -57,7 +57,11 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | Platform | File | Requires |
 |---|---|---|
 | Android | `FileKit.apk` | Android 8.0 (API 26) or newer |
-| Linux, Windows, macOS | not released yet | build from source below |
+| Windows (preview) | `FileKit_…-setup.exe` or `.msi` | Windows 10 or newer, 64-bit |
+| macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
+| Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
+
+> The desktop app only browses folders so far. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 
@@ -65,7 +69,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 
 ## Roadmap
 
-Planned up to `v1.0.0` — see [spec/ROADMAP.md](spec/ROADMAP.md) and the [milestones](https://github.com/muhammadzaini213/Portable-FileKit/milestones).
+`v1.0.0` is out for Android; what comes next is in [spec/ROADMAP.md](spec/ROADMAP.md) and the [milestones](https://github.com/muhammadzaini213/Portable-FileKit/milestones).
 
 | Spec | Content |
 |---|---|
@@ -100,12 +104,14 @@ Needs the Android SDK with `build-tools;34.0.0` and `platforms;android-34` in `A
 
 ```bash
 cd desktop
-npm install                  # 1. Tauri CLI, Vite, @tauri-apps/api
+npm ci                       # 1. Tauri CLI, Vite, @tauri-apps/api
 npm run tauri dev            # 2. run with hot reload
 npm run tauri build          # 3. installers in src-tauri/target/release/bundle
 ```
 
 Needs Node 20+, stable Rust and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/) (`webkit2gtk-4.1` on Linux).
+
+GitHub Actions ([desktop.yml](.github/workflows/desktop.yml)) builds the installers for every pull request that touches the desktop app, and attaches them to the release for every `v*` tag.
 
 > Icons in `src-tauri/icons/` are placeholders — regenerate the full set with `npm run tauri icon path/to/icon.png`.
 

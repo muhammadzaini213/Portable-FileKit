@@ -136,6 +136,22 @@ def cargo_target(path: Path, v: Version, write: bool) -> dict:
     return {"[package].version": (m.group(1), v.base)}
 
 
+def cargo_lock_target(path: Path, v: Version, write: bool) -> dict:
+    """The project's own package in Cargo.lock; cargo build --locked fails when it is stale."""
+    toml = path.with_name("Cargo.toml")
+    name = re.search(r'(?ms)^\[package\].*?^name\s*=\s*"([^"]*)"', toml.read_text()) if toml.exists() else None
+    if not name:
+        return {}
+    text = path.read_text()
+    m = re.search(rf'(?m)^name = "{re.escape(name.group(1))}"\nversion = "([^"]*)"', text)
+    if not m:
+        return {}
+    if write:
+        start, end = m.span(1)
+        path.write_text(text[:start] + v.base + text[end:])
+    return {f"{name.group(1)}.version": (m.group(1), v.base)}
+
+
 def manifest_target(path: Path, v: Version, write: bool) -> dict:
     text = path.read_text()
     out = {}
@@ -193,6 +209,7 @@ TARGETS = [
     ("package-lock.json", json_target),
     ("tauri.conf.json", json_target),
     ("Cargo.toml", cargo_target),
+    ("Cargo.lock", cargo_lock_target),
     ("AndroidManifest.xml", manifest_target),
     ("build.gradle", gradle_target),
     ("build.gradle.kts", gradle_target),

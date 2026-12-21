@@ -1,0 +1,157 @@
+# Builds the desktop app for Linux, Windows and macOS.
+#
+# Pull requests and main: build, start the app once, keep the installers for 7 days.
+# Tags v*:                the same, then attach the installers to the GitHub release.
+name: Desktop
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: &paths
+      - "desktop/**"
+      - "scripts/version.py"
+      - "VERSION"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Version check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every manifest matches VERSION
+        run: python3 scripts/version.py check
+      - name: The tag matches VERSION
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04 # the oldest runner, so the app also starts on older distributions
+            target: x86_64-unknown-linux-gnu
+          - name: Windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: macOS
+            os: macos-latest
+            target: universal-apple-darwin
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    env:
+      BUNDLE: src-tauri/target/${{ matrix.target }}/release/bundle
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf xvfb
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "$RUNNER_OS" = macOS ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          else
+            rustup target add ${{ matrix.target }}
+          fi
+
+      # Release builds start clean: nothing a pull request cached ends up in an installer.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/src-tauri/target
+          key: desktop-${{ matrix.target }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Remove installers of an earlier build
+        run: rm -rf "$BUNDLE"
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run tauri -- build --ci --target ${{ matrix.target }} -- --locked
+
+      - name: Start the app
+        run: |
+          case "$RUNNER_OS" in
+            Linux)   xvfb-run -a src-tauri/target/${{ matrix.target }}/release/filekit & ;;
+            Windows) src-tauri/target/${{ matrix.target }}/release/filekit.exe & ;;
+            macOS)   "$BUNDLE/macos/FileKit.app/Contents/MacOS/filekit" & ;;
+          esac
+          app=$!
+          sleep 15
+          kill -0 "$app" # still running: it did not crash at start
+          kill "$app" || true
+
+      - name: Collect the installers
+        run: |
+          mkdir -p out
+          find "$BUNDLE" -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
+            -o -name '*-setup.exe' -o -name '*.msi' -o -name '*.dmg' \) -exec cp {} out/ \;
+          ls -l out
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.name }}
+          path: desktop/out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Attach to the release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - name: Upload the installers and their checksums
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS-desktop.txt
+          cat SHA256SUMS-desktop.txt
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" * --clobber
