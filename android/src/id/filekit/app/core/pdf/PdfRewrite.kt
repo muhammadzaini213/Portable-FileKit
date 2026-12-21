@@ -5,8 +5,8 @@ import java.io.File
 
 /**
  * Writes a whole PDF again with every object it uses: pages, links, bookmarks and form fields
- * stay. Used to add or remove a password and to remove metadata, where [PdfOps] (which builds
- * a new document out of pages) would lose them.
+ * stay. Used to compress, to add or remove a password and to remove metadata, where
+ * [PdfOps.write] (which builds a new document out of pages) would lose them.
  */
 internal object PdfRewrite {
 
@@ -14,11 +14,14 @@ internal object PdfRewrite {
     /** Who wrote a comment and when; a form field needs its /T. */
     private val COMMENT_KEYS = setOf("T", "M", "CreationDate", "NM")
 
+    /** [replace] may give another stream for the object with this id, or null to copy it as it is. */
     fun write(
         doc: PdfDoc,
         out: File,
         encryptor: PdfEncryptor? = null,
         dropMetadata: Boolean = false,
+        cleanComments: Boolean = dropMetadata,
+        replace: (id: Int, stream: P.Stream) -> P.Stream? = { _, _ -> null },
         checkCancelled: () -> Unit = {},
     ) {
         val root = doc.rootRef ?: throw PdfUnreadable("no catalog")
@@ -33,7 +36,7 @@ internal object PdfRewrite {
             is P.Ref -> P.Ref(newId(v.id))
             is P.Arr -> P.Arr(v.items.map { map(it) })
             is P.Dict -> {
-                val comment = dropMetadata && isComment(doc, v)
+                val comment = cleanComments && isComment(doc, v)
                 P.Dict(LinkedHashMap<String, P>().also { m ->
                     for ((k, x) in v.map) {
                         if (dropMetadata && k in METADATA_KEYS) continue
@@ -54,7 +57,8 @@ internal object PdfRewrite {
             while (i < order.size) { // grows while objects are read
                 if (i % 64 == 0) checkCancelled()
                 val old = order[i++]
-                var value = map(doc.obj(old) ?: P.Null)
+                val source = doc.obj(old) ?: P.Null
+                var value = map((source as? P.Stream)?.let { replace(old, it) } ?: source)
                 if (old == root.id && encryptor != null) value = withExtension(value)
                 if (encryptor != null) value = encryptor.encrypt(value)
                 offsets += o.count

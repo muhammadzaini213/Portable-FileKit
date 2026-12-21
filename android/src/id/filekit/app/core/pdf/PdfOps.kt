@@ -13,26 +13,39 @@ import java.io.File
 /** One source page in the output, with extra rotation in degrees (clockwise). */
 data class PagePick(val doc: PdfDoc, val index: Int, val rotation: Int = 0)
 
-data class PdfWriteOptions(
-    /** Recompress images and drop unused objects; null copies pages without touching images. */
-    val compress: Level? = null,
-    val greyscale: Boolean = false,
-    val keepMetadata: Boolean = false,
-)
-
-/**
- * Writes pages from one or more PDFs into a new PDF. Pages keep their vectors, fonts and text;
- * only the objects each page needs are copied, so unused objects, old revisions and the original
- * metadata are dropped. Classic xref table output, no object streams.
- */
+/** Classic xref table output, no object streams. */
 object PdfOps {
 
-    fun write(out: File, picks: List<PagePick>, options: PdfWriteOptions = PdfWriteOptions()) {
+    /**
+     * Writes pages from one or more PDFs into a new PDF. Pages keep their vectors, fonts, text,
+     * links and comments; only the objects each page needs are copied, so unused objects, old
+     * revisions and the original metadata are dropped. Form fields keep their look and value,
+     * but there is no form around them any more.
+     */
+    fun write(out: File, picks: List<PagePick>) {
         if (picks.isEmpty()) throw PdfUnreadable("no pages")
-        PdfFile(out).use { Writer(it, options).write(picks) }
+        PdfFile(out).use { Writer(it).write(picks) }
     }
 
-    private class Writer(private val file: PdfFile, private val opts: PdfWriteOptions) {
+    /**
+     * Makes the images smaller and drops unused objects. Everything else stays: text, links,
+     * comments, bookmarks and forms.
+     */
+    fun compress(
+        doc: PdfDoc,
+        out: File,
+        level: Level,
+        greyscale: Boolean = false,
+        keepMetadata: Boolean = false,
+        checkCancelled: () -> Unit = {},
+    ) {
+        val masks = doc.maskIds() // they have to stay grey and exact
+        PdfRewrite.write(doc, out, dropMetadata = !keepMetadata, cleanComments = false, checkCancelled = checkCancelled, replace = { id, stream ->
+            if (id in masks) null else PdfImages.recompress(doc, stream, level, greyscale)
+        })
+    }
+
+    private class Writer(private val file: PdfFile) {
         private val maps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val pageMaps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val firstPageOf = HashMap<PdfDoc, Int>()
@@ -74,6 +87,8 @@ object PdfOps {
                 if (resources != null) dict["Resources"] = copyValue(src, resources)
                 val contents = page.dict["Contents"]
                 if (contents != null) dict["Contents"] = copyValue(src, contents)
+                page.dict["Group"]?.let { dict["Group"] = copyValue(src, it) }
+                copyAnnots(src, page, pageIds[i])?.let { dict["Annots"] = it }
                 val baseRot = (src.resolve(page.dict["Rotate"]) as? P.Num)?.int ?: 0
                 val rot = ((baseRot + pick.rotation) % 360 + 360) % 360
                 if (rot != 0) dict["Rotate"] = P.Num(rot.toString())
@@ -88,38 +103,70 @@ object PdfOps {
             val catalog = LinkedHashMap<String, P>()
             catalog["Type"] = P.Name("Catalog")
             catalog["Pages"] = P.Ref(pagesId)
-            if (opts.keepMetadata) {
-                val src = resolved.first().first.doc
-                val (info, metadata) = src.metadata()
-                if (info != null) {
-                    infoId = reserve()
-                    set(infoId!!, copyValue(src, info))
-                }
-                if (metadata != null) catalog["Metadata"] = copyValue(src, metadata)
-            }
             while (pending.isNotEmpty()) {
                 val (doc, value, id) = pending.removeFirst()
                 set(id, if (value == null) P.Null else copyValue(doc, value))
             }
             val catalogId = reserve()
             set(catalogId, P.Dict(catalog))
-            file.finish(catalogId, infoId)
+            file.finish(catalogId)
         }
 
-        private var infoId: Int? = null
+        /** Links, comments and form fields of one page, as new objects that belong to page [pageId]. */
+        private fun copyAnnots(doc: PdfDoc, page: PdfDoc.Page, pageId: Int): P.Arr? {
+            val items = (doc.resolve(page.dict["Annots"]) as? P.Arr)?.items ?: return null
+            val annots = items.mapNotNull { item -> doc.dict(item)?.let { item to it } }
+            // All ids first: a comment and its pop-up refer to each other. A page that is taken
+            // twice gets its own copies.
+            val map = maps.getOrPut(doc) { HashMap() }
+            val ids = annots.map { (item, _) -> reserve().also { if (item is P.Ref) map[item.id] = it } }
+            for ((i, annot) in annots.withIndex()) {
+                val copy = copyValue(doc, standalone(doc, annot.second)) as P.Dict
+                set(ids[i], P.Dict(copy.map + ("P" to P.Ref(pageId))))
+            }
+            return P.Arr(ids.map { P.Ref(it) })
+        }
+
+        /** An annotation without what only works inside its old document. */
+        private fun standalone(doc: PdfDoc, annot: P.Dict): P.Dict {
+            val out = LinkedHashMap(annot.map)
+            // Names of destinations are kept in the old catalog.
+            annot["Dest"]?.let { out["Dest"] = doc.destination(it) ?: P.Null }
+            val action = doc.dict(annot["A"])
+            val kind = doc.name(action?.get("S"))
+            if (action != null && kind == "GoTo") {
+                out["A"] = P.Dict(action.map - "SD" + ("D" to (doc.destination(action["D"]) ?: P.Null)))
+            }
+            if (doc.name(annot["Subtype"]) == "Widget") {
+                // The parent field leads to the fields of all other pages: take what it says instead.
+                var field = doc.dict(annot["Parent"])
+                var depth = 0
+                while (field != null && depth++ < 32) {
+                    for (key in FIELD_KEYS) if (key !in out) field[key]?.let { out[key] = it }
+                    field = doc.dict(field["Parent"])
+                }
+                if (kind in FORM_ACTIONS) out.remove("A")
+                out.remove("AA")
+            }
+            return P.Dict(out)
+        }
 
         private fun copyValue(doc: PdfDoc, v: P): P = when (v) {
             is P.Ref -> P.Ref(copyRef(doc, v.id))
             is P.Arr -> P.Arr(v.items.map { copyValue(doc, it) })
             is P.Dict -> P.Dict(LinkedHashMap<String, P>().also { m ->
-                for ((k, x) in v.map) if (keep(k)) m[k] = copyValue(doc, x)
+                for ((k, x) in v.map) if (keep(doc, v, k)) m[k] = copyValue(doc, x)
             })
             is P.Stream -> copyStream(doc, v)
             else -> v
         }
 
-        /** Without "keep metadata", XMP and app data inside pages and images go too. */
-        private fun keep(key: String) = opts.keepMetadata || (key != "Metadata" && key != "PieceInfo")
+        /** XMP and app data inside pages and images go too, and the way from one form field to all others. */
+        private fun keep(doc: PdfDoc, dict: P.Dict, key: String) = when (key) {
+            "Metadata", "PieceInfo" -> false
+            "Parent", "Kids" -> doc.name(dict["Subtype"]) != "Widget"
+            else -> true
+        }
 
         private fun copyRef(doc: PdfDoc, oldId: Int): Int {
             pageMaps[doc]?.get(oldId)?.let { return it }
@@ -138,15 +185,14 @@ object PdfOps {
         }
 
         private fun copyStream(doc: PdfDoc, s: P.Stream): P.Stream {
-            val level = opts.compress
-            val replaced = if (level != null) PdfImages.recompress(doc, s, level, opts.greyscale) else null
-            val src = replaced ?: s
-            val dict = LinkedHashMap<String, P>()
-            for ((k, v) in src.dict.map) {
-                if (k == "Length" || !keep(k)) continue
-                dict[k] = copyValue(doc, v)
-            }
-            return P.Stream(P.Dict(dict)) { src.data }
+            val dict = copyValue(doc, P.Dict(s.dict.map - "Length")) as P.Dict
+            return P.Stream(dict) { s.data }
+        }
+
+        private companion object {
+            /** What a form field may take over from the fields above it. */
+            val FIELD_KEYS = listOf("FT", "Ff", "V", "DV", "DA", "Q", "MaxLen", "Opt")
+            val FORM_ACTIONS = listOf("SubmitForm", "ResetForm", "Hide", "JavaScript")
         }
     }
 
@@ -204,9 +250,8 @@ object PdfOps {
                 kept.remove("DecodeParms")
                 return P.Stream(P.Dict(kept), original)
             }
-            val dict = LinkedHashMap<String, P>()
-            dict["Type"] = P.Name("XObject")
-            dict["Subtype"] = P.Name("Image")
+            // The rest stays: the layer it is on, its place in the document structure, …
+            val dict = LinkedHashMap(s.dict.map - "DecodeParms" - "Alternates")
             dict["Width"] = P.Num(bw.toString())
             dict["Height"] = P.Num(bh.toString())
             dict["ColorSpace"] = P.Name("DeviceRGB")

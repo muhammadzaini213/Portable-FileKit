@@ -337,11 +337,12 @@ class CompressPdfTask(
                 if (pages.isEmpty()) throw PdfUnreadable("no pages")
                 val temp = File(ctx.workspace, "out.pdf")
                 ctx.checkCancelled()
-                PdfOps.write(temp, pages.indices.map { PagePick(doc, it) }, PdfWriteOptions(
-                    compress = level,
+                PdfOps.compress(
+                    doc, temp, level,
                     greyscale = level == Level.LOW && opts.greyscale,
                     keepMetadata = !opts.stripMetadata,
-                ))
+                    checkCancelled = ctx::checkCancelled,
+                )
                 ctx.checkCancelled()
                 if (temp.length() >= size) {
                     errors += JobError(source.name, "not_smaller")

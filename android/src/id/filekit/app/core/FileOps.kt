@@ -33,7 +33,9 @@ object FileOps {
     /** "name.ext" → "name (2).ext", the first one that does not exist in [dir]. */
     fun freeName(dir: File, name: String): String {
         if (!File(dir, name).exists()) return name
-        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        var dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        // "a.tar (2).gz" would be another kind of file than "a (2).tar.gz".
+        if (dot > 4 && name.substring(0, dot).endsWith(".tar", ignoreCase = true)) dot -= 4
         val base = name.substring(0, dot)
         val ext = name.substring(dot)
         var n = 2

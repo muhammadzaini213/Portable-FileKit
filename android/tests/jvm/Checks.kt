@@ -1,0 +1,203 @@
+import id.filekit.app.core.FileOps
+import id.filekit.app.core.archive.ArchiveOps
+import id.filekit.app.core.archive.ArchiveOps.Format
+import id.filekit.app.core.archive.ArchiveUnreadable
+import id.filekit.app.core.archive.ArchiveUnsafe
+import id.filekit.app.core.compress.Level
+import id.filekit.app.core.pdf.P
+import id.filekit.app.core.pdf.PagePick
+import id.filekit.app.core.pdf.PdfDoc
+import id.filekit.app.core.pdf.PdfOps
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.OutputStream
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.GZIPOutputStream
+import kotlin.system.exitProcess
+
+/** See run.sh. */
+private val root = File("build/jvm/work")
+private var bad = 0
+
+private fun check(name: String, body: () -> Unit) {
+    root.deleteRecursively()
+    root.mkdirs()
+    try { body(); println("pass $name") } catch (e: Throwable) { bad++; println("FAIL $name: $e") }
+}
+
+private fun same(got: Any?, want: Any?) { if (got != want) throw AssertionError("got $got, want $want") }
+
+private fun file(name: String, data: ByteArray) = File(root, name).apply { writeBytes(data) }
+
+private fun latin(s: String) = s.toByteArray(Charsets.ISO_8859_1)
+
+// --- Archives ---------------------------------------------------------------------
+
+private fun packed(data: ByteArray, wrap: (OutputStream) -> OutputStream) =
+    ByteArrayOutputStream().also { o -> wrap(o).use { it.write(data) } }.toByteArray()
+
+private fun tar(vararg entries: Pair<String, String?>) = ByteArrayOutputStream().also { o ->
+    TarArchiveOutputStream(o).use { t ->
+        for ((name, text) in entries) {
+            t.putArchiveEntry(TarArchiveEntry(name, true).apply { size = text?.length?.toLong() ?: 0 })
+            text?.let { t.write(latin(it)) }
+            t.closeArchiveEntry()
+        }
+    }
+}.toByteArray()
+
+private fun archives() {
+    val gz = { o: OutputStream -> GZIPOutputStream(o) }
+    val bz2 = { o: OutputStream -> BZip2CompressorOutputStream(o) }
+    val xz = { o: OutputStream -> XZCompressorOutputStream(o) }
+    for ((format, wrap) in listOf(Format.GZ to gz, Format.BZ2 to bz2)) check("${format.id} in two parts") {
+        val out = File(root, "out")
+        ArchiveOps.extractSingle(file("in", packed(latin("one\n"), wrap) + packed(latin("two\n"), wrap)), format, out)
+        same(out.readText(), "one\ntwo\n")
+    }
+    check("gz filled up with zeros") {
+        val out = File(root, "out")
+        ArchiveOps.extractSingle(file("in", packed(latin("one\n"), gz) + ByteArray(5000)), Format.GZ, out)
+        same(out.readText(), "one\n")
+    }
+    check("gz with a damaged second part is refused") {
+        val data = packed(latin("one\n"), gz) + latin("damaged")
+        val error = try { ArchiveOps.extractSingle(file("in", data), Format.GZ, File(root, "out")); null } catch (e: ArchiveUnreadable) { e }
+        same(error != null, true)
+    }
+    val whole = tar("a.txt" to "x".repeat(3000), "b.txt" to "last")
+    for ((format, wrap) in listOf(Format.TAR_GZ to gz, Format.TAR_XZ to xz)) check("${format.id} in two parts") {
+        val data = packed(whole.copyOf(1000), wrap) + packed(whole.copyOfRange(1000, whole.size), wrap)
+        val dest = File(root, "dest")
+        ArchiveOps.extract(file("in", data), format, dest, null)
+        same(File(dest, "a.txt").length(), 3000L)
+        same(File(dest, "b.txt").readText(), "last")
+    }
+    check("tar -C folder .") {
+        val dest = File(root, "dest")
+        ArchiveOps.extract(file("in", tar("./" to null, "./a.txt" to "a", "./b/" to null, "./b/c.txt" to "c")), Format.TAR, dest, null)
+        same(dest.walk().filter { it.isFile }.map { it.relativeTo(dest).path }.sorted().toList(), listOf("a.txt", "b/c.txt"))
+    }
+    for (name in listOf("../evil", "./../evil", "/evil", "/", "..")) check("tar with $name is refused") {
+        val error = try { ArchiveOps.extract(file("in", tar(name to if (name == "/") null else "x")), Format.TAR, File(root, "dest"), null); null } catch (e: ArchiveUnsafe) { e }
+        same(error != null, true)
+    }
+}
+
+private fun names() = check("free names") {
+    for (name in listOf("a.tar.gz", "a (2).tar.gz", "B.TAR.XZ", "a.txt", ".env", ".tar.gz", "folder")) file(name, ByteArray(0))
+    same(listOf("a.tar.gz", "B.TAR.XZ", "a.txt", ".env", ".tar.gz", "folder", "new.tar.gz").map { FileOps.freeName(root, it) },
+        listOf("a (3).tar.gz", "B (2).TAR.XZ", "a (2).txt", ".env (2)", ".tar (2).gz", "folder (2)", "new.tar.gz"))
+}
+
+// --- PDF -----------------------------------------------------------------------
+
+private fun stream(dict: String, data: ByteArray) =
+    latin("<< $dict /Length ${data.size} >>\nstream\n") + data + latin("\nendstream")
+
+/** Object 1 is the catalog. */
+private fun pdf(vararg objs: Any): ByteArray {
+    val o = ByteArrayOutputStream()
+    o.write(latin("%PDF-1.7\n"))
+    val table = StringBuilder()
+    objs.forEachIndexed { i, b ->
+        table.append(o.size().toString().padStart(10, '0')).append(" 00000 n \n")
+        o.write(latin("${i + 1} 0 obj\n")); o.write(b as? ByteArray ?: latin(b as String)); o.write(latin("\nendobj\n"))
+    }
+    val x = o.size()
+    o.write(latin("xref\n0 ${objs.size + 1}\n0000000000 65535 f \n${table}trailer\n<< /Size ${objs.size + 1} /Root 1 0 R >>\nstartxref\n$x\n%%EOF\n"))
+    return o.toByteArray()
+}
+
+private val MASK = packed(ByteArray(64 * 64) { (it * 7).toByte() }) { DeflaterOutputStream(it) }
+
+/** Two pages: links, a comment with its pop-up, a form with a field on each page, a masked image, a bookmark. */
+private val SAMPLE = pdf(
+    "<< /Type /Catalog /Pages 2 0 R /Outlines 12 0 R /AcroForm << /Fields [10 0 R] >> /Names << /Dests << /Kids [14 0 R] >> >> >>",
+    "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 300 300] >>",
+    "<< /Type /Page /Parent 2 0 R /Resources << /XObject << /M 16 0 R /I 15 0 R >> >> /Annots [5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] /Group << /S /Transparency /CS /DeviceRGB >> >>",
+    "<< /Type /Page /Parent 2 0 R /Annots [11 0 R] >>",
+    "<< /Type /Annot /Subtype /Link /Rect [0 0 9 9] /A << /S /GoTo /D (second) >> >>",
+    "<< /Type /Annot /Subtype /Link /Rect [0 9 9 18] /A << /S /URI /URI (https://example.com) >> >>",
+    "<< /Type /Annot /Subtype /Text /Rect [0 0 9 9] /Contents (A comment) /T (Someone) /Popup 8 0 R /P 3 0 R >>",
+    "<< /Type /Annot /Subtype /Popup /Rect [0 0 9 9] /Parent 7 0 R >>",
+    "<< /Type /Annot /Subtype /Widget /Rect [0 0 9 9] /T (name) /V (Filled in) /Parent 10 0 R /AP << /N 17 0 R >> >>",
+    "<< /T (form) /FT /Tx /DA (/Helv 9 Tf) /Kids [9 0 R 11 0 R] >>",
+    "<< /Type /Annot /Subtype /Widget /Rect [0 0 9 9] /T (other) /V (SECRET) /Parent 10 0 R >>",
+    "<< /Type /Outlines /First 13 0 R /Last 13 0 R /Count 1 >>",
+    "<< /Title (Chapter) /Parent 12 0 R /Dest [4 0 R /Fit] >>",
+    "<< /Limits [(second) (second)] /Names [(second) << /D [4 0 R /Fit] >>] >>",
+    stream("/Type /XObject /Subtype /Image /Width 64 /Height 64 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 16 0 R", ByteArray(64 * 64 * 3)),
+    stream("/Type /XObject /Subtype /Image /Width 64 /Height 64 /BitsPerComponent 8 /ColorSpace /DeviceGray /Filter /FlateDecode", MASK),
+    stream("/Type /XObject /Subtype /Form /BBox [0 0 9 9]", latin("0 0 9 9 re f")),
+)
+
+private fun written(name: String, write: (PdfDoc, File) -> Unit): PdfDoc {
+    val out = File(root, name)
+    write(PdfDoc(file("in.pdf", SAMPLE)), out)
+    return PdfDoc(out)
+}
+
+private fun annots(doc: PdfDoc, page: Int): List<P.Dict> =
+    (doc.resolve(doc.pages()[page].dict["Annots"]) as P.Arr).items.map { doc.dict(it)!! }
+
+private fun mask(doc: PdfDoc): P.Stream {
+    val objects = doc.dict(doc.dict(doc.pages()[0].dict["Resources"])!!["XObject"])!!
+    return doc.resolve((doc.resolve(objects["I"]) as P.Stream).dict["SMask"]) as P.Stream
+}
+
+private fun pdfs() {
+    fun text(v: P?) = (v as? P.Str)?.raw
+    check("pages keep links, comments and field contents") {
+        val doc = written("all.pdf") { d, out -> PdfOps.write(out, listOf(PagePick(d, 1), PagePick(d, 0))) }
+        val pages = doc.pages()
+        val (link, web, comment, popup, field) = annots(doc, 1)
+        val target = doc.dict(link["A"])!!["D"] as P.Arr
+        same(target.items[0], P.Ref(pages[0].objId)) // page 2 comes first now
+        same(text(doc.dict(web["A"])!!["URI"]), "(https://example.com)")
+        same(text(comment["Contents"]), "(A comment)")
+        same(doc.dict(comment["Popup"]), popup)
+        same(doc.dict(popup["Parent"]), comment)
+        same(comment["P"], P.Ref(pages[1].objId))
+        same(listOf(text(field["V"]), text(field["DA"]), doc.name(field["FT"])), listOf("(Filled in)", "(/Helv 9 Tf)", "Tx"))
+        same((doc.resolve(doc.dict(field["AP"])!!["N"]) as P.Stream).data.size, 12)
+        same(doc.name(doc.dict(pages[1].dict["Group"])!!["S"]), "Transparency")
+        same(text(annots(doc, 0)[0]["V"]), "(SECRET)")
+    }
+    check("a page on its own does not bring the fields of other pages") {
+        val doc = written("one.pdf") { d, out -> PdfOps.write(out, listOf(PagePick(d, 0))) }
+        same(annots(doc, 0).size, 5)
+        same("SECRET" in String(File(root, "one.pdf").readBytes(), Charsets.ISO_8859_1), false)
+    }
+    check("a page taken twice has its own annotations") {
+        val doc = written("twice.pdf") { d, out -> PdfOps.write(out, listOf(PagePick(d, 0), PagePick(d, 0))) }
+        for (i in 0..1) for (a in annots(doc, i)) same(a["P"], P.Ref(doc.pages()[i].objId))
+        same(doc.dict(annots(doc, 0)[2]["Popup"]), annots(doc, 0)[3])
+        same(annots(doc, 0)[2]["Popup"] == annots(doc, 1)[2]["Popup"], false)
+    }
+    // The mask is also used directly on the page, before the image it belongs to. Touching it
+    // would need android.graphics, which fails here.
+    check("compressing keeps masks, annotations, form and bookmarks") {
+        val doc = written("small.pdf") { d, out -> PdfOps.compress(d, out, Level.LOW) }
+        same(mask(doc).data.contentEquals(MASK), true)
+        same(doc.name(mask(doc).dict["ColorSpace"]), "DeviceGray")
+        same(annots(doc, 0).size, 5)
+        same(text(annots(doc, 0)[2]["T"]), "(Someone)")
+        val catalog = doc.dict(doc.rootRef)!!
+        same(text(doc.dict(doc.dict(catalog["Outlines"])!!["First"])!!["Title"]), "(Chapter)")
+        same((doc.dict(catalog["AcroForm"])!!["Fields"] as P.Arr).items.size, 1)
+        same(doc.destination(P.Str("(second)"))!!.items[0], P.Ref(doc.pages()[1].objId))
+    }
+}
+
+fun main() {
+    archives()
+    names()
+    pdfs()
+    println("RESULT bad=$bad")
+    exitProcess(if (bad == 0) 0 else 1)
+}
