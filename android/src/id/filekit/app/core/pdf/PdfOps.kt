@@ -112,10 +112,15 @@ object PdfOps {
         private fun copyValue(doc: PdfDoc, v: P): P = when (v) {
             is P.Ref -> P.Ref(copyRef(doc, v.id))
             is P.Arr -> P.Arr(v.items.map { copyValue(doc, it) })
-            is P.Dict -> P.Dict(v.map.mapValues { copyValue(doc, it.value) }.let { LinkedHashMap(it) })
+            is P.Dict -> P.Dict(LinkedHashMap<String, P>().also { m ->
+                for ((k, x) in v.map) if (keep(k)) m[k] = copyValue(doc, x)
+            })
             is P.Stream -> copyStream(doc, v)
             else -> v
         }
+
+        /** Without "keep metadata", XMP and app data inside pages and images go too. */
+        private fun keep(key: String) = opts.keepMetadata || (key != "Metadata" && key != "PieceInfo")
 
         private fun copyRef(doc: PdfDoc, oldId: Int): Int {
             pageMaps[doc]?.get(oldId)?.let { return it }
@@ -139,7 +144,7 @@ object PdfOps {
             val src = replaced ?: s
             val dict = LinkedHashMap<String, P>()
             for ((k, v) in src.dict.map) {
-                if (k == "Length") continue
+                if (k == "Length" || !keep(k)) continue
                 dict[k] = copyValue(doc, v)
             }
             return P.Stream(P.Dict(dict), src.data)

@@ -32,6 +32,7 @@ object JobText {
             return context.resources.getQuantityString(R.plurals.job_convert, n, n, to)
         }
         if (record.kind == CompressTask.KIND) return context.resources.getQuantityString(R.plurals.job_compress, n, n)
+        if (record.kind == id.filekit.app.core.meta.MetadataTask.KIND) return context.resources.getQuantityString(R.plurals.job_metadata, n, n)
         if (record.kind == ImageEditTask.KIND) return context.resources.getQuantityString(R.plurals.job_image_edit, n, n)
         if (record.kind == CreateArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_create, n, n)
         if (record.kind == ExtractArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_extract, n, n)
@@ -107,6 +108,7 @@ object JobText {
             "not_image" -> context.getString(R.string.job_error_not_image)
             "not_pdf" -> context.getString(R.string.job_error_not_pdf)
             "pdf_encrypted" -> context.getString(R.string.job_error_pdf_encrypted)
+            "metadata_unsupported" -> context.getString(R.string.job_error_metadata_unsupported)
             "pdf_unreadable" -> context.getString(R.string.job_error_pdf_unreadable)
             "pdf_no_pages" -> context.getString(R.string.job_error_pdf_no_pages)
             "pdf_bad_range" -> context.getString(R.string.job_error_pdf_bad_range, error.detail.toIntOrNull() ?: 0)

@@ -229,6 +229,7 @@ class FilesView(
             }
             if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
             if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
+            menu.add(0, 15, 2, R.string.tool_metadata)
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive) menu.add(0, 12, 2, R.string.tool_extract)
             menu.add(0, 3, 2, R.string.share)
@@ -249,6 +250,7 @@ class FilesView(
                     12 -> onTool("extract", files)
                     13 -> onTool("audio", files)
                     14 -> onTool("video", files)
+                    15 -> onTool("metadata", files)
                 }
                 true
             }
