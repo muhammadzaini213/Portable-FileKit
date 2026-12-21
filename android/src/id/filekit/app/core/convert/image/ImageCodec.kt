@@ -59,6 +59,12 @@ object ImageCodec {
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
     }
 
+    /** Like [encode] into a file; also HEIC and AVIF, whose writer needs a real file. */
+    fun encodeTo(bitmap: Bitmap, formatId: String, quality: Int, file: File, checkCancelled: () -> Unit = {}) {
+        if (HeifWriter.isHeif(formatId)) HeifWriter.write(bitmap, formatId, quality, file, checkCancelled)
+        else file.outputStream().use { encode(bitmap, formatId, quality, it) }
+    }
+
     /** Encodes [bitmap] as [formatId]. [quality] 0..100 is used by lossy formats. */
     fun encode(bitmap: Bitmap, formatId: String, quality: Int, out: OutputStream) {
         when (formatId) {

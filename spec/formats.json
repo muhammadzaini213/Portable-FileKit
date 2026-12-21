@@ -24,6 +24,10 @@
       "android": "own WAV writer",
       "desktop": "hound"
     },
+    "heif": {
+      "android": "MediaCodec (HEVC, AV1) + MediaMuxer HEIF, only when the phone has the encoder",
+      "desktop": "not used"
+    },
     "ffmpeg": {
       "android": "Media plugin (ffmpeg, LGPL build)",
       "desktop": "system ffmpeg or Media .fkplugin"
@@ -181,7 +185,6 @@
       "encode": {
         "engine": "ffmpeg",
         "platforms": [
-          "android",
           "desktop"
         ],
         "plugin": "media",
@@ -210,7 +213,6 @@
       "encode": {
         "engine": "ffmpeg",
         "platforms": [
-          "android",
           "desktop"
         ],
         "plugin": "media",
@@ -1103,6 +1105,28 @@
     }
   ],
   "edges": [
+    {
+      "from": "hub:bitmap",
+      "to": "heic",
+      "engine": "heif",
+      "lossy": true,
+      "cost": 1,
+      "platforms": [
+        "android"
+      ],
+      "androidMinApi": 28
+    },
+    {
+      "from": "hub:bitmap",
+      "to": "avif",
+      "engine": "heif",
+      "lossy": true,
+      "cost": 1,
+      "platforms": [
+        "android"
+      ],
+      "androidMinApi": 34
+    },
     {
       "from": "docx",
       "to": "pdf",

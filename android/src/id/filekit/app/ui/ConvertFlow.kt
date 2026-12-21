@@ -109,7 +109,7 @@ class ConvertFlow(
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
 
     private companion object {
-        val OPAQUE = setOf("jpg")
+        val OPAQUE = setOf("jpg", "heic", "avif")
         val MAY_HAVE_ALPHA = setOf("png", "webp", "gif", "ico", "tiff", "bmp", "heic", "avif", "svg")
         val ANIMATED = setOf("gif")
     }

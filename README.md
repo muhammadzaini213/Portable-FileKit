@@ -28,7 +28,7 @@
 
 **Background jobs (Android):** copies, moves, conversions, edits and compression run with progress in a notification, cancel removes partial output, and a history keeps every result.
 
-**Images (Android):** convert JPG, PNG, WebP, GIF, BMP, ICO and TIFF (HEIC and AVIF are read), resize, crop, rotate or flip, and remove metadata. Compress with High / Medium / Low, a target size, or custom quality and resolution, with an estimated output size before you start.
+**Images (Android):** convert JPG, PNG, WebP, GIF, BMP, ICO and TIFF (plus HEIC and AVIF: read, and written on phones that have the encoder — Android 9+ for HEIC, 14+ for AVIF), resize, crop, rotate or flip, and remove metadata. Compress with High / Medium / Low, a target size, or custom quality and resolution, with an estimated output size before you start.
 
 **English and Indonesian, light and dark:** follows the system by default, with an in-app switch in Settings.
 

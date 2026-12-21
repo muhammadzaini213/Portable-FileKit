@@ -2,7 +2,7 @@
 <!--
   Edges of spec/formats.json this plugin version runs. FileKit unlocks only these.
   Opus and FLAC use Android's codecs when it can read the source; the rest runs on the
-  bundled ffmpeg (native/build-ffmpeg.sh). HEIC and AVIF encoding are not here yet.
+  bundled ffmpeg (native/build-ffmpeg.sh). FileKit writes HEIC and AVIF itself.
 -->
 <converters>
     <!-- read what Android can't -->

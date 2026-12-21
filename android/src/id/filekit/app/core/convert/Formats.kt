@@ -2,6 +2,7 @@ package id.filekit.app.core.convert
 
 import android.content.Context
 import android.os.Build
+import id.filekit.app.core.convert.image.HeifWriter
 import id.filekit.app.core.plugins.InstalledPlugin
 import id.filekit.app.core.plugins.Plugins
 import id.filekit.plugin.Protocol
@@ -79,7 +80,7 @@ class Registry(
 
     companion object {
         /** Engines this build can run. Grows with each milestone. */
-        val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer", "zip", "commons-compress", "mediacodec", "pcm-writer")
+        val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer", "zip", "commons-compress", "mediacodec", "pcm-writer", "heif")
 
         @Volatile private var base: Registry? = null
         @Volatile private var cached: Registry? = null
@@ -101,7 +102,10 @@ class Registry(
         }
 
         private fun base(context: Context): Registry = base
-            ?: context.assets.open("formats.json").bufferedReader().use { parse(it.readText()) }.also { base = it }
+            ?: context.assets.open("formats.json").bufferedReader().use { parse(it.readText()) }
+                // HEIC and AVIF writing depend on the encoders this phone has.
+                .let { r -> Registry(r.formats, r.edges.filter { it.engine != "heif" || HeifWriter.canWrite(it.to) }, r.plugins) }
+                .also { base = it }
 
         fun parse(json: String, sdk: Int = Build.VERSION.SDK_INT): Registry {
             val root = JSONObject(json)

@@ -107,7 +107,7 @@ class ConvertTask(
             ?.let { ImageCodec.decode(source, it.from) } ?: throw UnsupportedRoute()
         val ext = target.extensions.first()
         val temp = File(ctx.workspace, "out.$ext")
-        temp.outputStream().use { ImageCodec.encode(bitmap, target.id, quality, it) }
+        ImageCodec.encodeTo(bitmap, target.id, quality, temp, ctx::checkCancelled)
         bitmap.recycle()
         ctx.checkCancelled()
 
@@ -143,7 +143,7 @@ class ConvertTask(
         PdfRender.renderPages(source, CONVERT_DPI) { pageIndex, _, bitmap ->
             ctx.checkCancelled()
             val temp = File(ctx.workspace, "page${pageIndex + 1}.$ext")
-            temp.outputStream().use { ImageCodec.encode(bitmap, target.id, quality, it) }
+            ImageCodec.encodeTo(bitmap, target.id, quality, temp, ctx::checkCancelled)
             outputs += Outputs.place(temp, dir, "$base-page-${pageIndex + 1}.$ext")
         }
         ctx.checkCancelled()
