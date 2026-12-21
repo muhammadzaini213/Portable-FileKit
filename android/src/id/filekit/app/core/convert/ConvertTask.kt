@@ -3,6 +3,7 @@ package id.filekit.app.core.convert
 import id.filekit.app.core.archive.ArchiveBomb
 import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.archive.ArchivePassword
+import id.filekit.app.core.archive.ArchiveTooLarge
 import id.filekit.app.core.archive.ArchiveUnreadable
 import id.filekit.app.core.archive.ArchiveUnsafe
 import id.filekit.app.core.compress.Level
@@ -66,6 +67,8 @@ class ConvertTask(
                 errors += JobError(source.name, "archive_unsafe", e.why)
             } catch (e: ArchiveBomb) {
                 errors += JobError(source.name, "archive_bomb")
+            } catch (e: ArchiveTooLarge) {
+                errors += JobError(source.name, "too_large")
             } catch (e: ArchiveUnreadable) {
                 errors += JobError(source.name, "archive_unreadable", e.message.orEmpty())
             } catch (e: MediaNoAudio) {

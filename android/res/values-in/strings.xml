@@ -147,7 +147,7 @@
         <item quantity="other">Konversi %1$d item ke %2$s</item>
     </plurals>
     <string name="job_error_no_route">format ini tidak bisa dikonversi ke format itu</string>
-    <string name="job_error_too_large">gambar terlalu besar untuk memori perangkat ini</string>
+    <string name="job_error_too_large">berkas ini butuh memori lebih besar dari yang tersedia di perangkat ini</string>
     <plurals name="convert_skipped">
         <item quantity="other">%1$d file sudah berformat %2$s dan dilewati.</item>
     </plurals>

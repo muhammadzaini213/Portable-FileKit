@@ -40,6 +40,8 @@ object PdfOps {
         private val maps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val pageMaps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val firstPageOf = HashMap<PdfDoc, Int>()
+        /** Objects that have an id but are not copied yet. A queue, because chains can be very long. */
+        private val pending = ArrayDeque<Triple<PdfDoc, P?, Int>>()
 
         private fun reserve(): Int {
             objects.add(null)
@@ -102,6 +104,10 @@ object PdfOps {
                 }
                 if (metadata != null) catalog["Metadata"] = copyValue(src, metadata)
             }
+            while (pending.isNotEmpty()) {
+                val (doc, value, id) = pending.removeFirst()
+                set(id, if (value == null) P.Null else copyValue(doc, value))
+            }
             val catalogId = reserve()
             set(catalogId, P.Dict(catalog))
             return serialize(catalogId)
@@ -134,7 +140,7 @@ object PdfOps {
             }
             val id = reserve()
             map[oldId] = id
-            set(id, if (value == null) P.Null else copyValue(doc, value))
+            pending.addLast(Triple(doc, value, id))
             return id
         }
 
@@ -244,7 +250,7 @@ object PdfOps {
                 "DeviceGray" -> 1
                 else -> return null
             }
-            val raw = doc.decodeStream(s)
+            val raw = try { doc.decodeStream(s, w * h * channels + 1024) } catch (e: PdfUnreadable) { return null }
             if (raw.size < w * h * channels) return null
             val pixels = IntArray(w * h)
             if (channels == 3) {

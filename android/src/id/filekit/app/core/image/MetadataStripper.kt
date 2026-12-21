@@ -47,6 +47,7 @@ object MetadataStripper {
                 while (marker == 0xFF) marker = inp.readUnsignedByte() // fill bytes
                 if (marker == 0xD9) { out.write(0xFF); out.write(0xD9); return }
                 val length = inp.readUnsignedShort()
+                if (length < 2) throw IOException("bad JPEG segment")
                 val body = ByteArray(length - 2).also { inp.readFully(it) }
                 val drop = marker == 0xE1 || marker in 0xE3..0xED || marker == 0xEF || marker == 0xFE
                 // The orientation block goes right after JFIF (APP0), before anything else.
@@ -85,14 +86,23 @@ object MetadataStripper {
             val sig = ByteArray(8).also { inp.readFully(it) }
             if (sig[1] != 'P'.code.toByte() || sig[2] != 'N'.code.toByte()) throw IOException("not a PNG")
             out.write(sig)
+            val buf = ByteArray(64 * 1024)
             while (true) {
                 val length = try { inp.readInt() } catch (e: EOFException) { return }
                 val type = ByteArray(4).also { inp.readFully(it) }
-                val data = ByteArray(length + 4).also { inp.readFully(it) } // data + CRC
                 val name = String(type, Charsets.US_ASCII)
-                if (name !in PNG_DROP) {
+                if (length < 0 || length > input.length()) throw IOException("bad PNG chunk")
+                val keep = name !in PNG_DROP
+                if (keep) {
                     out.write(length ushr 24); out.write(length ushr 16); out.write(length ushr 8); out.write(length)
-                    out.write(type); out.write(data)
+                    out.write(type)
+                }
+                var left = length + 4L // data + CRC
+                while (left > 0) {
+                    val n = inp.read(buf, 0, minOf(left, buf.size.toLong()).toInt())
+                    if (n < 0) throw EOFException()
+                    if (keep) out.write(buf, 0, n)
+                    left -= n
                 }
                 // eXIf must come before the image data; right after the header is safe.
                 if (name == "IHDR" && orientation != 1) writePngChunk(out, "eXIf", orientationTiff(orientation))
@@ -122,7 +132,7 @@ object MetadataStripper {
             val size = (bytes[pos + 4].toInt() and 0xFF) or ((bytes[pos + 5].toInt() and 0xFF) shl 8) or
                 ((bytes[pos + 6].toInt() and 0xFF) shl 16) or ((bytes[pos + 7].toInt() and 0xFF) shl 24)
             val total = 8 + size + (size and 1)
-            if (pos + 8 + size > bytes.size) throw IOException("truncated WebP")
+            if (size < 0 || size > bytes.size - pos - 8) throw IOException("truncated WebP")
             when (name) {
                 "XMP " -> Unit
                 "EXIF" -> if (orientation != 1) {

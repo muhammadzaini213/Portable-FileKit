@@ -52,6 +52,8 @@ class PdfDoc(val file: File, password: String? = null) {
     private val cache = HashMap<Int, P>()
     private var trailer: P.Dict = P.Dict(emptyMap())
     private val loadedStreams = HashMap<Int, Map<Int, P>>()
+    /** Objects being read now: a damaged file can need an object to read that same object. */
+    private val loading = HashSet<Int>()
     private var decryptor: PdfDecryptor? = null
 
     /** True when the file is protected (and [password] opened it). */
@@ -203,7 +205,8 @@ class PdfDoc(val file: File, password: String? = null) {
 
     fun obj(id: Int): P? {
         cache[id]?.let { return it }
-        val v = load(id) ?: return null
+        if (loading.size > 64 || !loading.add(id)) return null
+        val v = try { load(id) } finally { loading.remove(id) } ?: return null
         cache[id] = v
         return v
     }
@@ -252,14 +255,14 @@ class PdfDoc(val file: File, password: String? = null) {
         val first = (stream.dict["First"] as? P.Num)?.int ?: 0
         val all = HashMap<Int, P>()
         loadedStreams[streamId] = all
-        val header = Lexer(String(data, Charsets.ISO_8859_1), 0, data)
+        val body = String(data, Charsets.ISO_8859_1)
+        val header = Lexer(body, 0, data)
         val pairs = ArrayList<Pair<Int, Int>>()
         for (i in 0 until n) {
             val id = header.readInt() ?: break
             val off = header.readInt() ?: break
             pairs += id to off
         }
-        val body = String(data, Charsets.ISO_8859_1)
         for ((id, off) in pairs) {
             val lx = Lexer(body, first + off, data)
             try {
@@ -271,8 +274,11 @@ class PdfDoc(val file: File, password: String? = null) {
         return all
     }
 
-    /** Decodes a Flate stream (with TIFF/PNG predictors); null for other filters. */
-    fun decodeStream(stream: P.Stream): ByteArray {
+    /**
+     * Decodes a Flate stream (with TIFF/PNG predictors); fails for other filters and when the
+     * data grows beyond [limit] bytes.
+     */
+    fun decodeStream(stream: P.Stream, limit: Int = MAX_DECODED): ByteArray {
         val filterVal = stream.dict["Filter"]
         val filters: List<String> = when (val f = resolve(filterVal)) {
             is P.Name -> listOf(f.v)
@@ -288,7 +294,7 @@ class PdfDoc(val file: File, password: String? = null) {
         }
         for ((i, f) in filters.withIndex()) {
             when (f) {
-                "FlateDecode", "Fl" -> data = inflate(data)
+                "FlateDecode", "Fl" -> data = inflate(data, limit)
                 else -> throw PdfUnreadable("unsupported stream filter $f")
             }
             if (i == filters.lastIndex) {
@@ -309,13 +315,13 @@ class PdfDoc(val file: File, password: String? = null) {
         return data
     }
 
-    private fun inflate(data: ByteArray): ByteArray {
+    private fun inflate(data: ByteArray, limit: Int): ByteArray {
         val inf = Inflater()
         inf.setInput(data)
-        val out = ByteArrayOutputStream(data.size * 2)
+        val out = ByteArrayOutputStream(minOf(data.size * 2L, limit.toLong()).toInt())
         val buf = ByteArray(8192)
         try {
-            while (!inf.finished()) {
+            while (!inf.finished() && out.size() <= limit) {
                 val n = inf.inflate(buf)
                 if (n == 0) {
                     if (inf.needsInput() || inf.needsDictionary()) break
@@ -326,14 +332,16 @@ class PdfDoc(val file: File, password: String? = null) {
         } finally {
             inf.end()
         }
+        if (out.size() > limit) throw PdfUnreadable("a stream expands too much")
         return out.toByteArray()
     }
 
     private fun unPredictPng(data: ByteArray, columns: Int, bppIn: Int): ByteArray {
         val bpp = bppIn.coerceAtLeast(1)
+        if (columns <= 0) return data
+        if (columns.toLong() * bpp >= data.size) throw PdfUnreadable("bad predictor")
         val rowLen = columns * bpp
         val stride = rowLen + 1
-        if (stride <= 1) return data
         val out = ByteArray(data.size / stride * rowLen + rowLen)
         var prev = ByteArray(rowLen)
         var outPos = 0
@@ -372,8 +380,9 @@ class PdfDoc(val file: File, password: String? = null) {
 
     private fun unPredictTiff(data: ByteArray, columns: Int, colors: Int, bpc: Int): ByteArray {
         if (bpc != 8) return data
+        if (columns <= 0 || colors <= 0) return data
+        if (columns.toLong() * colors > data.size) throw PdfUnreadable("bad predictor")
         val rowLen = columns * colors
-        if (rowLen <= 0) return data
         val out = data.copyOf()
         var pos = 0
         while (pos + rowLen <= out.size) {
@@ -394,13 +403,14 @@ class PdfDoc(val file: File, password: String? = null) {
         val pagesRoot = root["Pages"] ?: throw PdfUnreadable("missing page tree")
         val out = ArrayList<Page>()
         val visited = HashSet<Int>()
-        walkPages(pagesRoot, emptyMap(), visited, out)
+        walkPages(pagesRoot, emptyMap(), visited, out, 0)
         return out
     }
 
     private val inheritedKeys = listOf("MediaBox", "CropBox", "Resources", "Rotate")
 
-    private fun walkPages(nodeVal: P, inherited: Map<String, P>, visited: MutableSet<Int>, out: MutableList<Page>) {
+    private fun walkPages(nodeVal: P, inherited: Map<String, P>, visited: MutableSet<Int>, out: MutableList<Page>, depth: Int) {
+        if (depth > MAX_DEPTH) throw PdfUnreadable("page tree too deep")
         val refId = (nodeVal as? P.Ref)?.id
         if (refId != null && !visited.add(refId)) return
         val node = (resolve(nodeVal) as? P.Dict) ?: return
@@ -409,11 +419,11 @@ class PdfDoc(val file: File, password: String? = null) {
         val type = name(node["Type"])
         val kids = resolve(node["Kids"]) as? P.Arr
         if (type == "Pages" || (type == null && kids != null)) {
-            kids?.items?.forEach { walkPages(it, merged, visited, out) }
+            kids?.items?.forEach { walkPages(it, merged, visited, out, depth + 1) }
             return
         }
         if (type != "Page" && kids != null) {
-            kids.items.forEach { walkPages(it, merged, visited, out) }
+            kids.items.forEach { walkPages(it, merged, visited, out, depth + 1) }
             return
         }
         if (refId == null) return
@@ -426,10 +436,18 @@ class PdfDoc(val file: File, password: String? = null) {
         val root = dict(trailer["Root"])
         return trailer["Info"] to root?.get("Metadata")
     }
+
+    private companion object {
+        /** Object and xref streams are a few MB at most, even in very large files. */
+        const val MAX_DECODED = 32 shl 20
+        const val MAX_DEPTH = 256
+    }
 }
 
 /** Tokenizer and value parser over Latin-1 decoded PDF text. */
 class Lexer(private val s: String, var pos: Int, private val bytes: ByteArray) {
+
+    private var depth = 0
 
     fun skipWs() {
         while (pos < s.length) {
@@ -511,23 +529,29 @@ class Lexer(private val s: String, var pos: Int, private val bytes: ByteArray) {
         return P.Num(token)
     }
 
+    private fun enter() {
+        if (++depth > 256) throw PdfUnreadable("nested too deep")
+    }
+
     private fun parseArray(): P.Arr {
+        enter()
         pos++ // [
         val items = ArrayList<P>()
         while (true) {
             skipWs()
             if (pos >= s.length) throw PdfUnreadable("unclosed array")
-            if (s[pos] == ']') { pos++; return P.Arr(items) }
+            if (s[pos] == ']') { pos++; depth--; return P.Arr(items) }
             items += parseValue()
         }
     }
 
     private fun parseDict(): P.Dict {
+        enter()
         pos += 2 // <<
         val map = LinkedHashMap<String, P>()
         while (true) {
             skipWs()
-            if (pos + 1 < s.length && s[pos] == '>' && s[pos + 1] == '>') { pos += 2; return P.Dict(map) }
+            if (pos + 1 < s.length && s[pos] == '>' && s[pos + 1] == '>') { pos += 2; depth--; return P.Dict(map) }
             if (pos >= s.length) throw PdfUnreadable("unclosed dictionary")
             val key = parseName().v
             map[key] = parseValue()

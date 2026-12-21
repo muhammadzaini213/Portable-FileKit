@@ -83,6 +83,8 @@ class AudioTask(
                 outputs += placeMedia(temp, source, target.ext, if (same) "compressed" else "converted", keepOriginal, storageRoot)
             } catch (e: CancelledException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                errors += JobError(source.name, "too_large")
             } catch (e: Exception) {
                 errors += jobError(source, e)
             }
@@ -160,6 +162,8 @@ class VideoTask(
                 outputs += out
             } catch (e: CancelledException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                errors += JobError(source.name, "too_large")
             } catch (e: Exception) {
                 errors += jobError(source, e)
             }
