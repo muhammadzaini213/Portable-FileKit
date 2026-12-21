@@ -64,14 +64,67 @@ fn unreadable(e: image::ImageError) -> ImageError {
     }
 }
 
-fn open(path: &Path) -> Result<impl ImageDecoder> {
+/// HEIC and AVIF go through ffmpeg; it gives a PAM picture.
+fn through_ffmpeg(format: &str) -> bool {
+    matches!(format, "heic" | "avif")
+}
+
+/// Opens the file and hands its decoder to `then`.
+fn with_decoder<T>(path: &Path, format: &str, then: impl DecoderUser<T>) -> Result<T> {
     let io = |e: std::io::Error| ImageError::Unreadable(e.to_string());
+    if through_ffmpeg(format) {
+        let pam = crate::media::still(path).map_err(ImageError::Unreadable)?;
+        let reader = ImageReader::with_format(Cursor::new(pam), image::ImageFormat::Pnm);
+        return then.use_it(limited(reader)?);
+    }
     // The content decides, not the name: a PNG called .jpg still opens.
-    let mut reader = ImageReader::open(path).map_err(io)?.with_guessed_format().map_err(io)?;
+    let reader = ImageReader::open(path).map_err(io)?.with_guessed_format().map_err(io)?;
+    then.use_it(limited(reader)?)
+}
+
+/// Something done with a decoder of any type.
+trait DecoderUser<T> {
+    fn use_it(self, decoder: impl ImageDecoder) -> Result<T>;
+}
+
+fn limited<R: std::io::BufRead + std::io::Seek>(mut reader: ImageReader<R>) -> Result<impl ImageDecoder> {
     let mut limits = Limits::no_limits();
     limits.max_alloc = Some(MAX_MEMORY);
     reader.limits(limits);
     reader.into_decoder().map_err(unreadable)
+}
+
+struct Size;
+impl DecoderUser<(u32, u32)> for Size {
+    fn use_it(self, mut decoder: impl ImageDecoder) -> Result<(u32, u32)> {
+        let (width, height) = decoder.dimensions();
+        let sideways = decoder.orientation().is_ok_and(|o| o.to_exif() >= 5);
+        Ok(if sideways { (height, width) } else { (width, height) })
+    }
+}
+
+struct Decode;
+impl DecoderUser<Picture> for Decode {
+    fn use_it(self, mut decoder: impl ImageDecoder) -> Result<Picture> {
+        if decoder.total_bytes() > MAX_MEMORY {
+            return Err(ImageError::TooLarge);
+        }
+        // A profile for CMYK or grey does not fit the RGB pixels that are written later.
+        let icc = decoder.icc_profile().ok().flatten().filter(|p| p.get(16..20) == Some(b"RGB ".as_slice()));
+        let mut exif = decoder.exif_metadata().ok().flatten();
+        let orientation = decoder.orientation().ok();
+        let mut image = DynamicImage::from_decoder(decoder).map_err(unreadable)?;
+        if let Some(o) = orientation {
+            image.apply_orientation(o);
+        }
+        if let Some(exif) = &mut exif {
+            let _ = Orientation::remove_from_exif_chunk(exif); // applied above
+        }
+        if matches!(image, DynamicImage::ImageRgb32F(_) | DynamicImage::ImageRgba32F(_)) {
+            image = image.to_rgba8().into();
+        }
+        Ok(Picture { image, icc, exif })
+    }
 }
 
 /// The width and height as `decode` gives them, without reading the pixels.
@@ -80,10 +133,7 @@ pub fn size(path: &Path, format: &str) -> Result<(u32, u32)> {
         let image = decode_svg(path)?;
         return Ok((image.width(), image.height()));
     }
-    let mut decoder = open(path)?;
-    let (width, height) = decoder.dimensions();
-    let sideways = decoder.orientation().is_ok_and(|o| o.to_exif() >= 5);
-    Ok(if sideways { (height, width) } else { (width, height) })
+    with_decoder(path, format, Size)
 }
 
 /// Reads the first frame, upright: the EXIF orientation is applied to the pixels.
@@ -91,25 +141,7 @@ pub fn decode(path: &Path, format: &str) -> Result<Picture> {
     if format == "svg" {
         return Ok(Picture { image: decode_svg(path)?, icc: None, exif: None });
     }
-    let mut decoder = open(path)?;
-    if decoder.total_bytes() > MAX_MEMORY {
-        return Err(ImageError::TooLarge);
-    }
-    // A profile for CMYK or grey does not fit the RGB pixels that are written later.
-    let icc = decoder.icc_profile().ok().flatten().filter(|p| p.get(16..20) == Some(b"RGB ".as_slice()));
-    let mut exif = decoder.exif_metadata().ok().flatten();
-    let orientation = decoder.orientation().ok();
-    let mut image = DynamicImage::from_decoder(decoder).map_err(unreadable)?;
-    if let Some(o) = orientation {
-        image.apply_orientation(o);
-    }
-    if let Some(exif) = &mut exif {
-        let _ = Orientation::remove_from_exif_chunk(exif); // applied above
-    }
-    if matches!(image, DynamicImage::ImageRgb32F(_) | DynamicImage::ImageRgba32F(_)) {
-        image = image.to_rgba8().into();
-    }
-    Ok(Picture { image, icc, exif })
+    with_decoder(path, format, Decode)
 }
 
 impl Picture {
@@ -599,5 +631,27 @@ mod tests {
         let t = TempDir::new();
         let path = t.file("a.jpg", "not an image");
         assert!(matches!(decode(&path, "jpg"), Err(ImageError::Unreadable(_))));
+    }
+
+    #[test]
+    fn reads_heic_and_avif_with_ffmpeg() {
+        // tests/pictures/make.py: red, green / blue, white quarters; grid.heic is 2 x 2 tiles.
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pictures");
+        for (name, format) in [("plain.heic", "heic"), ("grid.heic", "heic"), ("picture.avif", "avif")] {
+            let path = dir.join(name);
+            assert_eq!(size(&path, format).unwrap(), (128, 96), "{name}");
+            let image = decode(&path, format).unwrap().image.to_rgb8();
+            assert_eq!(image.dimensions(), (128, 96), "{name}");
+            let corners = [(16, 12), (110, 12), (16, 84), (110, 84)];
+            let want = [[220, 30, 30], [30, 200, 60], [30, 60, 220], [250, 250, 250]];
+            for ((x, y), want) in corners.into_iter().zip(want) {
+                let got = image.get_pixel(x, y).0;
+                let close = got.iter().zip(want).all(|(&g, w)| (i32::from(g) - w).abs() < 24);
+                assert!(close, "{name} at {x},{y}: {got:?}, not {want:?}");
+            }
+        }
+        let t = TempDir::new();
+        let broken = t.file("a.heic", "not a picture");
+        assert!(matches!(decode(&broken, "heic"), Err(ImageError::Unreadable(_))));
     }
 }
