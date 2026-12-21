@@ -123,7 +123,7 @@ async function pagesDialog(file) {
   const dialog = sheet({
     title: t("pdf_edit_title", count),
     body: [el("p", { class: "note" }, t("pdf_edit_note")), order.list],
-    yes: t("edit_apply"),
+    yes: t("pdf_save_copy"),
     submit: () => {
       const left = order.items();
       if (!left.length) return t("pdf_keep_page");

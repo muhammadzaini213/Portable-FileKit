@@ -5,7 +5,7 @@ use crate::{
     formats::{Format, Registry},
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
     outputs::{self, Stop},
-    picture::{decode, encode, estimate, fit_target, preset, Edit, ImageError, Level, Settings},
+    picture::{decode, encode, estimate, fit_target, preset, Edit, Level, Settings},
     trash::Trash,
 };
 use serde::{Deserialize, Serialize};
