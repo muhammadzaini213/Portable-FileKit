@@ -83,9 +83,53 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The OCR program and its models, also inside the app.
+  tesseract:
+    name: tesseract, ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04
+          - name: Windows
+            os: ubuntu-24.04
+          - name: macOS
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        with:
+          path: desktop/src-tauri/binaries
+          key: tesseract-${{ matrix.name }}-${{ hashFiles('desktop/tesseract/build.sh') }}
+      - name: Build tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          case ${{ matrix.name }} in
+            Linux) sudo apt-get update && sudo apt-get install -y cmake ninja-build zlib1g-dev ;;
+            Windows) sudo apt-get update && sudo apt-get install -y cmake ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 libz-mingw-w64-dev ;;
+            macOS) brew install ninja ;;
+          esac
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: desktop/tesseract/build.sh ${{ matrix.name == 'Linux' && 'linux' || matrix.name == 'Windows' && 'windows' || 'macos' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tesseract-${{ matrix.name }}
+          path: desktop/src-tauri/binaries/
+          if-no-files-found: error
+          retention-days: 7
+
   test:
     name: Tests, ${{ matrix.os }}
-    needs: ffmpeg
+    needs: [ffmpeg, tesseract]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -130,9 +174,14 @@ jobs:
         with:
           name: ffmpeg-${{ runner.os }}
           path: desktop/src-tauri/binaries
+      - &tesseract
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tesseract-${{ runner.os }}
+          path: desktop/src-tauri/binaries
       - &runnable
-        name: ffmpeg may run # artifacts lose this
-        run: chmod +x "$GITHUB_WORKSPACE"/desktop/src-tauri/binaries/*
+        name: ffmpeg and tesseract may run # artifacts lose this
+        run: chmod +x "$GITHUB_WORKSPACE"/desktop/src-tauri/binaries/filekit-*
       - run: mkdir -p ../dist # the app embeds this folder; the tests do not need it
       - name: Format
         if: runner.os == 'Linux'
@@ -144,7 +193,7 @@ jobs:
 
   build:
     name: ${{ matrix.name }}
-    needs: ffmpeg
+    needs: [ffmpeg, tesseract]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -207,6 +256,7 @@ jobs:
         run: rm -rf "$BUNDLE"
 
       - *ffmpeg
+      - *tesseract
       - *runnable
 
       - run: npm ci
