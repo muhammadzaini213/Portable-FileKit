@@ -21,12 +21,17 @@ export const button = (label, onclick, kind = "") =>
   el("button", { type: "button", class: `btn ${kind}`, onclick }, label);
 
 let toastTimer;
-export function toast(text) {
+/** A short message; `action` is [label, run] for a button in it, which keeps it longer. */
+export function toast(text, action) {
   const box = document.getElementById("toast");
-  box.textContent = text;
+  box.replaceChildren(text);
+  if (action) {
+    const [label, run] = action;
+    box.append(el("button", { type: "button", class: "btn on-gold", onclick: () => { box.hidden = true; run(); } }, label));
+  }
   box.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (box.hidden = true), 4000);
+  toastTimer = setTimeout(() => (box.hidden = true), action ? 10000 : 4000);
 }
 
 export const toastError = (e) => {

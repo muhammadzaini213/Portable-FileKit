@@ -56,6 +56,44 @@
     <string name="selected_count">%1$d dipilih</string>
     <string name="share">Bagikan</string>
     <string name="rename">Ganti nama</string>
+    <string name="undo">Urungkan</string>
+    <plurals name="rename_many_title">
+        <item quantity="other">Ganti nama %1$d item</item>
+    </plurals>
+    <string name="rename_name">Nama baru</string>
+    <string name="rename_name_hint">Nama baru (kosong: nama lama tetap)</string>
+    <string name="rename_before">Tambah di depan</string>
+    <string name="rename_after">Tambah di belakang</string>
+    <string name="rename_find">Cari</string>
+    <string name="rename_replace">Ganti dengan</string>
+    <string name="rename_number">Tambah nomor</string>
+    <string name="rename_number_hint">Liburan 001, Liburan 002, …</string>
+    <string name="rename_start">Mulai dari</string>
+    <string name="rename_digits">Jumlah digit</string>
+    <string name="rename_order">Urutan nomor menurut</string>
+    <string name="rename_by_name">Nama</string>
+    <string name="rename_by_date">Tanggal</string>
+    <string name="rename_by_size">Ukuran</string>
+    <string name="rename_preview">Pratinjau</string>
+    <plurals name="rename_changes">
+        <item quantity="other">%1$d nama berubah.</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="other">%1$d nama tidak bisa dipakai:</item>
+    </plurals>
+    <string name="rename_more">dan %1$d lagi</string>
+    <string name="rename_note">Ekstensi tetap. Tidak ada yang ditimpa, dan seluruh batch bisa diurungkan.</string>
+    <string name="rename_nothing">Tidak ada nama yang berubah.</string>
+    <string name="rename_problem_invalid_name">nama tidak valid</string>
+    <string name="rename_problem_exists">sudah ada di sini</string>
+    <string name="rename_problem_twice">muncul dua kali</string>
+    <string name="rename_missing">Ada file yang hilang. Tidak ada nama yang diganti.</string>
+    <plurals name="rename_done">
+        <item quantity="other">%1$d item diganti namanya.</item>
+    </plurals>
+    <plurals name="rename_undone">
+        <item quantity="other">Nama lama kembali.</item>
+    </plurals>
     <string name="delete">Hapus</string>
     <string name="select_all">Pilih semua</string>
     <string name="close">Tutup</string>

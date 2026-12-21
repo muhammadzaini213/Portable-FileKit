@@ -15,6 +15,7 @@ mod outputs;
 mod pdf;
 mod pdf_tools;
 mod picture;
+mod rename;
 mod sheet;
 mod store;
 mod system;
@@ -80,6 +81,27 @@ fn new_folder(parent: PathBuf, name: String) -> Result<PathBuf, OpError> {
 #[tauri::command(async)]
 fn rename_item(path: PathBuf, name: String) -> Result<PathBuf, OpError> {
     fs::rename(&path, &name)
+}
+
+/// The new names of many files, in the order of their numbers, with what stops each one.
+#[tauri::command(async)]
+fn rename_plan(paths: Vec<PathBuf>, rule: rename::Rule) -> Result<Vec<rename::Planned>, OpError> {
+    rename::plan(&paths, &rule)
+}
+
+/// Renames all of them or none; returns what was done, to undo it.
+#[tauri::command(async)]
+fn rename_many(paths: Vec<PathBuf>, rule: rename::Rule) -> Result<Vec<rename::Move>, OpError> {
+    let moves = rename::plan(&paths, &rule)?
+        .into_iter()
+        .map(|p| rename::Move { to: p.path.with_file_name(&p.name), from: p.path })
+        .collect::<Vec<_>>();
+    rename::apply(&moves)
+}
+
+#[tauri::command(async)]
+fn rename_undo(moves: Vec<rename::Move>) -> Result<Vec<rename::Move>, OpError> {
+    rename::undo(&moves)
 }
 
 #[tauri::command(async)]
@@ -460,6 +482,9 @@ pub fn run() {
             files_inside,
             new_folder,
             rename_item,
+            rename_plan,
+            rename_many,
+            rename_undo,
             open_path,
             reveal_path,
             trash_items,

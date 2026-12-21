@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { archiveTools } from "./archives.js";
 import { compressTools } from "./compress.js";
+import { renameMany } from "./rename.js";
 import { folderTools } from "./folders.js";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
@@ -171,7 +172,7 @@ function showSelection() {
       ...tools().map(([image, label, run]) => iconButton(image, label, run)),
       iconButton("copy", t("copy"), () => pick(false)),
       iconButton("move", t("move"), () => pick(true)),
-      n === 1 ? iconButton("edit", t("rename"), rename) : "",
+      iconButton("edit", t("rename"), rename),
       iconButton("delete", t("delete"), remove));
   }
 }
@@ -196,8 +197,15 @@ function newFolder() {
 }
 
 function rename() {
-  const [entry] = chosen();
-  if (!entry || state.selected.size !== 1) return;
+  const items = chosen();
+  if (items.length > 1) {
+    return renameMany(items, async (paths) => {
+      await open(state.listing.path, { keep: true });
+      select(paths);
+    });
+  }
+  const [entry] = items;
+  if (!entry) return;
   askName({
     title: t("rename"),
     value: entry.name,
@@ -257,7 +265,7 @@ function itemMenu(event) {
     ...(fitting.length ? [...fitting, null] : []),
     ["copy", t("copy"), () => pick(false)],
     ["move", t("move"), () => pick(true)],
-    ...(one ? [["edit", t("rename"), rename]] : []),
+    ["edit", t("rename"), rename],
     null,
     ["delete", t("delete"), remove],
   ]);
