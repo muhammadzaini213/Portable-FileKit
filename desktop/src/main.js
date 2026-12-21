@@ -6,6 +6,7 @@ import { filesKey, filesView, reload } from "./files.js";
 import { icon } from "./icons.js";
 import { formatSize, formatTime, lang, langChoice, t } from "./i18n.js";
 import { announce, historyView, showActive } from "./jobs.js";
+import { findLibreOffice, getLibreOffice } from "./office.js";
 import { TOOLS } from "./tools.js";
 import { button, closeMenu, confirm, el, iconButton, toast, toastError } from "./ui.js";
 
@@ -63,11 +64,11 @@ function tile(tool) {
     return el("button", { type: "button", class: "tile", onclick: go },
       el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));
   }
-  const say = () => toast(t(tool.since ? "coming_toast" : "coming_toast_later", name));
+  const say = () => toast(t("coming_toast", name));
   return el("button", { type: "button", class: "tile soon", onclick: say },
     el("span", { class: "tile-icon" }, icon(tool.icon)),
     el("span", { class: "tile-name" }, name),
-    el("span", { class: "tag" }, tool.since ? t("coming_in", tool.since) : t("coming_later")));
+    el("span", { class: "tag" }, t("coming_in", tool.since)));
 }
 
 // --- Trash ----------------------------------------------------------------------
@@ -115,8 +116,19 @@ function applyTheme() {
   getCurrentWindow().setTheme(choice === "system" ? null : choice).catch(() => {});
 }
 
+/** What FileKit works with besides itself. */
+function engines(libreOffice) {
+  const row = (name, text, ...more) =>
+    el("div", { class: "row" }, el("span", { class: "name" }, name, el("span", { class: "meta sub" }, text)), more);
+  return el("section", {}, el("h2", { class: "label" }, t("plugins")),
+    el("div", { class: "card rows" },
+      row("FFmpeg", t("plugin_ffmpeg")),
+      row("LibreOffice", libreOffice ? t("plugin_office", libreOffice) : t("plugin_office_missing"),
+        !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))])));
+}
+
 async function settingsView() {
-  const version = await getVersion();
+  const [version, libreOffice] = await Promise.all([getVersion(), findLibreOffice()]);
   const choices = (key, current, options) =>
     el("fieldset", { class: "card choices" }, el("legend", { class: "label" }, t(key === "lang" ? "language" : "theme")),
       options.map(([value, label]) =>
@@ -135,10 +147,11 @@ async function settingsView() {
     el("h1", {}, t("settings")),
     choices("lang", langChoice(), [["system", t("follow_system")], ["en", "English"], ["id", "Bahasa Indonesia"]]),
     choices("theme", themeChoice(), [["system", t("follow_system")], ["light", t("light")], ["dark", t("dark")]]),
+    engines(libreOffice),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("shortcuts")),
       el("dl", {}, keys.map(([key, what]) => [el("dt", {}, key), el("dd", {}, what)]))),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("about")),
-      el("p", {}, `FileKit · ${t("version", version)}`), el("p", { class: "note" }, t("offline")), el("p", { class: "note" }, t("engines"))));
+      el("p", {}, `FileKit · ${t("version", version)}`), el("p", { class: "note" }, t("offline"))));
 }
 
 // --- Start ----------------------------------------------------------------------

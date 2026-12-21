@@ -6,6 +6,7 @@ mod image_tools;
 mod jobs;
 mod media;
 mod media_tools;
+mod office;
 mod outputs;
 mod pdf;
 mod pdf_tools;
@@ -21,6 +22,7 @@ use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
 use media_tools::MediaTask;
+use office::OfficeTask;
 use pdf::PageSize;
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
@@ -253,6 +255,23 @@ fn convert_media(
     app.jobs.submit(Box::new(MediaTask { sources, kind, settings, trash }))
 }
 
+/// Where LibreOffice is; looked up every time, because it may have been installed just now.
+#[tauri::command(async)]
+fn find_libreoffice() -> Option<PathBuf> {
+    office::program()
+}
+
+/// Opens the download page of LibreOffice in the browser. FileKit itself never goes online.
+#[tauri::command(async)]
+fn get_libreoffice() -> Result<(), OpError> {
+    Ok(system::open_page("https://www.libreoffice.org/download/")?)
+}
+
+#[tauri::command(async)]
+fn office_to_pdf(app: State<App>, sources: Vec<PathBuf>) -> String {
+    app.jobs.submit(Box::new(OfficeTask { sources }))
+}
+
 #[tauri::command(async)]
 fn active_jobs(app: State<App>) -> Vec<ActiveView> {
     app.jobs.active()
@@ -344,6 +363,9 @@ pub fn run() {
             convert_archives,
             media_length,
             convert_media,
+            find_libreoffice,
+            get_libreoffice,
+            office_to_pdf,
             active_jobs,
             cancel_job,
             history,

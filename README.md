@@ -42,7 +42,9 @@
 
 **Archives:** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. On Android the archive libraries are pure-Java jars vendored in `android/libs`; on desktop they are Rust crates.
 
-**Audio and video:** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. On Android this uses the built-in MediaCodec — no bundled codecs. The desktop app brings its own ffmpeg (with x264 and LAME, built by `desktop/ffmpeg/build.sh`) and also makes MP3, Ogg Vorbis, Opus and FLAC.
+**Audio and video:** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. On Android this uses the built-in MediaCodec — no bundled codecs. The desktop app brings its own ffmpeg (with x264, libvpx and LAME, built by `desktop/ffmpeg/build.sh`) and also makes MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM (VP9) and animated GIF.
+
+**Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
 **PDF passwords (Android):** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 

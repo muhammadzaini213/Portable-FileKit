@@ -154,12 +154,24 @@ with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` w
 
 ## Desktop
 
-**ffmpeg needs no plugin on desktop:** since v1.5.0 it ships inside the app, with x264 and LAME, as
-the separate program `filekit-ffmpeg`. [`desktop/ffmpeg/build.sh`](../desktop/ffmpeg/build.sh) builds
+**ffmpeg needs no plugin on desktop:** since v1.5.0 it ships inside the app, with x264, libvpx and
+LAME, as the separate program `filekit-ffmpeg`. [`desktop/ffmpeg/build.sh`](../desktop/ffmpeg/build.sh) builds
 it from pinned sources in GitHub Actions. The list below is for the other engines.
 
-1. **Use what is installed first:** LibreOffice (`soffice`), `tesseract` on `PATH` or in
-   their usual install folders. If found, the edges unlock with no download.
+**Office to PDF uses the LibreOffice on the computer** (since v1.6.0,
+[`office.rs`](../desktop/src-tauri/src/office.rs)):
+
+- Found on `PATH` or in `/opt/libreoffice*` on Linux, in `Applications` on macOS and in
+  `Program Files` on Windows. The Flatpak and Snap versions do not work yet: they cannot read
+  FileKit's working folder.
+- Without it, a dialog offers **Download in browser** and goes on once LibreOffice is there.
+  Settings → Plugins shows whether it was found.
+- It runs hidden, on a copy of the file, with a profile of its own: the user's LibreOffice may stay
+  open and its settings do not change. Macros do not run and linked pictures are not fetched.
+
+**Planned**, once there is a plugin to import:
+
+1. `tesseract` is looked for in the same way. If found, the edges unlock with no download.
 2. Otherwise the same sheet offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
 3. A `.fkplugin` is a ZIP with `plugin.json` (id, version, `plugin.api`, platform, converters), the
    binaries, and `plugin.sig`: an ed25519 signature over the other files. FileKit checks it against

@@ -35,7 +35,7 @@ encodes from it, so any-to-any works without listing every pair.
 |---|---|---|---|
 | `bitmap` | image | JPG, PNG, WEBP, HEIC/HEIF, AVIF, GIF (first frame), BMP, TIFF, ICO, SVG (rasterised) | JPG, PNG, WEBP, BMP, TIFF, ICO, GIF; HEIC (Android 9+) and AVIF (Android 14+) when the phone has the encoder, on desktop with the Media plugin |
 | `pcm` | audio | MP3, AAC/M4A, OGG, Opus, FLAC, WAV, AMR, WMA, AIFF | AAC/M4A, WAV; MP3, OGG, Opus, FLAC with the Media plugin |
-| `frames` | video | MP4, MKV, MOV, WEBM, AVI, 3GP, FLV | MP4 (H.264); H.265, WEBM (VP9/AV1), MKV, MOV, GIF with the Media plugin |
+| `frames` | video | MP4, MKV, MOV, WEBM, AVI, 3GP, FLV | MP4 (H.264); H.265, WEBM (VP9/AV1), MKV, MOV, GIF with the Media plugin; the desktop app makes MKV, MOV, WEBM and GIF itself |
 | `tree` | archive | ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ, BZ2 | ZIP (optional AES), 7Z, TAR.GZ, TAR.XZ |
 
 Decoding is listed per platform in `formats.json`: for example AVIF decode needs
@@ -53,7 +53,7 @@ either yet (#78).
 | video | audio | extract the audio track |
 | video | GIF, images | Media plugin; frames after v1.0 |
 | GIF | video | Media plugin |
-| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | Office plugin, after v1.0 |
+| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | Office plugin, after v1.0; to PDF on desktop with the LibreOffice that is installed |
 
 **Not supported on purpose:** PDF → DOCX / XLSX / PPTX, and anything RAR.
 

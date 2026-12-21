@@ -70,7 +70,7 @@ jobs:
         run: |
           case ${{ matrix.name }} in
             Linux) sudo apt-get update && sudo apt-get install -y nasm pkg-config ;;
-            Windows) sudo apt-get update && sudo apt-get install -y nasm pkg-config gcc-mingw-w64-x86-64 ;;
+            Windows) sudo apt-get update && sudo apt-get install -y nasm pkg-config gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ;;
             macOS) brew install nasm pkgconf ;;
           esac
       - name: Build
@@ -87,7 +87,7 @@ jobs:
     name: Tests, ${{ matrix.os }}
     needs: ffmpeg
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -106,6 +106,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
           echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
+      - name: LibreOffice
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get install -y --no-install-recommends libreoffice-{writer,calc,impress}-nogui ;;
+            Windows) choco install libreoffice-fresh -y --no-progress ;;
+            macOS) brew install --cask libreoffice ;;
+          esac
+          echo FILEKIT_NEEDS_OFFICE=1 >> "$GITHUB_ENV" # the tests fail if they do not find it
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
@@ -173,6 +181,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
             gdb openbox xdotool x11-utils imagemagick fonts-noto-core
+          sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui
+          sudo rm -f /usr/bin/soffice /usr/bin/libreoffice # the UI test starts without it
 
       - name: Rust
         run: |

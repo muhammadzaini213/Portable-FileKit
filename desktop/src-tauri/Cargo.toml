@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "1.5.0"
+version = "1.6.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
@@ -36,6 +36,9 @@ sevenz-rust2 = { version = "0.29", default-features = false, features = ["aes256
 tar = { version = "0.4", default-features = false }
 webp = { version = "0.3", default-features = false } # lossy WebP (libwebp)
 zip = { version = "9", default-features = false, features = ["aes-crypto", "bzip2", "deflate-flate2-zlib-rs", "deflate64"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2" # stops LibreOffice together with what it started
 
 [profile.release]
 codegen-units = 1

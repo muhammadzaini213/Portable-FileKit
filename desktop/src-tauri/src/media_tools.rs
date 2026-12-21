@@ -64,7 +64,10 @@ impl Task for MediaTask {
                 }
                 ctx.check_cancelled()
             };
-            match tick(Some(0.0)).map_err(Stop::from).and_then(|()| self.one(source, &name, &tick)) {
+            match tick(Some(0.0))
+                .map_err(Stop::from)
+                .and_then(|()| self.one(source, &name, ctx.workspace, &tick))
+            {
                 Ok((output, Made::Whole)) => result.outputs.push(output),
                 Ok((output, Made::CutShort)) => {
                     result.outputs.push(output);
@@ -89,6 +92,7 @@ impl MediaTask {
         &self,
         source: &Path,
         name: &str,
+        workspace: &Path,
         tick: &dyn Fn(Option<f64>) -> Result<(), Cancelled>,
     ) -> Result<(PathBuf, Made), Stop> {
         let (kind, wrong) = match self.kind {
@@ -98,7 +102,7 @@ impl MediaTask {
         let format = Registry::get().format_of(name).filter(|f| f.kind == kind).ok_or(Stop::code(wrong))?;
         let to = self.settings.to;
         let info = Info::of(source)?;
-        let from_video = self.kind == Kind::Video && to != Target::Mp4;
+        let from_video = self.kind == Kind::Video && !to.is_video();
         // Only then can a result that is not smaller be called a failure.
         let codec = match self.kind {
             Kind::Audio => info.audio.as_ref().map(|a| a.codec.as_str()),
@@ -115,7 +119,7 @@ impl MediaTask {
         let result = format!("{} ({suffix}).{}", outputs::stem(source), to.extension());
         let mut made = Made::Whole;
         let output = outputs::create_at(source, &result, |target| {
-            made = media::convert(source, target, &info, &self.settings, from_video, tick)?;
+            made = media::convert(source, target, &info, &self.settings, from_video, workspace, tick)?;
             if same && !matches!(to, Target::Wav | Target::Flac) {
                 let size = |path| fs::metadata(path).map(|m| m.len());
                 if made == Made::Whole && size(target)? >= size(source)? {
@@ -185,6 +189,10 @@ mod tests {
         let mut small = task(&[&film], Kind::Video, Target::Mp4);
         small.settings.level = Level::Low;
         assert_eq!(run(small).outputs, [t.path().join("a (compressed).mp4")]);
+        assert_eq!(
+            run(task(&[&film], Kind::Video, Target::Webm)).outputs,
+            [t.path().join("a (converted).webm")]
+        );
     }
 
     #[test]

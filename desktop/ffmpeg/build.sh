@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Build the ffmpeg program that ships inside the desktop app, with x264 (H.264) and LAME (MP3).
+# Build the ffmpeg program that ships inside the desktop app, with x264 (H.264), libvpx (VP9)
+# and LAME (MP3).
 # GitHub Actions runs this (.github/workflows/desktop.yml).
 #
 # Usage: desktop/ffmpeg/build.sh linux|windows|macos
 #
-#   linux    on Linux; needs gcc, make, nasm, pkg-config
-#   windows  on Linux as well, with gcc-mingw-w64-x86-64
+#   linux    on Linux; needs gcc, g++, make, nasm, pkg-config
+#   windows  on Linux as well, with gcc- and g++-mingw-w64-x86-64
 #   macos    on macOS, for Intel and Apple silicon; needs nasm and pkg-config
 #
 # Output: desktop/src-tauri/binaries/filekit-ffmpeg-<target>[.exe], the names that Tauri's
@@ -26,6 +27,8 @@ FFMPEG_SHA256=4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
 LAME=lame-3.100
 LAME_SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
 X264_COMMIT=b35605ace3ddf7c1a5d67a2eb553f034aef41d55 # branch "stable"
+VPX=v1.17.0
+VPX_COMMIT=6df3ec34557879fff673706f4a1d9fbd0f3a6f0e
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -44,14 +47,14 @@ DECODERS=(
     pcm_alaw pcm_mulaw pcm_u8 pcm_s8 pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_s32be
     pcm_f32le pcm_f32be pcm_f64le pcm_f64be
     h263 h264 hevc mpeg1video mpeg2video mpeg4 msmpeg4v1 msmpeg4v2 msmpeg4v3 flv vp6f vp8 vp9
-    wmv1 wmv2 wmv3 vc1 mjpeg prores theora rawvideo
+    wmv1 wmv2 wmv3 vc1 mjpeg prores theora gif rawvideo
 )
-ENCODERS=(aac libmp3lame opus vorbis flac pcm_s16le libx264)
-DEMUXERS=(mov matroska avi flv asf aiff wav w64 amr mp3 ogg flac aac ac3 mpegps mpegts yuv4mpegpipe)
-MUXERS=(ipod mp3 ogg opus flac wav mp4)
-PARSERS=(aac aac_latm ac3 flac h263 h264 hevc mjpeg mpeg4video mpegaudio mpegvideo opus vorbis vp8 vp9 vc1)
+ENCODERS=(aac libmp3lame opus vorbis flac pcm_s16le libx264 libvpx_vp9 gif rawvideo)
+DEMUXERS=(mov matroska avi flv asf aiff wav w64 amr mp3 ogg flac aac ac3 mpegps mpegts gif rawvideo yuv4mpegpipe)
+MUXERS=(ipod mp3 ogg opus flac wav mp4 mov matroska webm gif rawvideo)
+PARSERS=(aac aac_latm ac3 flac gif h263 h264 hevc mjpeg mpeg4video mpegaudio mpegvideo opus vorbis vp8 vp9 vc1)
 BSFS=(aac_adtstoasc h264_mp4toannexb hevc_mp4toannexb extract_extradata vp9_superframe_split)
-FILTERS=(aresample aformat anull atrim asetpts null format scale fps trim setpts transpose hflip vflip rotate)
+FILTERS=(aresample aformat anull atrim asetpts null format scale fps trim setpts transpose hflip vflip rotate palettegen paletteuse)
 
 list() { local IFS=,; echo "$*"; }
 
@@ -60,10 +63,17 @@ build() { # target host os arch compiler prefix-of-the-tools extra-ffmpeg-option
     local dir="$WORK/$target" exe=""
     local prefix="$dir/prefix"
     [[ $os == mingw32 ]] && exe=.exe
+    local vpx
+    case "$target" in
+        x86_64-*-linux-*) vpx=x86_64-linux-gcc ;;
+        x86_64-*-windows-*) vpx=x86_64-win64-gcc ;;
+        aarch64-apple-*) vpx=arm64-darwin20-gcc ;;
+        x86_64-apple-*) vpx=x86_64-darwin17-gcc ;;
+    esac
     mkdir -p "$dir" "$prefix"
     tar -xzf "$WORK/$LAME.tar.gz" -C "$dir"
     tar -xJf "$WORK/$FFMPEG.tar.xz" -C "$dir"
-    cp -R "$WORK/x264" "$dir/x264"
+    cp -R "$WORK/x264" "$WORK/libvpx" "$dir"
 
     log "$target: $LAME"
     cd "$dir/$LAME"
@@ -77,6 +87,15 @@ build() { # target host os arch compiler prefix-of-the-tools extra-ffmpeg-option
         --enable-static --enable-pic --disable-cli --disable-opencl --bit-depth=8 --chroma-format=420
     quiet make -j"$JOBS" install
 
+    log "$target: libvpx"
+    cd "$dir/libvpx"
+    local cxx=${cc/clang/clang++}
+    CC="$cc" CXX="${cxx/gcc/g++}" LD="$cc" CROSS="$tools" quiet ./configure --target="$vpx" --prefix="$prefix" \
+        --enable-static --disable-shared --enable-pic --disable-vp8 --disable-vp9-decoder --disable-webm-io --disable-libyuv \
+        --disable-examples --disable-tools --disable-docs --disable-unit-tests
+    quiet make -j"$JOBS"
+    quiet make install
+
     log "$target: $FFMPEG"
     cd "$dir/$FFMPEG"
     export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
@@ -86,12 +105,13 @@ build() { # target host os arch compiler prefix-of-the-tools extra-ffmpeg-option
         --enable-gpl --enable-version3 --enable-static --disable-shared --disable-autodetect \
         --disable-everything --disable-doc --disable-debug --disable-network \
         --disable-programs --enable-ffmpeg --disable-avdevice \
-        --enable-libx264 --enable-libmp3lame --enable-protocol=file,pipe \
+        --enable-libx264 --enable-libvpx --enable-libmp3lame --enable-protocol=file,pipe \
         --enable-decoder="$(list "${DECODERS[@]}")" --enable-encoder="$(list "${ENCODERS[@]}")" \
         --enable-demuxer="$(list "${DEMUXERS[@]}")" --enable-muxer="$(list "${MUXERS[@]}")" \
         --enable-parser="$(list "${PARSERS[@]}")" --enable-bsf="$(list "${BSFS[@]}")" \
         --enable-filter="$(list "${FILTERS[@]}")" "$@" --extra-ldflags="-L$prefix/lib ${LINK:-}"
     grep -q '^#define CONFIG_LIBX264_ENCODER 1' config_components.h || die "no H.264 encoder"
+    grep -q '^#define CONFIG_LIBVPX_VP9_ENCODER 1' config_components.h || die "no VP9 encoder"
     quiet make -j"$JOBS" "ffmpeg$exe"
 
     mkdir -p "$OUT"
@@ -106,6 +126,8 @@ fetch "https://ffmpeg.org/releases/$FFMPEG.tar.xz" "$FFMPEG.tar.xz" "$FFMPEG_SHA
 fetch "https://downloads.sourceforge.net/project/lame/lame/${LAME#lame-}/$LAME.tar.gz" "$LAME.tar.gz" "$LAME_SHA256"
 quiet git clone --branch stable https://code.videolan.org/videolan/x264.git "$WORK/x264"
 quiet git -C "$WORK/x264" checkout "$X264_COMMIT"
+quiet git clone --depth 1 --branch "$VPX" https://github.com/webmproject/libvpx.git "$WORK/libvpx"
+[[ $(git -C "$WORK/libvpx" rev-parse HEAD) == "$VPX_COMMIT" ]] || die "libvpx $VPX is not the pinned commit"
 
 case "$OS" in
     linux)
