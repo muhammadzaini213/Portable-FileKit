@@ -327,12 +327,11 @@ impl<'a> Tiff<'a> {
         if encoding != b"UNICODE\0" {
             return string(text);
         }
-        let units = text.chunks_exact(2).map(|c| {
-            let c = [c[0], c[1]];
+        let units = text.as_chunks::<2>().0.iter().map(|c| {
             if self.little {
-                u16::from_le_bytes(c)
+                u16::from_le_bytes(*c)
             } else {
-                u16::from_be_bytes(c)
+                u16::from_be_bytes(*c)
             }
         });
         String::from_utf16_lossy(&units.take_while(|c| *c != 0).collect::<Vec<_>>())

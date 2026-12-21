@@ -95,6 +95,7 @@ button.row:hover { background: var(--accent-bg); }
 .row > svg { color: var(--accent-text); }
 .row .name { flex: 1; }
 .sub { display: block; overflow: hidden; text-overflow: ellipsis; }
+.sub.wrap { white-space: normal; }
 
 /* Files */
 .files-page { display: flex; height: 100%; }

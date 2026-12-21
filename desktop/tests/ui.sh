@@ -211,12 +211,11 @@ keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 
-# Everything FileKit remembers goes, the files stay. The button is the last thing on the page
-# that can have the focus, above the text that is clicked.
+# Everything FileKit remembers goes, the files stay.
 data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")
 [[ -s $data/recents.json && -n $(ls "$data/trash") ]] || fail "there is nothing to clear"
 keys ctrl+comma; xdotool mousemove 500 500 click --repeat 20 5; sleep 0.5
-click 600 700; keys shift+Tab Return; shot 13a-clear-data
+click 873 372; shot 13a-clear-data
 keys Tab Return
 cleared() { [[ $(cat "$data/history.json") == "[]" && ! -e $data/recents.json && -z $(ls "$data/trash") ]]; }
 check "clear all data" cleared
