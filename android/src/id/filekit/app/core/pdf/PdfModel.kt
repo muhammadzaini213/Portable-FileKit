@@ -510,10 +510,52 @@ class PdfDoc(val file: File, password: String? = null) {
         out += Page(refId, P.Dict(pageDict), this)
     }
 
-    /** Trailer /Info and catalog /Metadata, used when "Remove metadata" is off. */
+    /** Trailer /Info and catalog /Metadata. */
     fun metadata(): Pair<P?, P?> {
         val root = dict(trailer["Root"])
         return trailer["Info"] to root?.get("Metadata")
+    }
+
+    /** Named link destinations: the old /Dests dictionary and the /Dests name tree. */
+    private val namedDestinations: Map<String, P> by lazy {
+        val out = HashMap<String, P>()
+        val root = dict(trailer["Root"])
+        dict(root?.get("Dests"))?.map?.let(out::putAll)
+        val nodes = ArrayDeque(listOfNotNull(dict(root?.get("Names"))?.get("Dests")))
+        val visited = HashSet<Int>()
+        while (nodes.isNotEmpty()) {
+            val next = nodes.removeFirst()
+            if (next is P.Ref && !visited.add(next.id)) continue
+            val node = dict(next) ?: continue
+            (resolve(node["Kids"]) as? P.Arr)?.items?.let(nodes::addAll)
+            val pairs = (resolve(node["Names"]) as? P.Arr)?.items.orEmpty()
+            for (i in 0 until pairs.size - 1 step 2) {
+                (resolve(pairs[i]) as? P.Str)?.let { out[destinationName(it)] = pairs[i + 1] }
+            }
+        }
+        out
+    }
+
+    private fun destinationName(s: P.Str) = String(pdfStringBytes(s.raw), Charsets.ISO_8859_1)
+
+    /** Where a link goes, as page and position; a name is looked up. Null when it is unknown. */
+    fun destination(v: P?): P.Arr? {
+        val target = when (val d = resolve(v)) {
+            is P.Name -> resolve(namedDestinations[d.v])
+            is P.Str -> resolve(namedDestinations[destinationName(d)])
+            else -> d
+        }
+        return target as? P.Arr ?: resolve((target as? P.Dict)?.get("D")) as? P.Arr
+    }
+
+    /** Ids of the objects that are the soft or hard mask of an image. */
+    fun maskIds(): Set<Int> {
+        val out = HashSet<Int>()
+        for (id in spots.keys) {
+            val image = try { obj(id) as? P.Stream } catch (e: Exception) { null } ?: continue // damaged
+            for (key in listOf("SMask", "Mask")) (image.dict[key] as? P.Ref)?.let { out += it.id }
+        }
+        return out
     }
 
     private companion object {

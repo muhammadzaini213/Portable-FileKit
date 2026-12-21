@@ -10,7 +10,6 @@ import id.filekit.app.core.pdf.PdfEncryptor
 import id.filekit.app.core.pdf.PdfOps
 import id.filekit.app.core.pdf.PdfPermissions
 import id.filekit.app.core.pdf.PdfRewrite
-import id.filekit.app.core.pdf.PdfWriteOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Random
@@ -176,7 +175,8 @@ private fun usePdf(f: File) {
     val doc = PdfDoc(f)
     val pages = doc.pages()
     if (pages.isNotEmpty()) {
-        PdfOps.write(out, pages.indices.take(20).map { PagePick(doc, it) }, PdfWriteOptions(compress = Level.MEDIUM))
+        PdfOps.write(out, pages.indices.take(20).map { PagePick(doc, it) })
+        PdfOps.compress(doc, out, Level.MEDIUM)
     }
     PdfRewrite.write(doc, out, dropMetadata = true)
 }
