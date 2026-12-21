@@ -161,6 +161,8 @@ pub fn free_path(dir: &Path, name: &str) -> PathBuf {
         return first;
     }
     let dot = name.rfind('.').filter(|&i| i > 0).unwrap_or(name.len());
+    // "a.tar (2).gz" would be another kind of file than "a (2).tar.gz".
+    let dot = name[..dot].strip_suffix(".tar").filter(|base| !base.is_empty()).map_or(dot, str::len);
     let (base, ext) = name.split_at(dot);
     (2u32..).map(|n| dir.join(format!("{base} ({n}){ext}"))).find(|p| !taken(p)).expect("a free name")
 }
@@ -242,9 +244,9 @@ mod tests {
     fn free_names() {
         let t = TempDir::new();
         t.file("a.tar.gz", "");
-        t.file("a.tar (2).gz", "");
+        t.file("a (2).tar.gz", "");
         t.file(".env", "");
-        assert!(free_path(t.path(), "a.tar.gz").ends_with("a.tar (3).gz"));
+        assert!(free_path(t.path(), "a.tar.gz").ends_with("a (3).tar.gz"));
         assert!(free_path(t.path(), ".env").ends_with(".env (2)"));
         assert!(free_path(t.path(), "new").ends_with("new"));
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool, x11-utils, poppler-utils and ImageMagick.
+# openbox, xdotool, x11-utils, poppler-utils, p7zip-full and ImageMagick.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
 set -euo pipefail
@@ -114,6 +114,27 @@ click 500 160; xdotool keydown shift; click 500 198; xdotool keyup shift
 tool 1 0; shot 06k-merge
 keys Return; check "merge" pages "$scan (compressed) (merged).pdf" 5
 shot 06l-pdf-results
+keys BackSpace; sleep 1
+
+# Archives in Documents, checked with 7-Zip and tar. Its rows are named in the comments.
+docs="$HOME/Documents"
+opens() { [[ -s $1 ]] && 7z t "$1" -p"$2" >/dev/null 2>&1; }
+in_tar() { [[ -s $1 ]] && tar -xOzf "$1" "$2" 2>/dev/null | cmp -s - "$3"; }
+keys Home Return; sleep 1 # report.txt
+tool 0 2; keys Tab Tab; typed "secret"; shot 06m-archive
+keys Return; check "ZIP with a password" opens "$docs/report.zip" secret
+! opens "$docs/report.zip" wrong || fail "the ZIP opens with a wrong password"
+tool 0 2; keys Down Tab Tab; typed "secret"; keys Return # report.txt, report.zip
+check "7Z with a password" opens "$docs/report.7z" secret
+7z l -slt -psecret "$docs/report.7z" | grep -q '7zAES:19' || fail "the 7Z password is too easy to guess"
+tool 2 2; typed "wrong"; shot 06n-extract # report.7z, report.txt, report.zip
+keys Return; sleep 1.5; shot 06o-wrong-password
+gone "$docs/report" || fail "a folder was left behind"
+tool 2 2; typed "secret"; keys Return; check "extract" same "$docs/report/report.txt" "$docs/report.txt"
+tool 2 2; keys Down Down Return; check "TAR.GZ" in_tar "$docs/report.tar.gz" report.txt "$docs/report.txt" # report, report.7z, report.txt, report.zip
+tool 2 3; keys Return; check "TAR.GZ to ZIP" opens "$docs/report (converted).zip" "" # report, report.7z, report.tar.gz
+7z x -so "$docs/report (converted).zip" report.txt 2>/dev/null | cmp -s - "$docs/report.txt" || fail "the converted ZIP has other content"
+shot 06p-archive-results
 keys BackSpace; sleep 1
 
 click 500 260 3; shot 06-menu
