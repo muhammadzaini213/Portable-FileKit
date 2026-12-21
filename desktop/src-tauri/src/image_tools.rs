@@ -3,18 +3,17 @@
 
 use crate::{
     formats::{Format, Registry},
-    fs::free_path,
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
+    outputs::{self, Stop},
     picture::{decode, encode, estimate, fit_target, preset, Edit, ImageError, Level, Settings},
     trash::Trash,
 };
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
-    fs::{self, File},
-    io::Write,
+    fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex},
 };
 
 const CONVERT_QUALITY: u8 = 90;
@@ -52,38 +51,6 @@ pub struct ImageTask {
     pub tool: Tool,
 }
 
-enum Stop {
-    Cancelled,
-    Problem(&'static str, String),
-}
-
-impl From<Cancelled> for Stop {
-    fn from(_: Cancelled) -> Self {
-        Self::Cancelled
-    }
-}
-
-impl From<ImageError> for Stop {
-    fn from(e: ImageError) -> Self {
-        match e {
-            ImageError::Unreadable(detail) => Self::Problem("unreadable", detail),
-            ImageError::TooLarge => Self::Problem("too_large", String::new()),
-            ImageError::Failed(detail) => Self::Problem("failed", detail),
-        }
-    }
-}
-
-impl From<std::io::Error> for Stop {
-    fn from(e: std::io::Error) -> Self {
-        let code = match e.kind() {
-            std::io::ErrorKind::PermissionDenied => "denied",
-            std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => "disk_full",
-            _ => "io",
-        };
-        Self::Problem(code, e.to_string())
-    }
-}
-
 impl Task for ImageTask {
     fn kind(&self) -> &'static str {
         match self.tool {
@@ -108,7 +75,7 @@ impl Task for ImageTask {
         let mut result = JobResult::default();
         let count = self.sources.len();
         for (index, source) in self.sources.iter().enumerate() {
-            let name = source.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            let name = outputs::file_name(source);
             ctx.report(Progress {
                 file_index: index,
                 file_count: count,
@@ -142,13 +109,13 @@ impl ImageTask {
         ctx.check_cancelled()?;
         let registry = Registry::get();
         let from = registry.format_of(name).filter(|f| f.kind == "image");
-        let from = from.ok_or(Stop::Problem("not_an_image", String::new()))?;
+        let from = from.ok_or(Stop::code("not_an_image"))?;
         let (bytes, format, suffix) = match &self.tool {
             Tool::Convert { to } => {
                 let route =
                     registry.routes_from(&from.id).into_iter().find(|r| r.to == *to && r.plugin().is_none());
                 let target = route.and_then(|_| registry.format(to));
-                let target = target.ok_or(Stop::Problem("no_route", String::new()))?;
+                let target = target.ok_or(Stop::code("no_route"))?;
                 let picture = decode(source, &from.id)?;
                 ctx.check_cancelled()?;
                 let settings = Settings { quality: CONVERT_QUALITY, longest_side: 0, colors: 0 };
@@ -166,7 +133,7 @@ impl ImageTask {
                     "svg" => "png",
                     _ => "jpg",
                 };
-                let target = registry.format(id).ok_or(Stop::Problem("no_route", String::new()))?;
+                let target = registry.format(id).ok_or(Stop::code("no_route"))?;
                 let settings = Settings { quality: EDIT_QUALITY, longest_side: 0, colors: 0 };
                 (picture.finish(encode(&picture.image, id, settings)?, *keep_metadata), target, "edited")
             }
@@ -175,24 +142,12 @@ impl ImageTask {
 
         let extension = Path::new(name).extension().unwrap_or_default().to_string_lossy().into_owned();
         let extension = if format.id == from.id { extension } else { format.extensions[0].clone() };
-        let base = Path::new(name).file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let folder = source.parent().unwrap_or(Path::new("."));
-        let target = free_path(folder, &format!("{base} ({suffix}).{extension}"));
-        let mut file = File::create_new(&target)?;
-        if let Err(e) = file.write_all(&bytes).and_then(|()| file.sync_all()) {
-            drop(file);
-            let _ = fs::remove_file(&target); // no half files
-            return Err(e.into());
-        }
-        drop(file);
-        if let Tool::Compress { trash: Some(trash), .. } = &self.tool {
-            let trash = trash.lock().unwrap_or_else(PoisonError::into_inner);
-            // An original that cannot go to the trash stays, next to the result.
-            if trash.move_in(&[source.to_path_buf()]).is_empty() && fs::rename(&target, source).is_ok() {
-                return Ok(source.to_path_buf());
-            }
-        }
-        Ok(target)
+        let result =
+            outputs::save(source, &format!("{} ({suffix}).{extension}", outputs::stem(source)), &bytes)?;
+        Ok(match &self.tool {
+            Tool::Compress { trash: Some(trash), .. } => outputs::replace(source, result, trash),
+            _ => result,
+        })
     }
 }
 
@@ -207,11 +162,11 @@ fn compress(
 ) -> Result<Vec<u8>, Stop> {
     let id = format.id.as_str();
     if !COMPRESSIBLE.contains(&id) {
-        return Err(Stop::Problem("compress_unsupported", String::new()));
+        return Err(Stop::code("compress_unsupported"));
     }
     let size = fs::metadata(source)?.len();
     if matches!(how, Compress::Target(target) if size <= target) {
-        return Err(Stop::Problem("already_under_target", String::new()));
+        return Err(Stop::code("already_under_target"));
     }
     let picture = decode(source, id)?;
     let image = &picture.image;
@@ -225,7 +180,7 @@ fn compress(
     };
     let bytes = picture.finish(bytes, keep_metadata);
     if bytes.len() as u64 >= size {
-        return Err(Stop::Problem("not_smaller", String::new()));
+        return Err(Stop::code("not_smaller"));
     }
     if !fits {
         notes.push(JobError::new(name, "target_missed", bytes.len().to_string()));

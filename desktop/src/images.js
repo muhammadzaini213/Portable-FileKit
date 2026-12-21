@@ -1,7 +1,8 @@
 // Convert, compress and edit images: the dialogs that start a job for the selected files.
 import { invoke } from "@tauri-apps/api/core";
+import { number, pick, radio, sheet, start, toggle } from "./forms.js";
 import { formatSize, t } from "./i18n.js";
-import { button, el, toast, toastError } from "./ui.js";
+import { el, toast, toastError } from "./ui.js";
 
 const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
 const COMPRESSIBLE = /\.(jpe?g|png|webp)$/i;
@@ -15,41 +16,6 @@ export function imageTools(files) {
     all(IMAGE) && ["tool_image", t("tool_images"), () => editDialog(files)],
   ].filter(Boolean);
 }
-
-const start = (command, args) => invoke(command, args).catch(toastError);
-
-/** A dialog with a form. `submit` returns a problem to show, or nothing to close it. */
-function sheet({ title, body, yes, submit }) {
-  const problem = el("p", { class: "problem", role: "alert" });
-  const form = el("form", {}, el("h2", {}, title), body, problem,
-    el("div", { class: "actions" }, button(t("cancel"), () => dialog.close()), el("button", { class: "btn primary" }, yes)));
-  const dialog = el("dialog", { class: "dialog sheet" }, form);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const wrong = submit(new FormData(form));
-    if (wrong) problem.textContent = wrong;
-    else dialog.close();
-  });
-  dialog.addEventListener("close", () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
-  return dialog;
-}
-
-const radio = (name, value, label, hint, checked = false) =>
-  el("label", { class: "option" }, el("input", { type: "radio", name, value, checked }),
-    el("span", {}, label, hint && el("span", { class: "note" }, hint)));
-
-const toggle = (name, label, hint) =>
-  el("label", { class: "option" }, el("input", { type: "checkbox", name, checked: true }),
-    el("span", {}, label, el("span", { class: "note" }, hint)));
-
-const number = (name, label, props = {}) =>
-  el("label", { class: "field" }, label, el("input", { class: "input", type: "number", name, min: "1", step: "1", ...props }));
-
-const pick = (name, label, options) =>
-  el("label", { class: "field" }, label,
-    el("select", { class: "input", name }, options.map(([value, text]) => el("option", { value }, text))));
 
 // --- Convert --------------------------------------------------------------------
 

@@ -1,14 +1,15 @@
-// The home grid, in the order of android/…/core/Tools.kt. `since` is the desktop version that
-// brings a tool that is not `ready`; null means after the desktop app has caught up with Android.
+// The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick for a
+// tool; one without it is not on desktop yet. `since` is the version that brings it; null means
+// after the desktop app has caught up with Android.
 export const TOOLS = [
-  { id: "convert", icon: "tool_convert", ready: true },
-  { id: "compress", icon: "tool_compress", ready: true },
-  { id: "images", icon: "tool_image", ready: true },
-  { id: "images_to_pdf", icon: "tool_pdf", since: "1.3" },
-  { id: "merge_pdf", icon: "tool_merge", since: "1.3" },
-  { id: "split_pdf", icon: "tool_split", since: "1.3" },
-  { id: "pdf_pages", icon: "tool_pdf", since: "1.3" },
-  { id: "pdf_to_images", icon: "tool_image", since: "1.3" },
+  { id: "convert", icon: "tool_convert", hint: "images_pick" },
+  { id: "compress", icon: "tool_compress", hint: "files_pick" },
+  { id: "images", icon: "tool_image", hint: "images_pick" },
+  { id: "images_to_pdf", icon: "tool_pdf", hint: "images_pick" },
+  { id: "merge_pdf", icon: "tool_merge", hint: "pdfs_pick" },
+  { id: "split_pdf", icon: "tool_split", hint: "pdf_pick" },
+  { id: "pdf_pages", icon: "tool_pdf", hint: "pdf_pick" },
+  { id: "pdf_to_images", icon: "tool_image", hint: "pdf_pick" },
   { id: "zip", icon: "tool_archive", since: "1.4" },
   { id: "extract", icon: "tool_unarchive", since: "1.4" },
   { id: "audio", icon: "tool_audio", since: "1.5" },

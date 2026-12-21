@@ -2,6 +2,9 @@ mod formats;
 mod fs;
 mod image_tools;
 mod jobs;
+mod outputs;
+mod pdf;
+mod pdf_tools;
 mod picture;
 mod store;
 mod system;
@@ -11,7 +14,9 @@ mod trash;
 use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
-use picture::Edit;
+use pdf::PageSize;
+use pdf_tools::{PageEdit, PdfTask, Preview, Split};
+use picture::{Edit, Level};
 use serde::Serialize;
 use std::{
     path::PathBuf,
@@ -23,6 +28,7 @@ use trash::{Trash, TrashItem};
 struct App {
     jobs: JobEngine,
     trash: Arc<Mutex<Trash>>,
+    preview: Preview,
 }
 
 impl App {
@@ -132,6 +138,72 @@ fn edit_images(app: State<App>, sources: Vec<PathBuf>, edit: Edit, keep_metadata
     app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Edit { edit, keep_metadata } }))
 }
 
+/// Opens a PDF for a dialog and returns the number of its pages.
+#[tauri::command(async)]
+fn pdf_open(app: State<App>, path: PathBuf) -> Result<usize, OpError> {
+    Ok(app.preview.open(path)?)
+}
+
+#[tauri::command(async)]
+fn pdf_page(app: State<App>, path: PathBuf, page: usize, side: u32) -> Result<String, OpError> {
+    Ok(app.preview.page(&path, page, side)?)
+}
+
+#[tauri::command(async)]
+fn pdf_close(app: State<App>) {
+    app.preview.close();
+}
+
+#[tauri::command(async)]
+fn images_to_pdf(app: State<App>, sources: Vec<PathBuf>, size: PageSize) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::FromImages { size } }))
+}
+
+#[tauri::command(async)]
+fn pdf_to_images(app: State<App>, sources: Vec<PathBuf>, dpi: u32, format: String) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::ToImages { dpi, format } }))
+}
+
+#[tauri::command(async)]
+fn merge_pdf(app: State<App>, sources: Vec<PathBuf>) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::Merge }))
+}
+
+#[tauri::command(async)]
+fn edit_pdf(app: State<App>, source: PathBuf, pages: Vec<PageEdit>) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources: vec![source], tool: pdf_tools::Tool::Pages(pages) }))
+}
+
+/// Splits after every `every` pages.
+#[tauri::command(async)]
+fn split_pdf(app: State<App>, source: PathBuf, every: usize) -> String {
+    let tool = pdf_tools::Tool::Split(Split::Every(every));
+    app.jobs.submit(Box::new(PdfTask { sources: vec![source], tool }))
+}
+
+/// One new PDF with `pages`, such as "1-3,5", of a PDF with `count` pages.
+#[tauri::command(async)]
+fn extract_pdf(app: State<App>, source: PathBuf, pages: String, count: usize) -> Result<String, OpError> {
+    let pages = pdf::parse_pages(&pages, count);
+    let pages = pages.ok_or(OpError { code: "pdf_bad_range", detail: count.to_string() })?;
+    let tool = pdf_tools::Tool::Split(Split::Extract(pages));
+    Ok(app.jobs.submit(Box::new(PdfTask { sources: vec![source], tool })))
+}
+
+#[tauri::command(async)]
+fn compress_pdf(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    level: Level,
+    greyscale: bool,
+    keep_metadata: bool,
+    keep_original: bool,
+) -> String {
+    let trash = (!keep_original).then(|| app.trash.clone());
+    let tool = pdf_tools::Tool::Compress { level, greyscale, keep_metadata, trash };
+    app.jobs.submit(Box::new(PdfTask { sources, tool }))
+}
+
 #[tauri::command(async)]
 fn active_jobs(app: State<App>) -> Vec<ActiveView> {
     app.jobs.active()
@@ -177,6 +249,7 @@ pub fn run() {
             app.manage(App {
                 jobs: JobEngine::start(data.clone(), notify, move || quit.exit(0)),
                 trash: Arc::new(Mutex::new(Trash::new(data))),
+                preview: Preview::default(),
             });
             Ok(())
         })
@@ -207,6 +280,16 @@ pub fn run() {
             estimate_images,
             compress_images,
             edit_images,
+            pdf_open,
+            pdf_page,
+            pdf_close,
+            images_to_pdf,
+            pdf_to_images,
+            merge_pdf,
+            edit_pdf,
+            split_pdf,
+            extract_pdf,
+            compress_pdf,
             active_jobs,
             cancel_job,
             history,

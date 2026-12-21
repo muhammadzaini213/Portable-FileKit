@@ -1,0 +1,92 @@
+//! What every tool does with its files: errors, and results that never overwrite anything.
+
+use crate::{fs::free_path, jobs::Cancelled, picture::ImageError, trash::Trash};
+use std::{
+    fs::{self, File},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
+};
+
+/// Why a file has no result: the job was cancelled, or a problem as (code, detail).
+#[derive(Debug)]
+pub enum Stop {
+    Cancelled,
+    Problem(&'static str, String),
+}
+
+impl Stop {
+    pub fn code(code: &'static str) -> Self {
+        Self::Problem(code, String::new())
+    }
+}
+
+impl From<Cancelled> for Stop {
+    fn from(_: Cancelled) -> Self {
+        Self::Cancelled
+    }
+}
+
+impl From<ImageError> for Stop {
+    fn from(e: ImageError) -> Self {
+        match e {
+            ImageError::Unreadable(detail) => Self::Problem("unreadable", detail),
+            ImageError::TooLarge => Self::code("too_large"),
+            ImageError::Failed(detail) => Self::Problem("failed", detail),
+        }
+    }
+}
+
+impl From<io::Error> for Stop {
+    fn from(e: io::Error) -> Self {
+        let code = match e.kind() {
+            io::ErrorKind::PermissionDenied => "denied",
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => "disk_full",
+            io::ErrorKind::NotFound => "missing",
+            _ => "io",
+        };
+        Self::Problem(code, e.to_string())
+    }
+}
+
+pub fn file_name(path: &Path) -> String {
+    path.file_name().unwrap_or_default().to_string_lossy().into_owned()
+}
+
+/// The name without its extension.
+pub fn stem(path: &Path) -> String {
+    path.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+}
+
+/// Creates a new file called `name`, or "name (1)" …, next to `source`. If `write` fails, nothing
+/// is left behind.
+pub fn create(
+    source: &Path,
+    name: &str,
+    write: impl FnOnce(&mut File) -> Result<(), Stop>,
+) -> Result<PathBuf, Stop> {
+    let target = free_path(source.parent().unwrap_or(Path::new(".")), name);
+    let mut file = File::create_new(&target)?;
+    let written = write(&mut file).and_then(|()| Ok(file.sync_all()?));
+    drop(file);
+    if let Err(stop) = written {
+        let _ = fs::remove_file(&target);
+        return Err(stop);
+    }
+    Ok(target)
+}
+
+pub fn save(source: &Path, name: &str, bytes: &[u8]) -> Result<PathBuf, Stop> {
+    create(source, name, |file| Ok(file.write_all(bytes)?))
+}
+
+/// Moves `source` to the trash and gives `result` its name. An original that cannot go to the
+/// trash stays, next to the result. Returns where the result is.
+pub fn replace(source: &Path, result: PathBuf, trash: &Mutex<Trash>) -> PathBuf {
+    let trash = trash.lock().unwrap_or_else(PoisonError::into_inner);
+    if trash.move_in(&[source.to_path_buf()]).is_empty() && fs::rename(&result, source).is_ok() {
+        source.to_path_buf()
+    } else {
+        result
+    }
+}

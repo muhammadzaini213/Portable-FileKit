@@ -1,0 +1,76 @@
+// The parts that the dialogs of the tools are made of.
+import { invoke } from "@tauri-apps/api/core";
+import { t } from "./i18n.js";
+import { button, el, iconButton, toastError } from "./ui.js";
+
+export const start = (command, args) => invoke(command, args).catch(toastError);
+
+/** A dialog with a form. `submit` returns a problem to show, or nothing to close it; it may
+ * be async. */
+export function sheet({ title, body, yes, submit }) {
+  const problem = el("p", { class: "problem", role: "alert" });
+  const go = el("button", { class: "btn primary" }, yes);
+  const form = el("form", {}, el("h2", {}, title), body, problem,
+    el("div", { class: "actions" }, button(t("cancel"), () => dialog.close()), go));
+  const dialog = el("dialog", { class: "dialog sheet" }, form);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    go.disabled = true;
+    const wrong = await submit(new FormData(form));
+    go.disabled = false;
+    if (wrong) problem.textContent = wrong;
+    else dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  // A dialog gives the focus to its first control, which may be an option that is not chosen, or
+  // a button inside a list.
+  (form.querySelector("input[type=radio]:checked") ?? (form.querySelector(".order") && go))?.focus();
+  return dialog;
+}
+
+export const radio = (name, value, label, hint, checked = false) =>
+  el("label", { class: "option" }, el("input", { type: "radio", name, value, checked }),
+    el("span", {}, label, hint && el("span", { class: "note" }, hint)));
+
+export const toggle = (name, label, hint, checked = true) =>
+  el("label", { class: "option" }, el("input", { type: "checkbox", name, checked }),
+    el("span", {}, label, hint && el("span", { class: "note" }, hint)));
+
+export const number = (name, label, props = {}) =>
+  el("label", { class: "field" }, label, el("input", { class: "input", type: "number", name, min: "1", step: "1", ...props }));
+
+export const pick = (name, label, options) =>
+  el("label", { class: "field" }, label,
+    el("select", { class: "input", name }, options.map(([value, text]) => el("option", { value }, text))));
+
+/**
+ * A list whose items can be moved, and removed if `removable`. `row(item)` returns what an item
+ * shows; `items()` gives the items in their new order.
+ */
+export function orderList(items, { row, removable = false }) {
+  const byRow = new Map();
+  const make = (item) => {
+    const move = (step) => (event) => {
+      const other = step < 0 ? li.previousElementSibling : li.nextElementSibling;
+      if (!other) return;
+      if (step < 0) other.before(li);
+      else other.after(li);
+      event.currentTarget.focus(); // moving an element takes the focus away
+      li.scrollIntoView({ block: "nearest" });
+    };
+    const remove = () => {
+      const next = li.nextElementSibling ?? li.previousElementSibling;
+      li.remove();
+      next?.querySelector("[data-step=remove]").focus();
+    };
+    const li = el("li", {}, row(item),
+      iconButton("up", t("move_up"), move(-1), { "data-step": "up" }), iconButton("down", t("move_down"), move(1), { "data-step": "down" }),
+      removable && iconButton("close", t("remove"), remove, { "data-step": "remove" }));
+    byRow.set(li, item);
+    return li;
+  };
+  const list = el("ol", { class: "order" }, items.map(make));
+  return { list, items: () => [...list.children].map((li) => byRow.get(li)) };
+}

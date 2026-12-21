@@ -38,7 +38,7 @@
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
-**PDF (Android):** make a PDF from images (A4, Letter or fit image), turn PDF pages into PNG images (72 / 150 / 300 dpi), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
+**PDF:** make a PDF from images (A4, Letter or fit image), turn PDF pages into PNG images (72 / 150 / 300 dpi; on desktop also JPG and WebP), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
 
 **Archives (Android):** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. All archive libraries are pure-Java jars vendored in `android/libs`.
 
@@ -61,7 +61,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
 
-> The desktop app is a file manager so far; the [roadmap](spec/ROADMAP.md#desktop-catches-up) says when each tool arrives. It is not signed, so Windows and macOS warn before the first start.
+> The desktop app has the file manager, image and PDF tools so far; the [roadmap](spec/ROADMAP.md#desktop-catches-up) says when each tool arrives. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 

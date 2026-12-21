@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, io::Cursor, path::Path};
 
 /// Decoded pixels may take this much memory; larger images are refused instead of crashing the app.
-const MAX_MEMORY: u64 = 1 << 30;
+pub const MAX_MEMORY: u64 = 1 << 30;
 /// Limits of the formats themselves.
 const MAX_JPEG: u32 = 65_535;
 const MAX_WEBP: u32 = 16_383;
@@ -34,7 +34,7 @@ impl From<image::ImageError> for ImageError {
     }
 }
 
-fn failed(e: impl std::fmt::Display) -> ImageError {
+pub fn failed(e: impl std::fmt::Display) -> ImageError {
     ImageError::Failed(e.to_string())
 }
 
@@ -45,7 +45,7 @@ type Result<T> = std::result::Result<T, ImageError>;
 pub struct Picture {
     pub image: DynamicImage,
     /// Without it, photos of phones with wide colours look dull.
-    icc: Option<Vec<u8>>,
+    pub icc: Option<Vec<u8>>,
     /// Its orientation is already "upright".
     exif: Option<Vec<u8>>,
 }
@@ -234,7 +234,7 @@ pub fn encode(image: &DynamicImage, format: &str, settings: Settings) -> Result<
 }
 
 /// JPEG has no transparency; it becomes white, as on Android.
-fn on_white(image: &DynamicImage) -> Vec<u8> {
+pub fn on_white(image: &DynamicImage) -> Vec<u8> {
     if !image.color().has_alpha() {
         return image.to_rgb8().into_raw();
     }

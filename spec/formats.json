@@ -42,11 +42,11 @@
     },
     "pdf-writer": {
       "android": "android.graphics.pdf.PdfDocument",
-      "desktop": "lopdf / printpdf"
+      "desktop": "lopdf"
     },
     "pdf-renderer": {
       "android": "android.graphics.pdf.PdfRenderer",
-      "desktop": "pdfium"
+      "desktop": "hayro"
     },
     "pdfbox-text": {
       "android": "PdfBox-Android",
