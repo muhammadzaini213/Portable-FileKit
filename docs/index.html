@@ -320,6 +320,12 @@
           <div class="files" data-files="media"></div>
         </div>
         <div class="card dl">
+          <h3>OCR plugin</h3>
+          <p class="req">Optional, for 64-bit ARM phones</p>
+          <p class="what">Makes scanned PDFs and photos of text searchable, in English and Indonesian. Reads on the phone: no icon, no internet permission.</p>
+          <div class="files" data-files="ocr"></div>
+        </div>
+        <div class="card dl">
           <h3>User guide</h3>
           <p class="req">PDF, every tool step by step</p>
           <div class="files">
@@ -377,7 +383,7 @@
             <tr><td>Make MP3, Ogg Vorbis, Opus and FLAC</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
             <tr><td>Make MKV, MOV, WebM and animated GIF</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
             <tr><td>Office to PDF</td><td class="n">Planned after 1.0</td><td class="y">With LibreOffice installed</td></tr>
-            <tr><td>OCR</td><td class="n">Planned after 1.0</td><td class="n">Planned after 1.0</td></tr>
+            <tr><td>OCR: searchable PDFs from scans and photos, English and Indonesian</td><td class="y">With the OCR plugin</td><td class="n">Not yet</td></tr>
           </tbody>
         </table>
       </div>
@@ -435,6 +441,9 @@
     ],
     media: [
       { test: /^FileKit-Media\.apk$/i, label: 'Media plugin' }
+    ],
+    ocr: [
+      { test: /^FileKit-OCR\.apk$/i, label: 'OCR plugin' }
     ],
     desktop: [
       { test: /-setup\.exe$/i, label: 'Windows' },

@@ -56,7 +56,9 @@
 
 **Metadata:** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM (on desktop also MKV, Ogg Vorbis and Opus), many files at once.
 
-**Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. Manage plugins in Settings → Plugins.
+**Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 8 MB) makes scanned PDFs and photos of text searchable. Manage plugins in Settings → Plugins.
+
+**OCR (Android, with the OCR plugin):** pick many scanned PDFs and pictures, choose English, Indonesian or both, and get "name (OCR).pdf" next to each one: the page stays exactly as it was, with the text Tesseract read laid invisibly over it, so it can be searched and copied. Optionally a TXT file with the text too. Pages are read one by one in a background job with progress and cancel, on the phone itself.
 
 ## Download
 
@@ -188,7 +190,8 @@ Portable-FileKit/
 │       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/
 │   ├── build-plugin.sh              # Gradle-free plugin build, same key as the app
-│   └── media/                       # Media plugin: MediaCodec + ffmpeg (native/build-ffmpeg.sh)
+│   ├── media/                       # Media plugin: MediaCodec + ffmpeg (native/build-ffmpeg.sh)
+│   └── ocr/                         # OCR plugin: tesseract + Leptonica + models (native/build-tesseract.sh)
 ├── docs/                            # GitHub Pages site, user guide, README previews
 ├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version

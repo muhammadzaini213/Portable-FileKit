@@ -61,6 +61,7 @@ fetch "https://github.com/tesseract-ocr/tessdata_fast/raw/$TESSDATA_VERSION/ind.
 
 build_abi() {
     local abi="$1"
+    # Not 32-bit ARM: it would need cpu_features (see below).
     case "$abi" in arm64-v8a|x86_64) ;; *) die "unsupported ABI $abi (arm64-v8a, x86_64)" ;; esac
     local work="$CACHE/build/$abi"
     local prefix="$work/prefix"
@@ -83,11 +84,18 @@ build_abi() {
 
     log "$abi: tesseract $TESSERACT_VERSION"
     tar -xzf "$CACHE/src/tesseract-$TESSERACT_VERSION.tar.gz" -C "$work"
+    # On Android, tesseract's CMake asks for Google's cpu_features, which only 32-bit ARM uses to
+    # find NEON (src/arch/simddetect.cpp); 64-bit ARM always has it. Skip those five lines
+    # instead of bringing in one more library.
+    sed -i '/find_package(CpuFeaturesNdkCompat REQUIRED)/,/target_link_libraries(libtesseract PRIVATE CpuFeatures::ndk_compat)/d' \
+        "$work/tesseract-$TESSERACT_VERSION/CMakeLists.txt"
+    ! grep -q CpuFeatures "$work/tesseract-$TESSERACT_VERSION/CMakeLists.txt" || die "tesseract's CMakeLists.txt changed: check the cpu_features lines"
     cmake -S "$work/tesseract-$TESSERACT_VERSION" -B "$work/tess-build" "${android[@]}" \
         -DLeptonica_DIR="$(dirname "$(find "$prefix" -name LeptonicaConfig.cmake | head -1)")" \
         -DBUILD_TRAINING_TOOLS=OFF -DBUILD_TESTS=OFF -DDISABLED_LEGACY_ENGINE=ON -DGRAPHICS_DISABLED=ON \
         -DOPENMP_BUILD=OFF -DDISABLE_TIFF=ON -DDISABLE_ARCHIVE=ON -DDISABLE_CURL=ON \
         -DENABLE_CCACHE=OFF -DINSTALL_CONFIGS=OFF -DENABLE_NATIVE=OFF \
+        -DLEPT_TIFF_RESULT=1 \
         >"$work/tess-configure.log" || { tail -40 "$work/tess-configure.log"; die "tesseract configure failed"; }
     cmake --build "$work/tess-build" -j"$JOBS" --target tesseract >"$work/tess-make.log" 2>&1 || { tail -60 "$work/tess-make.log"; die "tesseract build failed"; }
 

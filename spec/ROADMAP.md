@@ -110,7 +110,8 @@ In rough order of value:
 1. **Office plugin** (LibreOfficeKit, ~140 MB): DOCX/XLSX/PPTX/ODF/RTF → PDF and between Office
    formats. Desktop uses an installed LibreOffice. Deferred because building LibreOffice for
    Android is the riskiest piece of work.
-2. **OCR plugin** (Tesseract + English and Indonesian models): searchable PDFs from scans.
+2. ~~**OCR plugin**~~: done in `v1.12.0` (#38): Tesseract 5 with English and Indonesian
+   models, searchable PDFs from scans and pictures, as a plugin on Android.
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction, watermark, page numbers, drawn signature.
 5. Video → frames, images → slideshow video.
