@@ -320,7 +320,7 @@ mod tests {
         let expected = ["own.pdf", "Trip/z.jpg", "Trip/Day 1/a.jpg", "Trip/Day 1/B.jpg", "Trip/Day 2/a.jpg"];
         assert_eq!(names(&all), expected);
         assert_eq!((all.links, all.unreadable, all.more), (0, 0, false));
-        assert_eq!(names(&files_inside(&[trip.clone()], false, 100)), ["Trip/z.jpg"]);
+        assert_eq!(names(&files_inside(std::slice::from_ref(&trip), false, 100)), ["Trip/z.jpg"]);
         assert!(files_inside(&[trip.join("Day 1/Empty")], true, 100).files.is_empty());
         assert_eq!(files_inside(&[t.path().join("gone")], true, 100).unreadable, 1);
 
