@@ -218,9 +218,9 @@ internal class PdfDecryptor(encrypt: P.Dict, id0: ByteArray, password: String, r
             val ownFilter = filter == P.Name("Crypt") || (filter as? P.Arr)?.items?.firstOrNull() == P.Name("Crypt")
             when {
                 type == "XRef" -> value
-                ownFilter -> P.Stream(withoutCryptFilter(dict), value.data) // Identity in practice
-                type == "Metadata" && !encryptMetadata -> P.Stream(dict, value.data)
-                else -> P.Stream(dict, bytes(streams, num, gen, value.data))
+                ownFilter -> P.Stream(withoutCryptFilter(dict)) { value.data } // Identity in practice
+                type == "Metadata" && !encryptMetadata -> P.Stream(dict) { value.data }
+                else -> P.Stream(dict) { bytes(streams, num, gen, value.data) }
             }
         }
         else -> strings(num, gen, value)
@@ -308,7 +308,7 @@ internal class PdfEncryptor(openPassword: String, ownerPassword: String, permiss
         is P.Str -> pdfHexString(seal(pdfStringBytes(v.raw)))
         is P.Arr -> P.Arr(v.items.map { encrypt(it) })
         is P.Dict -> P.Dict(v.map.mapValues { encrypt(it.value) })
-        is P.Stream -> P.Stream(encrypt(v.dict) as P.Dict, seal(v.data))
+        is P.Stream -> P.Stream(encrypt(v.dict) as P.Dict) { seal(v.data) }
         else -> v
     }
 

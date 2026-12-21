@@ -29,32 +29,25 @@ object PdfOps {
 
     fun write(out: File, picks: List<PagePick>, options: PdfWriteOptions = PdfWriteOptions()) {
         if (picks.isEmpty()) throw PdfUnreadable("no pages")
-        val data = build(picks, options)
-        out.writeBytes(data)
+        PdfFile(out).use { Writer(it, options).write(picks) }
     }
 
-    fun build(picks: List<PagePick>, options: PdfWriteOptions): ByteArray = Writer(options).write(picks)
-
-    private class Writer(private val opts: PdfWriteOptions) {
-        private val objects = ArrayList<P?>(1).apply { add(null) } // id 1 is index 1
+    private class Writer(private val file: PdfFile, private val opts: PdfWriteOptions) {
         private val maps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val pageMaps = HashMap<PdfDoc, HashMap<Int, Int>>()
         private val firstPageOf = HashMap<PdfDoc, Int>()
         /** Objects that have an id but are not copied yet. A queue, because chains can be very long. */
         private val pending = ArrayDeque<Triple<PdfDoc, P?, Int>>()
 
-        private fun reserve(): Int {
-            objects.add(null)
-            return objects.size - 1
-        }
+        private fun reserve(): Int = file.reserve()
 
-        private fun set(id: Int, v: P?) {
-            objects[id] = v
-        }
+        /** Written to disk at once, so only the object at hand is in memory. */
+        private fun set(id: Int, v: P) = file.put(id, v)
 
-        fun write(picks: List<PagePick>): ByteArray {
+        fun write(picks: List<PagePick>) {
+            val pagesOf = HashMap<PdfDoc, List<PdfDoc.Page>>()
             val resolved = picks.map { pick ->
-                val pages = pick.doc.pages()
+                val pages = pagesOf.getOrPut(pick.doc) { pick.doc.pages() }
                 if (pick.index !in pages.indices) throw PdfUnreadable("page ${pick.index + 1} is missing")
                 Triple(pick, pages[pick.index], pages)
             }
@@ -100,7 +93,7 @@ object PdfOps {
                 val (info, metadata) = src.metadata()
                 if (info != null) {
                     infoId = reserve()
-                    set(infoId!!, copyValue(src, info)) // re-set below with real id
+                    set(infoId!!, copyValue(src, info))
                 }
                 if (metadata != null) catalog["Metadata"] = copyValue(src, metadata)
             }
@@ -110,7 +103,7 @@ object PdfOps {
             }
             val catalogId = reserve()
             set(catalogId, P.Dict(catalog))
-            return serialize(catalogId)
+            file.finish(catalogId, infoId)
         }
 
         private var infoId: Int? = null
@@ -153,33 +146,7 @@ object PdfOps {
                 if (k == "Length" || !keep(k)) continue
                 dict[k] = copyValue(doc, v)
             }
-            return P.Stream(P.Dict(dict), src.data)
-        }
-
-        // --- Serialization ------------------------------------------------------
-
-        private fun serialize(rootId: Int): ByteArray {
-            val out = ByteArrayOutputStream()
-            fun write(s: String) = out.write(s.toByteArray(Charsets.ISO_8859_1))
-            write("%PDF-1.7\n")
-            out.write(byteArrayOf(0x25, 0xE2.toByte(), 0xE3.toByte(), 0xCF.toByte(), 0xD3.toByte(), 0x0A))
-            val offsets = IntArray(objects.size)
-            for (id in 1 until objects.size) {
-                offsets[id] = out.size()
-                write("$id 0 obj\n")
-                PdfSerializer.writeValue(objects[id] ?: P.Null, out)
-                write("\nendobj\n")
-            }
-            val xref = out.size()
-            write("xref\n0 ${objects.size}\n")
-            write("0000000000 65535 f \n")
-            for (id in 1 until objects.size) {
-                write(String.format("%010d 00000 n \n", offsets[id]))
-            }
-            write("trailer\n<< /Size ${objects.size} /Root $rootId 0 R")
-            infoId?.let { write(" /Info $it 0 R") }
-            write(" >>\nstartxref\n$xref\n%%EOF\n")
-            return out.toByteArray()
+            return P.Stream(P.Dict(dict)) { src.data }
         }
     }
 
@@ -202,15 +169,19 @@ object PdfOps {
                 is P.Arr -> if (f.items.size == 1) doc.name(f.items[0]) else null
                 else -> null
             }
+            val original = s.data
+            val maxSide = MAX_SIDE.getValue(level)
             val decoded: Bitmap = when (filter) {
-                "DCTDecode", "DCT" -> BitmapFactory.decodeByteArray(s.data, 0, s.data.size)
+                "DCTDecode", "DCT" -> BitmapFactory.decodeByteArray(original, 0, original.size, BitmapFactory.Options().apply {
+                    // A photo far above the limit is read at half size, a quarter …
+                    while (maxOf(w, h) / (inSampleSize.coerceAtLeast(1) * 2) >= maxSide) inSampleSize = inSampleSize.coerceAtLeast(1) * 2
+                })
                 "FlateDecode", "Fl" -> {
                     if (s.dict["DecodeParms"] != null) null
                     else decodeRaw(doc, s, w, h)
                 }
                 else -> null
             } ?: return null
-            val maxSide = MAX_SIDE.getValue(level)
             val scaled = ImageCompression.scale(decoded, maxSide)
             if (scaled !== decoded) decoded.recycle()
             var bitmap: Bitmap = scaled
@@ -231,7 +202,7 @@ object PdfOps {
             val bw = bitmap.width
             val bh = bitmap.height
             bitmap.recycle()
-            if (data.size >= s.data.size) return null
+            if (data.size >= original.size) return null
             val dict = LinkedHashMap<String, P>()
             dict["Type"] = P.Name("XObject")
             dict["Subtype"] = P.Name("Image")

@@ -15,9 +15,7 @@ object MetadataStripper {
     val SUPPORTED = setOf("jpg", "png", "webp")
 
     fun strip(formatId: String, input: File, out: OutputStream) {
-        val orientation = runCatching {
-            android.media.ExifInterface(input.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
-        }.getOrDefault(1).takeIf { it in 2..8 } ?: 1
+        val orientation = orientation(input)
         when (formatId) {
             "jpg" -> jpeg(input, out, orientation)
             "png" -> png(input, out, orientation)
@@ -25,6 +23,11 @@ object MetadataStripper {
             else -> throw IOException("cannot strip $formatId")
         }
     }
+
+    /** EXIF orientation, 1 (upright) to 8. */
+    fun orientation(input: File): Int = runCatching {
+        android.media.ExifInterface(input.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)
+    }.getOrDefault(1).takeIf { it in 2..8 } ?: 1
 
     /** TIFF block with one IFD entry: Orientation (0x0112, SHORT). */
     private fun orientationTiff(orientation: Int) = byteArrayOf(
@@ -61,10 +64,40 @@ object MetadataStripper {
                     out.write(body)
                 }
                 if (marker == 0xDA) { // start of scan: the rest is image data
-                    inp.copyTo(out)
+                    copyScans(inp, out)
                     return
                 }
             }
+        }
+    }
+
+    /**
+     * Copies the image data up to the end marker. What follows it is dropped: phones put more
+     * there (a motion photo's video, preview pictures with their own EXIF).
+     */
+    private fun copyScans(inp: DataInputStream, out: OutputStream) {
+        val buf = ByteArray(64 * 1024)
+        var marker = false // the last byte was 0xFF
+        var skip = 0 // bytes left of a segment between two scans
+        var high = -1 // first length byte of such a segment
+        var needLength = 0
+        while (true) {
+            val n = inp.read(buf)
+            if (n < 0) return
+            var i = 0
+            while (i < n) {
+                val b = buf[i++].toInt() and 0xFF
+                when {
+                    skip > 0 -> { val k = minOf(skip - 1, n - i); i += k; skip -= k + 1 }
+                    needLength == 2 -> { high = b; needLength = 1 }
+                    needLength == 1 -> { needLength = 0; skip = ((high shl 8) or b) - 2 }
+                    !marker -> marker = b == 0xFF
+                    b == 0xD9 -> { out.write(buf, 0, i); return }
+                    b == 0xFF -> Unit // fill byte
+                    else -> { marker = false; if (b != 0 && b !in 0xD0..0xD7 && b != 0x01) needLength = 2 }
+                }
+            }
+            out.write(buf, 0, n)
         }
     }
 

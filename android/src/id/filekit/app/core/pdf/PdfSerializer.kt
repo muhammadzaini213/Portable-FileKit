@@ -23,11 +23,12 @@ internal object PdfSerializer {
             }
             is P.Dict -> writeDict(v, out)
             is P.Stream -> {
+                val data = v.data // read once: encrypting again would give other bytes
                 val dict = LinkedHashMap(v.dict.map)
-                dict["Length"] = P.Num(v.data.size.toString())
+                dict["Length"] = P.Num(data.size.toString())
                 writeDict(P.Dict(dict), out)
                 out.write("\nstream\n".toByteArray())
-                out.write(v.data)
+                out.write(data)
                 out.write("\nendstream".toByteArray())
             }
         }

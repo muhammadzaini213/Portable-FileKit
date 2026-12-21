@@ -1,14 +1,11 @@
 package id.filekit.app.core.convert.image
 
 import android.graphics.Bitmap
+import id.filekit.app.core.FileBytes
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
-import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.channels.FileChannel
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
@@ -19,31 +16,31 @@ import java.util.zip.Inflater
  */
 object TiffCodec {
 
-    /** Larger pictures are read at a half, a third … of their size. */
-    private const val MAX_PIXELS = 48_000_000L
+    /** The file with 16- and 32-bit numbers in its own byte order. */
+    private class Input(file: File) {
+        val bytes = FileBytes(file)
+        var bigEndian = false
+        val size get() = bytes.length
+        fun u16(at: Int) = if (bigEndian) (bytes.byte(at) shl 8) or bytes.byte(at + 1) else (bytes.byte(at + 1) shl 8) or bytes.byte(at)
+        fun i32(at: Int) = if (bigEndian) (u16(at) shl 16) or u16(at + 2) else (u16(at + 2) shl 16) or u16(at)
+    }
 
     fun read(file: File): Bitmap = try {
-        RandomAccessFile(file, "r").use { raf ->
-            if (raf.length() > Int.MAX_VALUE) throw IOException("TIFF too large")
-            // Mapped, not loaded: only the strip in use takes memory.
-            decode(raf.channel.map(FileChannel.MapMode.READ_ONLY, 0, raf.length()))
-        }
+        decode(Input(file))
     } catch (e: RuntimeException) { // an offset or a size that points outside the file
         throw IOException("damaged TIFF", e)
     } catch (e: DataFormatException) {
         throw IOException("damaged TIFF", e)
     }
 
-    private fun decode(bb: ByteBuffer): Bitmap {
-        bb.order(
-            when (bb.getShort(0).toInt()) {
-                0x4949 -> ByteOrder.LITTLE_ENDIAN
-                0x4D4D -> ByteOrder.BIG_ENDIAN
-                else -> throw IOException("not a TIFF")
-            },
-        )
-        if (bb.getShort(2).toInt() != 42) throw IOException("BigTIFF is not supported")
-        val tags = readTags(bb, bb.getInt(4))
+    private fun decode(inp: Input): Bitmap {
+        inp.bigEndian = when (inp.u16(0)) {
+            0x4949 -> false
+            0x4D4D -> true
+            else -> throw IOException("not a TIFF")
+        }
+        if (inp.u16(2) != 42) throw IOException("BigTIFF is not supported")
+        val tags = readTags(inp, inp.i32(4))
 
         fun one(tag: Int, default: Int? = null) = tags[tag]?.firstOrNull() ?: default ?: throw IOException("TIFF tag $tag missing")
         if (tags.containsKey(322)) throw IOException("tiled TIFF is not supported")
@@ -58,7 +55,7 @@ object TiffCodec {
         val bps = bits.first()
         if (bits.any { it != bps } || (bps != 8 && bps != 16)) throw IOException("only 8- and 16-bit TIFF is supported")
         val bytesPerSample = bps / 8
-        val bigEndian = bb.order() == ByteOrder.BIG_ENDIAN
+        val bigEndian = inp.bigEndian
         if (samples !in 1..64) throw IOException("bad TIFF sample count")
         if (one(284, 1) != 1) throw IOException("planar TIFF is not supported")
         val offsets = tags[273] ?: throw IOException("TIFF has no strips")
@@ -69,7 +66,7 @@ object TiffCodec {
         val palette = tags[320]
 
         var step = 1
-        while (width.toLong() / step * (height / step) > MAX_PIXELS) step++
+        while (width.toLong() / step * (height / step) > ImageCodec.MAX_PIXELS) step++
         val outWidth = maxOf(1, width / step)
         val outHeight = maxOf(1, height / step)
         var bitmap: Bitmap? = null // made when the first strip turns out to hold real data
@@ -85,9 +82,8 @@ object TiffCodec {
             val rows = minOf(rowsPerStrip, height - y)
             val size = rows.toLong() * rowBytes
             val at = offsets[s]
-            if (at < 0 || counts[s] < 0 || counts[s] > bb.limit() - at) throw IOException("TIFF is cut off")
-            val raw = ByteArray(counts[s])
-            (bb.duplicate().position(at) as ByteBuffer).get(raw)
+            if (at < 0 || counts[s] < 0 || counts[s] > inp.size - at) throw IOException("TIFF is cut off")
+            val raw = inp.bytes.copy(at, counts[s])
             // No compression used here shrinks more than this: the size is a lie.
             if (size > Int.MAX_VALUE || size > raw.size * 1500L + 4096) throw IOException("TIFF strip too small for its size")
             val strip = decompress(raw, compression, size.toInt())
@@ -134,23 +130,23 @@ object TiffCodec {
     private val TAGS = setOf(256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 320, 322)
     private const val MAX_VALUES = 1 shl 20
 
-    private fun readTags(bb: ByteBuffer, ifd: Int): Map<Int, List<Int>> {
-        val count = bb.getShort(ifd).toInt() and 0xFFFF
+    private fun readTags(inp: Input, ifd: Int): Map<Int, List<Int>> {
+        val count = inp.u16(ifd)
         val tags = HashMap<Int, List<Int>>()
         for (i in 0 until count) {
             val e = ifd + 2 + i * 12
-            val tag = bb.getShort(e).toInt() and 0xFFFF
-            val type = bb.getShort(e + 2).toInt() and 0xFFFF
+            val tag = inp.u16(e)
+            val type = inp.u16(e + 2)
             if (tag !in TAGS) continue
-            val n = bb.getInt(e + 4)
+            val n = inp.i32(e + 4)
             val size = when (type) { 1, 2, 6, 7 -> 1; 3, 8 -> 2; 4, 9 -> 4; else -> continue }
             if (n < 0 || n > MAX_VALUES) throw IOException("bad TIFF tag $tag")
-            val at = if (n * size <= 4) e + 8 else bb.getInt(e + 8)
+            val at = if (n * size <= 4) e + 8 else inp.i32(e + 8)
             tags[tag] = List(n) { k ->
                 when (size) {
-                    1 -> bb.get(at + k).toInt() and 0xFF
-                    2 -> bb.getShort(at + 2 * k).toInt() and 0xFFFF
-                    else -> bb.getInt(at + 4 * k)
+                    1 -> inp.bytes.byte(at + k)
+                    2 -> inp.u16(at + 2 * k)
+                    else -> inp.i32(at + 4 * k)
                 }
             }
         }
