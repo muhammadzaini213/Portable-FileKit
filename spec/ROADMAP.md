@@ -124,6 +124,8 @@ In rough order of value:
 - **PDF → Office** (DOCX, XLSX, PPTX). PDF is not built to be turned back into an editable
   document, and results are poor everywhere. PDF → TXT (text extraction) is in.
 - **RAR.** The unrar licence is not compatible with GPL-3.0.
+- **Editing Office documents.** Office files are only converted (to PDF, and between Office
+  formats with the Office plugin), never opened for editing.
 - **Cloud, accounts, sync, ads, analytics.**
 - **Google Play.**
 
