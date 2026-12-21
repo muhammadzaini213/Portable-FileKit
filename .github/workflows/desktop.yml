@@ -39,9 +39,53 @@ jobs:
         if: github.ref_type == 'tag'
         run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
 
+  # The program for audio and video that ships inside the app.
+  ffmpeg:
+    name: ffmpeg, ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-22.04
+          - name: Windows
+            os: ubuntu-24.04
+          - name: macOS
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        with:
+          path: desktop/src-tauri/binaries
+          key: ffmpeg-${{ matrix.name }}-${{ hashFiles('desktop/ffmpeg/build.sh') }}
+      - name: Build tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          case ${{ matrix.name }} in
+            Linux) sudo apt-get update && sudo apt-get install -y nasm pkg-config ;;
+            Windows) sudo apt-get update && sudo apt-get install -y nasm pkg-config gcc-mingw-w64-x86-64 ;;
+            macOS) brew install nasm pkgconf ;;
+          esac
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: desktop/ffmpeg/build.sh ${{ matrix.name == 'Linux' && 'linux' || matrix.name == 'Windows' && 'windows' || 'macos' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg-${{ matrix.name }}
+          path: desktop/src-tauri/binaries/*
+          if-no-files-found: error
+          retention-days: 7
+
   test:
     name: Tests, ${{ matrix.os }}
-    needs: version
+    needs: ffmpeg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -73,6 +117,14 @@ jobs:
             ~/.cargo/registry
             desktop/src-tauri/target
           key: desktop-test-${{ matrix.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - &ffmpeg
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ffmpeg-${{ runner.os }}
+          path: desktop/src-tauri/binaries
+      - &runnable
+        name: ffmpeg may run # artifacts lose this
+        run: chmod +x "$GITHUB_WORKSPACE"/desktop/src-tauri/binaries/*
       - run: mkdir -p ../dist # the app embeds this folder; the tests do not need it
       - name: Format
         if: runner.os == 'Linux'
@@ -84,7 +136,7 @@ jobs:
 
   build:
     name: ${{ matrix.name }}
-    needs: version
+    needs: ffmpeg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -119,7 +171,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full xvfb \
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
             gdb openbox xdotool x11-utils imagemagick fonts-noto-core
 
       - name: Rust
@@ -143,6 +195,9 @@ jobs:
 
       - name: Remove installers of an earlier build
         run: rm -rf "$BUNDLE"
+
+      - *ffmpeg
+      - *runnable
 
       - run: npm ci
 

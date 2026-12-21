@@ -154,7 +154,11 @@ with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` w
 
 ## Desktop
 
-1. **Use what is installed first:** LibreOffice (`soffice`), `ffmpeg`, `tesseract` on `PATH` or in
+**ffmpeg needs no plugin on desktop:** since v1.5.0 it ships inside the app, with x264 and LAME, as
+the separate program `filekit-ffmpeg`. [`desktop/ffmpeg/build.sh`](../desktop/ffmpeg/build.sh) builds
+it from pinned sources in GitHub Actions. The list below is for the other engines.
+
+1. **Use what is installed first:** LibreOffice (`soffice`), `tesseract` on `PATH` or in
    their usual install folders. If found, the edges unlock with no download.
 2. Otherwise the same sheet offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
 3. A `.fkplugin` is a ZIP with `plugin.json` (id, version, `plugin.api`, platform, converters), the

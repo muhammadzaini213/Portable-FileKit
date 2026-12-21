@@ -57,13 +57,14 @@ profile.
 
 | | High | Medium | Low |
 |---|---|---|---|
-| AAC / MP3 bitrate | 256 kbps | 128 kbps | 64 kbps |
+| AAC / MP3 / Vorbis bitrate | 256 kbps | 128 kbps | 64 kbps |
 | Opus bitrate | 160 kbps | 96 kbps | 48 kbps |
 | Channels | original | original | mono (optional) |
 | Sample rate | original | original | 32 kHz |
 
 WAV output ignores the levels: it is always 16-bit PCM at the original sample rate and channels.
-Mono at Low is a choice; the other levels keep the original channels.
+Mono at Low is a choice; the other levels keep the original channels. FLAC ignores the levels too.
+Opus is always 48 kHz, and Vorbis on desktop is always stereo.
 
 ### Video
 
@@ -78,6 +79,11 @@ Mono at Low is a choice; the other levels keep the original channels.
 On Android, MP4 is H.264 video with AAC audio, and the output bitrate is resolution × frame rate ×
 the bits/pixel/frame value above. Trimming from a start and end point cuts both the video and the
 audio to the same range. Audio extracted from a video uses the audio row of the Audio table above.
+
+On desktop the size limits the shorter side, like on Android. High copies the sound of a video as it
+is when it is AAC already and nothing is trimmed. The place, title and other metadata of a video are
+left out. A file that cannot be read to its end still gives a result, with a warning, and the
+original then never goes to the trash.
 
 ### Archives
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool, x11-utils, poppler-utils, p7zip-full and ImageMagick.
+# openbox, xdotool, x11-utils, poppler-utils, p7zip-full, ffmpeg and ImageMagick.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
 set -euo pipefail
@@ -19,6 +19,9 @@ echo "Hello" > "$HOME/report.txt"
 convert -size 1200x900 plasma:red-blue -quality 96 "$HOME/Pictures/scan-1.jpg"
 convert -size 600x800 xc:none -fill darkgreen -draw 'circle 300,400 300,150' "$HOME/Pictures/scan-2.png"
 convert -size 900x1200 plasma:green-yellow -quality 96 "$HOME/Pictures/scan-3.jpg"
+ffmpeg -v error -f lavfi -i testsrc=size=1280x720:rate=30:duration=4 -f lavfi -i sine=duration=4 \
+    -pix_fmt yuv420p -metadata title=Secret "$HOME/Music/clip.mp4"
+ffmpeg -v error -f lavfi -i sine=duration=3 "$HOME/Music/song.wav"
 
 pids=()
 cleanup() {
@@ -135,6 +138,28 @@ tool 2 2; keys Down Down Return; check "TAR.GZ" in_tar "$docs/report.tar.gz" rep
 tool 2 3; keys Return; check "TAR.GZ to ZIP" opens "$docs/report (converted).zip" "" # report, report.7z, report.tar.gz
 7z x -so "$docs/report (converted).zip" report.txt 2>/dev/null | cmp -s - "$docs/report.txt" || fail "the converted ZIP has other content"
 shot 06p-archive-results
+keys BackSpace; sleep 1
+
+# Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
+music="$HOME/Music"
+# File, codecs, width x height ("" for sound), and length in tenths of a second.
+media() {
+    local found length
+    [[ -s $1 ]] || return 1
+    found=$(ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 "$1" 2>/dev/null | tr '\n' ' ')
+    length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1" 2>/dev/null)
+    [[ $found == "$2 " ]] && awk -v a="$length" -v b="$3" 'BEGIN { exit !(a > b - 0.2 && a < b + 0.2) }'
+}
+keys Home Down Down Return; sleep 1 # clip.mp4, song.wav
+tool 1 2; shot 06q-audio
+keys Down Return; check "WAV to MP3" media "$music/song (converted).mp3" "mp3" 3
+tool 0 2; keys Tab Down Tab; typed "9"; keys Return; shot 06r-video # clip.mp4, song (converted).mp3, song.wav
+gone "$music/clip (trimmed).mp4" || fail "a start after the end was accepted"
+keys ctrl+a; typed "0:01"; keys Tab; typed "3"; keys Return
+check "trim and compress" media "$music/clip (trimmed).mp4" "h264,852,480 aac" 2
+[[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (trimmed).mp4") != *Secret* ]] || fail "the title is still there"
+tool 1 2; keys Down Return; check "sound of a video" media "$music/clip (audio).m4a" "aac" 4 # clip (trimmed).mp4, clip.mp4
+shot 06s-media-results
 keys BackSpace; sleep 1
 
 click 500 260 3; shot 06-menu
