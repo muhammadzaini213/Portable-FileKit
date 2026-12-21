@@ -1,6 +1,7 @@
 //! Reading, writing and changing images, with the same presets and rules as the Android app
 //! (spec/COMPRESSION.md).
 
+use flate2::read::GzDecoder;
 use image::{
     codecs::{gif::GifEncoder, ico::IcoEncoder, png::PngEncoder},
     imageops::FilterType,
@@ -9,7 +10,13 @@ use image::{
 };
 use img_parts::{Bytes, DynImage, ImageEXIF, ImageICC};
 use serde::{Deserialize, Serialize};
-use std::{borrow::Cow, io::Cursor, path::Path};
+use std::{
+    borrow::Cow,
+    fs::File,
+    io::{Cursor, Read},
+    path::Path,
+    thread,
+};
 
 /// Decoded pixels may take this much memory; larger images are refused instead of crashing the app.
 pub const MAX_MEMORY: u64 = 1 << 30;
@@ -113,13 +120,63 @@ impl Picture {
 
 /// Small drawings are enlarged so that they stay sharp as pixels. Nothing outside the file is read.
 fn decode_svg(path: &Path) -> Result<DynamicImage> {
-    use resvg::{tiny_skia, usvg};
+    const MAX_BYTES: u64 = 128 << 20;
+    let unreadable = |e: std::io::Error| ImageError::Unreadable(e.to_string());
+    let mut data = Vec::new();
+    File::open(path).and_then(|f| f.take(MAX_BYTES + 1).read_to_end(&mut data)).map_err(unreadable)?;
+    if data.starts_with(GZIP) {
+        let packed = std::mem::take(&mut data);
+        GzDecoder::new(&packed[..]).take(MAX_BYTES + 1).read_to_end(&mut data).map_err(unreadable)?;
+    }
+    if data.len() as u64 > MAX_BYTES {
+        return Err(ImageError::TooLarge);
+    }
+    let text = String::from_utf8(data).map_err(|e| ImageError::Unreadable(e.to_string()))?;
+
+    // The XML parser calls itself for every element inside another, and a full stack ends the
+    // app. So this thread has room for as many elements as `draw_svg` allows. The system only
+    // hands out the part that is used.
+    const STACK: usize = 1 << 30;
+    let thread = thread::Builder::new().name("filekit-svg".into()).stack_size(STACK);
+    thread::scope(|scope| {
+        let drawing = thread.spawn_scoped(scope, || draw_svg(&text));
+        let drawing = drawing.map_err(|e| ImageError::Failed(e.to_string()))?;
+        drawing.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
+}
+
+const GZIP: &[u8] = &[0x1F, 0x8B];
+
+fn draw_svg(text: &str) -> Result<DynamicImage> {
+    use resvg::{
+        tiny_skia,
+        usvg::{self, roxmltree},
+    };
     const SIDE: f32 = 2048.0;
-    let data = std::fs::read(path).map_err(|e| ImageError::Unreadable(e.to_string()))?;
+    const MAX_NODES: u32 = 500_000;
+    const MAX_INNER_ELEMENTS: usize = 50_000;
     let mut options = usvg::Options::default();
     options.image_href_resolver.resolve_string = Box::new(|_, _| None);
+    // An SVG inside the SVG is read without the limit below.
+    let inner = usvg::ImageHrefResolver::default_data_resolver();
+    options.image_href_resolver.resolve_data = Box::new(move |mime, data, options| {
+        let is_text = mime == "image/svg+xml" || mime == "text/plain";
+        let elements = || data.iter().filter(|b| **b == b'<').count();
+        if is_text && (data.starts_with(GZIP) || elements() > MAX_INNER_ELEMENTS) {
+            return None;
+        }
+        inner(mime, data, options)
+    });
     options.fontdb_mut().load_system_fonts();
-    let tree = usvg::Tree::from_data(&data, &options).map_err(|e| ImageError::Unreadable(e.to_string()))?;
+    let limits = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: MAX_NODES, ..Default::default() };
+    let xml = roxmltree::Document::parse_with_options(text, limits).map_err(|e| match e {
+        roxmltree::Error::NodesLimitReached => ImageError::TooLarge,
+        e => ImageError::Unreadable(e.to_string()),
+    })?;
+    let tree = usvg::Tree::from_xmltree(&xml, &options).map_err(|e| match e {
+        usvg::Error::ElementsLimitReached => ImageError::TooLarge,
+        e => ImageError::Unreadable(e.to_string()),
+    })?;
     let (w, h) = (tree.size().width(), tree.size().height());
     let scale = SIDE / w.max(h);
     let (pw, ph) = ((w * scale).round().max(1.0) as u32, (h * scale).round().max(1.0) as u32);

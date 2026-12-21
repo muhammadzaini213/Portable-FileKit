@@ -40,12 +40,14 @@ fn attempt(label: &str, file: &Path, tool: Tool) -> JobResult {
     let before = fs::read_dir(folder).unwrap().count();
     let (send, done) = mpsc::channel();
     let (source, workspace) = (file.to_path_buf(), folder.with_extension("work"));
-    let job = thread::spawn(move || {
+    // The name is all that is said when the stack is full.
+    let job = thread::Builder::new().name(label.into()).spawn(move || {
         fs::create_dir_all(&workspace).unwrap();
         let result = tool(source).run(&JobContext::for_test(&workspace, &AtomicBool::new(false), &|_| {}));
         let _ = fs::remove_dir_all(&workspace);
         let _ = send.send(result.unwrap());
     });
+    let job = job.unwrap();
     let result = match done.recv_timeout(LIMIT) {
         Ok(result) => result,
         Err(mpsc::RecvTimeoutError::Timeout) => panic!("{label}: it takes longer than {LIMIT:?}"),
@@ -105,7 +107,7 @@ fn damage(intact: &[u8], dice: &mut Dice) -> Vec<u8> {
 fn fuzz(name: &str, intact: &[u8], tools: &[(&str, Tool)]) {
     let t = TempDir::new();
     let file = t.dir("files").join(name);
-    let mut dice = Dice(name.bytes().fold(0x9E37_79B9, |sum, b| sum * 31 + u64::from(b)));
+    let mut dice = Dice(name.bytes().fold(0x9E37_79B9, |sum, b| sum.wrapping_mul(31).wrapping_add(b.into())));
     let started = Instant::now();
     let (mut count, mut worked) = (0, 0);
     while count == 0 || count < MOST && started.elapsed() < BUDGET {
@@ -354,12 +356,17 @@ fn hostile_images() {
     let laughs: String =
         (1..10).map(|i| format!("<!ENTITY a{i} \"{}\">", format!("&a{};", i - 1).repeat(10))).collect();
     let laughs = format!("<!DOCTYPE svg [<!ENTITY a0 \"ha\">{laughs}]>{}", svg("<text>&a9;</text>"));
+    let file = folder.join("a.svg");
+    // The second one has more elements than are read at all.
+    for (what, depth) in [("deep groups", 100_000), ("deeper groups", 600_000)] {
+        fs::write(&file, svg(&("<g>".repeat(depth) + &"</g>".repeat(depth)))).unwrap();
+        let result = attempt(what, &file, to_png);
+        assert_eq!(result.errors.first().map(|e| e.code.as_str()), Some("too_large"), "{what}");
+    }
     for (what, content) in [
-        ("deep groups", svg(&("<g>".repeat(100_000) + &"</g>".repeat(100_000)))),
         ("a group that uses itself", svg(r##"<g id="a"><use xlink:href="#a"/><use xlink:href="#a"/></g>"##)),
         ("a billion laughs", laughs),
     ] {
-        let file = folder.join("a.svg");
         fs::write(&file, content).unwrap();
         println!("{what}: {:?}", attempt(what, &file, to_png).errors);
     }

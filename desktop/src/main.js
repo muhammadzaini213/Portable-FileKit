@@ -136,7 +136,7 @@ function privacy(usage) {
     t("clear_data_trash", usage.trash, formatSize(usage.trashBytes)), formatSize(usage.temporaryBytes));
   return [el("h2", { class: "label" }, t("privacy")),
     el("div", { class: "card rows" },
-      el("div", { class: "row" }, el("span", { class: "name" }, t("clear_data"), el("span", { class: "meta sub" }, text)),
+      el("div", { class: "row" }, el("span", { class: "name" }, t("clear_data"), el("span", { class: "meta sub wrap" }, text)),
         button(t("clear"), clear)))];
 }
 
