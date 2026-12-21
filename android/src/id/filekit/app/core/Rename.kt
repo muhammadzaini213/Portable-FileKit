@@ -81,9 +81,11 @@ object Rename {
             val (old, new) = m.from.name to m.to.name
             // A name of only an extension would hide the file.
             val hidden = new.startsWith(".") && !old.startsWith(".")
+            // "a/b" would move the file into another folder.
+            val elsewhere = m.to.parentFile != m.from.parentFile
             when {
                 m.to == m.from -> null
-                !FileOps.isValidName(new) || new.trim() != new || hidden -> "invalid_name"
+                !FileOps.isValidName(new) || new.trim() != new || hidden || elsewhere -> "invalid_name"
                 count.getValue(lower(m.to)) > 1 -> "twice"
                 taken(m.to) && lower(m.to) !in sources -> "exists"
                 else -> null
