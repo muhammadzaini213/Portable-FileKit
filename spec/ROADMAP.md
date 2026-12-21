@@ -102,6 +102,7 @@ tools come to both platforms together:
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
 | `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
+| `v1.12.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; desktop next) | #38 |
 
 ## After v1.0
 
