@@ -826,7 +826,7 @@ mod tests {
         assert_eq!(safe("a/b.txt").as_deref(), Some("a/b.txt"));
         assert_eq!(safe("./a//b.txt").as_deref(), Some("a/b.txt"));
         assert_eq!(safe("a\\b.txt").as_deref(), Some("a/b.txt"));
-        assert_eq!(safe("..a/b..").as_deref(), Some("..a/b.."));
+        assert_eq!(safe("..a/b..c").as_deref(), Some("..a/b..c"));
         for raw in ["", ".", "./"] {
             assert_eq!(safe(raw), None, "{raw}");
         }

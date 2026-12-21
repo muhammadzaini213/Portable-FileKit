@@ -132,6 +132,8 @@ keys Return; sleep 1.5; shot 06o-wrong-password
 gone "$docs/report" || fail "a folder was left behind"
 tool 2 2; typed "secret"; keys Return; check "extract" same "$docs/report/report.txt" "$docs/report.txt"
 tool 2 2; keys Down Down Return; check "TAR.GZ" in_tar "$docs/report.tar.gz" report.txt "$docs/report.txt" # report, report.7z, report.txt, report.zip
+tool 2 3; keys Return; check "TAR.GZ to ZIP" opens "$docs/report (converted).zip" "" # report, report.7z, report.tar.gz
+7z x -so "$docs/report (converted).zip" report.txt 2>/dev/null | cmp -s - "$docs/report.txt" || fail "the converted ZIP has other content"
 shot 06p-archive-results
 keys BackSpace; sleep 1
 
