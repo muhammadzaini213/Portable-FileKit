@@ -307,6 +307,9 @@ fn clean(source: PathBuf) -> Box<dyn Task> {
 fn picture(format: ImageFormat) -> Vec<u8> {
     let mut bytes = Cursor::new(Vec::new());
     let image = RgbImage::from_fn(40, 30, |x, y| Rgb([(x * 6) as u8, (y * 8) as u8, (x * y) as u8]));
+    let image = image::DynamicImage::from(image);
+    // An icon has to have transparency.
+    let image = if format == ImageFormat::Ico { image.to_rgba8().into() } else { image };
     image.write_to(&mut bytes, format).unwrap();
     bytes.into_inner()
 }

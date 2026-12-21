@@ -14,6 +14,7 @@ use serde::Serialize;
 use std::{
     collections::BTreeMap,
     fs,
+    io::{self, Read, Seek},
     path::{Path, PathBuf},
 };
 
@@ -76,6 +77,11 @@ pub fn inspect(path: &Path) -> Result<Vec<Found>, Stop> {
         How::Jpeg => in_jpeg(&fs::read(path)?).ok_or(Stop::code("unreadable")),
         How::Png => in_png(&fs::read(path)?).ok_or(Stop::code("unreadable")),
         How::Webp => in_webp(&fs::read(path)?).ok_or(Stop::code("unreadable")),
+        How::Media("ipod" | "mp4" | "mov" | "3gp", _) => {
+            let mut found = in_media(media::tags(path)?);
+            found.extend(in_3gp(path)?);
+            Ok(found)
+        }
         How::Mp3 | How::Media(..) => Ok(in_media(media::tags(path)?)),
     })?;
     let mut seen = Vec::new();
@@ -143,6 +149,69 @@ fn pdf_date(text: &str) -> String {
         return day;
     }
     format!("{day} {}:{}", &digits[8..10], &digits[10..12])
+}
+
+/// The texts of the 3GPP standard, which ffmpeg does not show: in "udta" inside "moov".
+fn in_3gp(path: &Path) -> io::Result<Vec<Found>> {
+    const MAX_HEADER: u64 = 64 << 20;
+    let mut file = fs::File::open(path)?;
+    let mut moov = Vec::new();
+    let mut start = [0; 8];
+    while file.read_exact(&mut start).is_ok() {
+        let [a, b, c, d, kind @ ..] = start;
+        let length = match u32::from_be_bytes([a, b, c, d]) {
+            0 => u64::MAX, // up to the end
+            1 => {
+                let mut long = [0; 8];
+                file.read_exact(&mut long)?;
+                u64::from_be_bytes(long).saturating_sub(16)
+            }
+            short => u64::from(short).saturating_sub(8),
+        };
+        if kind == *b"moov" {
+            (&mut file).take(length.min(MAX_HEADER)).read_to_end(&mut moov)?;
+            break;
+        }
+        let Ok(length) = i64::try_from(length) else { break };
+        file.seek(io::SeekFrom::Current(length))?;
+    }
+    let mut found = Vec::new();
+    for (_, texts) in boxes(&moov).into_iter().filter(|(kind, _)| *kind == b"udta") {
+        for (kind, body) in boxes(texts) {
+            let key = match kind {
+                b"titl" => "title",
+                b"auth" => "author",
+                b"perf" => "artist",
+                b"albm" => "album",
+                b"gnre" => "genre",
+                b"dscp" => "comment",
+                b"cprt" => "copyright",
+                _ => continue,
+            };
+            // Four zeros and the language come first.
+            if let Some(([0, 0, 0, 0, _, _], text)) = body.split_first_chunk::<6>() {
+                let wide = text.strip_prefix(b"\xFE\xFF").map(|text| {
+                    let units = text.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c));
+                    String::from_utf16_lossy(&units.take_while(|c| *c != 0).collect::<Vec<_>>())
+                });
+                add(&mut found, key, wide.unwrap_or_else(|| string(text)));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The parts of an MP4 box: a length that counts itself, a name, and the content.
+fn boxes(mut bytes: &[u8]) -> Vec<(&[u8], &[u8])> {
+    let mut found = Vec::new();
+    while let Some((length, rest)) = bytes.split_first_chunk::<4>() {
+        let length = u32::from_be_bytes(*length) as usize;
+        let Some(content) = length.checked_sub(4).and_then(|end| rest.get(..end)) else { break };
+        let Some((kind, body)) = content.split_at_checked(4) else { break };
+        found.push((kind, body));
+        bytes = &rest[content.len()..];
+    }
+    found
 }
 
 fn in_media(tags: media::Tags) -> Vec<Found> {

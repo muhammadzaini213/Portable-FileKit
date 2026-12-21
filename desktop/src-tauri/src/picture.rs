@@ -168,13 +168,15 @@ fn draw_svg(text: &str) -> Result<DynamicImage> {
         inner(mime, data, options)
     });
     options.fontdb_mut().load_system_fonts();
-    let limits = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: MAX_NODES, ..Default::default() };
+    let limits = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: MAX_NODES };
     let xml = roxmltree::Document::parse_with_options(text, limits).map_err(|e| match e {
         roxmltree::Error::NodesLimitReached => ImageError::TooLarge,
         e => ImageError::Unreadable(e.to_string()),
     })?;
     let tree = usvg::Tree::from_xmltree(&xml, &options).map_err(|e| match e {
-        usvg::Error::ElementsLimitReached => ImageError::TooLarge,
+        // Also said for elements that are more than 1,024 deep.
+        usvg::Error::ElementsLimitReached
+        | usvg::Error::ParsingFailed(roxmltree::Error::NodesLimitReached) => ImageError::TooLarge,
         e => ImageError::Unreadable(e.to_string()),
     })?;
     let (w, h) = (tree.size().width(), tree.size().height());
