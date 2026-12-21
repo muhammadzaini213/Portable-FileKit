@@ -88,6 +88,10 @@ quality to lose.
 | ZIP deflate level | 1 | 6 | 9 |
 | 7Z LZMA2 preset | 1 | 5 | 9 |
 
+TAR.GZ uses the ZIP levels and TAR.XZ the 7Z presets. The dictionary is at most 32 MB on desktop and
+at most 8 MB on Android, because packing needs about 11 times as much memory. A 7Z password is
+turned into a key with 2^19 rounds of SHA-256, like 7-Zip does.
+
 ## Target size
 
 1. Run the Medium preset on a sample and estimate the full size.

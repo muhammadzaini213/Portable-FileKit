@@ -40,7 +40,7 @@
 
 **PDF:** make a PDF from images (A4, Letter or fit image), turn PDF pages into PNG images (72 / 150 / 300 dpi; on desktop also JPG and WebP), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.
 
-**Archives (Android):** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. All archive libraries are pure-Java jars vendored in `android/libs`.
+**Archives:** make ZIP (with optional AES-256 password), 7Z (with optional AES-256 password), TAR.GZ and TAR.XZ; extract ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ and BZ2; convert one archive format to another. Extraction rejects `../` and absolute paths, skips links and stops on zip-bomb ratios. On Android the archive libraries are pure-Java jars vendored in `android/libs`; on desktop they are Rust crates.
 
 **Audio and video (Android):** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. Everything uses Android's built-in MediaCodec — no bundled codecs.
 

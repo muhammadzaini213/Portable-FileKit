@@ -1,3 +1,5 @@
+mod archive;
+mod archive_tools;
 mod formats;
 mod fs;
 mod image_tools;
@@ -11,6 +13,8 @@ mod system;
 mod transfer;
 mod trash;
 
+use archive::Format;
+use archive_tools::ArchiveTask;
 use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
@@ -204,6 +208,29 @@ fn compress_pdf(
     app.jobs.submit(Box::new(PdfTask { sources, tool }))
 }
 
+/// Only ZIP and 7Z can have a password; an empty one means none.
+#[tauri::command(async)]
+fn create_archive(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    format: Format,
+    level: archive::Level,
+    password: String,
+) -> String {
+    let tool = archive_tools::Tool::Create { format, level, password };
+    app.jobs.submit(Box::new(ArchiveTask::new(sources, tool)))
+}
+
+#[tauri::command(async)]
+fn extract_archives(app: State<App>, sources: Vec<PathBuf>, password: String) -> String {
+    app.jobs.submit(Box::new(ArchiveTask::new(sources, archive_tools::Tool::Extract { password })))
+}
+
+#[tauri::command(async)]
+fn convert_archives(app: State<App>, sources: Vec<PathBuf>, to: Format) -> String {
+    app.jobs.submit(Box::new(ArchiveTask::new(sources, archive_tools::Tool::Convert { to })))
+}
+
 #[tauri::command(async)]
 fn active_jobs(app: State<App>) -> Vec<ActiveView> {
     app.jobs.active()
@@ -290,6 +317,9 @@ pub fn run() {
             split_pdf,
             extract_pdf,
             compress_pdf,
+            create_archive,
+            extract_archives,
+            convert_archives,
             active_jobs,
             cancel_job,
             history,
