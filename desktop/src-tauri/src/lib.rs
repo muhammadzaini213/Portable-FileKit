@@ -10,6 +10,7 @@ mod jobs;
 mod media;
 mod media_tools;
 mod metadata;
+mod ocr;
 mod office;
 mod outputs;
 mod pdf;
@@ -30,6 +31,7 @@ use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
 use media_tools::MediaTask;
 use metadata::{Found, MetadataTask};
+use ocr::OcrTask;
 use office::OfficeTask;
 use pdf::Allow;
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
@@ -451,11 +453,25 @@ fn cancel_and_quit(handle: tauri::AppHandle, app: State<App>) {
     }
 }
 
+/// Whether the bundled tesseract and its models are there.
+#[tauri::command(async)]
+fn ocr_available() -> bool {
+    ocr::available()
+}
+
+#[tauri::command(async)]
+fn ocr_files(app: State<App>, sources: Vec<PathBuf>, language: ocr::Language, text: bool) -> String {
+    app.jobs.submit(Box::new(OcrTask { sources, language, text }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let data = app.path().app_data_dir()?;
+            if let Ok(resources) = app.path().resource_dir() {
+                ocr::set_resources(resources);
+            }
             let (events, quit) = (app.handle().clone(), app.handle().clone());
             let notify = Box::new(move |event| {
                 let _ = events.emit("jobs", event);
@@ -524,6 +540,8 @@ pub fn run() {
             find_libreoffice,
             get_libreoffice,
             office_to_pdf,
+            ocr_available,
+            ocr_files,
             active_jobs,
             cancel_job,
             history,

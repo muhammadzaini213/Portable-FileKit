@@ -102,7 +102,7 @@ tools come to both platforms together:
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
 | `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
-| `v1.12.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; desktop next) | #38 |
+| `v1.12.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
 
 ## After v1.0
 
@@ -112,7 +112,7 @@ In rough order of value:
    formats. Desktop uses an installed LibreOffice. Deferred because building LibreOffice for
    Android is the riskiest piece of work.
 2. ~~**OCR plugin**~~: done in `v1.12.0` (#38): Tesseract 5 with English and Indonesian
-   models, searchable PDFs from scans and pictures, as a plugin on Android.
+   models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction, watermark, page numbers, drawn signature.
 5. Video → frames, images → slideshow video.

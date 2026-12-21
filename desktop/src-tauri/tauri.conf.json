@@ -27,10 +27,16 @@
     "active": true,
     "targets": "all",
     "externalBin": [
-      "binaries/filekit-ffmpeg"
+      "binaries/filekit-ffmpeg",
+      "binaries/filekit-tesseract"
     ],
     "resources": {
-      "../ffmpeg/NOTICE.md": "licenses/ffmpeg-NOTICE.md"
+      "../ffmpeg/NOTICE.md": "licenses/ffmpeg-NOTICE.md",
+      "binaries/tessdata/eng.traineddata": "tessdata/eng.traineddata",
+      "binaries/tessdata/ind.traineddata": "tessdata/ind.traineddata",
+      "binaries/tessdata/tesseract-LICENSE": "licenses/tesseract-LICENSE",
+      "binaries/tessdata/leptonica-LICENSE": "licenses/leptonica-LICENSE",
+      "../tesseract/NOTICE.md": "licenses/tesseract-NOTICE.md"
     },
     "icon": [
       "icons/32x32.png",

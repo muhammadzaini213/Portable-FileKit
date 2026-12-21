@@ -148,7 +148,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core
           echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
       - name: LibreOffice
         run: |
@@ -158,6 +158,7 @@ jobs:
             macOS) brew install --cask libreoffice ;;
           esac
           echo FILEKIT_NEEDS_OFFICE=1 >> "$GITHUB_ENV" # the tests fail if they do not find it
+          echo FILEKIT_NEEDS_OCR=1 >> "$GITHUB_ENV" # the same for tesseract and its models
       - name: Rust
         run: |
           rustup toolchain install stable --profile minimal --component clippy,rustfmt
@@ -229,7 +230,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
-            gdb openbox xdotool x11-utils imagemagick fonts-noto-core
+            gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core
           sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui
           sudo rm -f /usr/bin/soffice /usr/bin/libreoffice # the UI test starts without it
 

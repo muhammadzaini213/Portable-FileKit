@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool, x11-utils, poppler-utils, p7zip-full, ffmpeg, ImageMagick and
+# openbox, xdotool, x11-utils, poppler-utils, p7zip-full, ffmpeg, ImageMagick, fonts-dejavu-core and
 # LibreOffice in /usr/lib/libreoffice, but not on the PATH: the test finds it missing first.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
@@ -170,6 +170,21 @@ keys Return; wait=60 check "Office to PDF" has_text "$docs/a letter (converted).
 shot 06pb-office-result
 keys BackSpace; sleep 1
 
+# OCR in a folder of its own: a picture of words becomes a PDF that pdftotext can read, and a TXT.
+scans="$HOME/Documents/Scans"
+mkdir -p "$scans"
+convert -size 1600x500 xc:white -font DejaVu-Sans -pointsize 64 -fill black \
+    -annotate +80+170 "FileKit reads scanned pages" -annotate +80+330 "Dokumen ini bisa dicari" "$scans/words.png"
+keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
+click 500 160; tool 0 4; shot 06pc-ocr # words.png: convert, compress, images, images to PDF, OCR
+keys Tab space shift+Tab Return
+wait=60 check "OCR to a searchable PDF" has_text "$scans/words (OCR).pdf" Dokumen
+has_text "$scans/words (OCR).pdf" FileKit || fail "the English words are not in the PDF"
+grep -q "bisa dicari" "$scans/words (OCR).txt" || fail "the TXT does not have the text"
+[[ $(pdfimages -list "$scans/words (OCR).pdf" | tail -n +3 | wc -l) == 1 ]] || fail "the page should still be one picture"
+shot 06pd-ocr-result
+keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5
+
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
 music="$HOME/Music"
 # File, codecs, width x height ("" for sound), and length in tenths of a second.
@@ -244,6 +259,9 @@ colour=$(import -window root -crop 1x1+100+620 -depth 8 txt:- | grep -o '#[0-9A-
 keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
+keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
+click 500 160; tool 2 4; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5
 
 # Everything FileKit remembers goes, the files stay.
 data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")

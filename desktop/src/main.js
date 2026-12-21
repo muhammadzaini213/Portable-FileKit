@@ -116,6 +116,7 @@ function engines(libreOffice) {
   return [el("h2", { class: "label" }, t("plugins")),
     el("div", { class: "card rows" },
       row("FFmpeg", t("plugin_ffmpeg")),
+      row("Tesseract", t("plugin_ocr")),
       row("LibreOffice", libreOffice ? t("plugin_office", libreOffice) : t("plugin_office_missing"),
         !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))]))];
 }

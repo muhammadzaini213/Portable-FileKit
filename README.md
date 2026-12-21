@@ -58,7 +58,7 @@
 
 **Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 5 MB) makes scanned PDFs and photos of text searchable. Manage plugins in Settings → Plugins.
 
-**OCR (Android, with the OCR plugin):** pick many scanned PDFs and pictures, choose English, Indonesian or both, and get "name (OCR).pdf" next to each one: the page stays exactly as it was, with the text Tesseract read laid invisibly over it, so it can be searched and copied. Optionally a TXT file with the text too. Pages are read one by one in a background job with progress and cancel, on the phone itself.
+**OCR (desktop built in; Android with the OCR plugin):** pick many scanned PDFs and pictures, choose English, Indonesian or both, and get "name (OCR).pdf" next to each one: the page stays exactly as it was, with the text Tesseract read laid invisibly over it, so it can be searched and copied. Optionally a TXT file with the text too. Pages are read one by one in a background job with progress and cancel, on the device itself. The desktop app brings its own `tesseract` (built by `desktop/tesseract/build.sh`) with both models.
 
 ## Download
 
@@ -181,11 +181,13 @@ Portable-FileKit/
 │   ├── index.html, src/             # frontend, vanilla JS + Vite
 │   ├── tests/ui.sh                  # uses the real app on a virtual screen (CI)
 │   ├── ffmpeg/build.sh              # builds the ffmpeg that ships with the app (CI)
+│   ├── tesseract/build.sh           # builds the tesseract (OCR) that ships with the app (CI)
 │   └── src-tauri/
 │       ├── src/lib.rs               # app setup, command registration
 │       ├── src/jobs.rs              # job engine: queue, progress, cancel, history
 │       ├── src/transfer.rs          # copy and move
 │       ├── src/media.rs             # audio and video: runs that ffmpeg
+│       ├── src/ocr.rs               # OCR: runs that tesseract, lays the text over the page
 │       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
 │       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/

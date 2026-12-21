@@ -15,5 +15,6 @@ export const TOOLS = [
   { id: "protect_pdf", icon: "tool_lock", hint: "pdf_pick" },
   { id: "unlock_pdf", icon: "tool_unlock", hint: "pdf_pick" },
   { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
+  { id: "ocr", icon: "tool_ocr", hint: "ocr_pick" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];
