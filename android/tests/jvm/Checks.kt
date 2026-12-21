@@ -25,6 +25,7 @@ import id.filekit.app.core.pdf.SheetCell
 import id.filekit.app.core.pdf.SheetLayout
 import id.filekit.app.core.pdf.SheetQuality
 import id.filekit.app.core.pdf.Size
+import id.filekit.app.core.pdf.TextLayer
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
@@ -390,6 +391,88 @@ private fun renames() {
     }
 }
 
+// --- OCR text layer ----------------------------------------------------------------
+
+/** A page the way the OCR plugin sends it: invisible text only, [w] × [h], drawing compressed. */
+private fun textLayer(w: Int, h: Int, words: String) = pdf(
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $w $h] /Resources << /Font << /F 5 0 R >> >> /Contents 4 0 R >>",
+    stream("/Filter /FlateDecode", packed(latin("BT 3 Tr /F 24 Tf 1 0 0 1 40 ${h - 80} Tm ($words) Tj ET")) { DeflaterOutputStream(it) }),
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+)
+
+/** A scanned page: one picture, maybe turned, with a crop box. */
+private fun scan(rotate: Int) = pdf(
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /CropBox [50 50 350 450] /Rotate $rotate " +
+        "/Resources 5 0 R /Contents 4 0 R >>",
+    stream("", latin("1 0 0 rg 60 60 100 100 re f 2 J")), // leaves a state behind on purpose
+    "<< /XObject << /FkText 6 0 R >> >>",
+    stream("/Type /XObject /Subtype /Form /BBox [0 0 9 9]", latin("0 0 9 9 re f")),
+)
+
+/** What pdftotext reads from [pdf], or null when it is not installed. */
+private fun pdftotext(pdf: File): String? = runCatching {
+    val p = ProcessBuilder("pdftotext", "-layout", pdf.path, "-").redirectErrorStream(true).start()
+    val text = p.inputStream.bufferedReader().readText()
+    if (p.waitFor() == 0) text else null
+}.getOrNull()
+
+private fun ocr() {
+    fun apply(m: DoubleArray, x: Double, y: Double) = Pair(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
+    check("the text layer lands on the part of the page that shows, turned like it") {
+        val box = doubleArrayOf(50.0, 50.0, 350.0, 450.0) // 300 × 400
+        // Where the lower left and upper right corners of the picture are on the page.
+        val want = mapOf(
+            0 to listOf(50.0 to 50.0, 350.0 to 450.0),
+            90 to listOf(350.0 to 50.0, 50.0 to 450.0),
+            180 to listOf(350.0 to 450.0, 50.0 to 50.0),
+            270 to listOf(50.0 to 450.0, 350.0 to 50.0),
+        )
+        for ((rotation, corners) in want) {
+            val (w, h) = TextLayer.shown(box, rotation).let { (a, b) -> a * 4 to b * 4 } // a 288 dpi picture
+            val m = TextLayer.matrix(box, rotation, w, h)
+            same(rotation to apply(m, 0.0, 0.0), rotation to corners[0])
+            same(rotation to apply(m, w, h), rotation to corners[1])
+        }
+    }
+    check("pages get their text layer and keep what they had") {
+        for (rotate in listOf(0, 90)) {
+            val src = PdfDoc(file("scan$rotate.pdf", scan(rotate)))
+            val (w, h) = if (rotate == 0) 1200 to 1600 else 1600 to 1200
+            val layer = PdfDoc(file("layer$rotate.pdf", textLayer(w, h, "FILEKIT OCR CHECK")))
+            val out = File(root, "out$rotate.pdf")
+            PdfOps.write(out, listOf(PagePick(src, 0, overlay = layer.pages()[0])))
+            val doc = PdfDoc(out)
+            val page = doc.pages()[0]
+            same((doc.resolve(page.dict["Rotate"]) as? P.Num)?.int ?: 0, rotate)
+            val xobjects = doc.dict(doc.dict(page.dict["Resources"])!!["XObject"])!!
+            same(xobjects.map.keys, setOf("FkText", "FkTextx")) // the page's own form keeps its name
+            val parts = (doc.resolve(page.dict["Contents"]) as P.Arr).items.map { String(doc.decodeStream(doc.resolve(it) as P.Stream), Charsets.ISO_8859_1) }
+            same(parts.size, 3)
+            same(parts[0].trim(), "q")
+            if (!parts[2].contains("/FkTextx Do")) throw AssertionError(parts[2])
+            val form = doc.resolve(xobjects["FkTextx"]) as P.Stream
+            if (!String(doc.decodeStream(form), Charsets.ISO_8859_1).contains("(FILEKIT OCR CHECK) Tj")) throw AssertionError("no text in the layer")
+            pdftotext(out)?.let { if ("FILEKIT OCR CHECK" !in it) throw AssertionError("pdftotext read: $it") }
+        }
+    }
+    // tests/ocr/run.sh: a page that tesseract really wrote, from a picture of known words.
+    val real = System.getenv("FILEKIT_OCR_LAYER")
+    if (real != null) check("pdftotext finds the words tesseract read, on the page") {
+        val src = PdfDoc(file("scan.pdf", scan(0)))
+        val out = File(root, "real.pdf")
+        PdfOps.write(out, listOf(PagePick(src, 0, overlay = PdfDoc(File(real)).pages()[0])))
+        val text = pdftotext(out) ?: throw AssertionError("pdftotext is not installed")
+        for (word in System.getenv("FILEKIT_OCR_WORDS").orEmpty().split(' ').filter { it.isNotBlank() }) {
+            if (!text.contains(word, ignoreCase = true)) throw AssertionError("'$word' not in: $text")
+        }
+        File(System.getenv("FILEKIT_OCR_OUT") ?: return@check).let { out.copyTo(it, overwrite = true) }
+    }
+}
+
 fun main() {
     renames()
     together()
@@ -398,6 +481,7 @@ fun main() {
     folders()
     names()
     pdfs()
+    ocr()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)
 }

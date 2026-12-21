@@ -1,8 +1,8 @@
-# Builds the Android app and runs its checks that need no phone.
+# Builds the Android app and the OCR plugin, and runs their checks that need no phone.
 #
 # Pull requests: build and check, signed with a throwaway key.
-# main:          the same, signed with the release key; the APK is kept for 7 days.
-# Tags v*:       the same, then attach FileKit.apk to the GitHub release.
+# main:          the same, signed with the release key; the APKs are kept for 7 days.
+# Tags v*:       the same, then attach FileKit.apk and FileKit-OCR.apk to the GitHub release.
 name: Android
 
 on:
@@ -11,6 +11,8 @@ on:
     tags: ["v*"]
     paths: &paths
       - "android/**"
+      - "plugins/build-plugin.sh"
+      - "plugins/ocr/**"
       - "spec/formats.json"
       - "VERSION"
       - ".github/workflows/android.yml"
@@ -43,7 +45,8 @@ jobs:
       - name: The tag matches VERSION
         if: github.ref_type == 'tag'
         run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
-      - name: JDK, Kotlin and the Android SDK
+      - &toolchain
+        name: JDK, Kotlin and the Android SDK
         run: |
           zip="$RUNNER_TEMP/kotlin.zip"
           curl -fsSL --retry 3 -o "$zip" "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
@@ -56,7 +59,8 @@ jobs:
           for part in "build-tools;34.0.0" "platforms;android-34"; do
             [[ -d "$ANDROID_HOME/${part/;//}" ]] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$part" > /dev/null
           done
-      - name: Release key
+      - &release-key
+        name: Release key
         if: github.event_name != 'pull_request'
         env:
           KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -87,14 +91,83 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 7
-      - name: Remove the key
+      - &remove-key
+        name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.keystore"
+
+  # The OCR plugin (spec/PLUGINS.md): tesseract and Leptonica built for phones from pinned
+  # sources, the English and Indonesian models, and FileKit's key.
+  ocr:
+    name: OCR plugin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+      CERTIFICATE: 40425aa711b03c9235373c41a9cdba9d776757c65e938c15b0c9c424a500fea3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag' # release builds start clean
+        with:
+          path: plugins/ocr/native/out
+          key: ocr-native-${{ hashFiles('plugins/ocr/native/build-tesseract.sh') }}
+      - name: Build tesseract for phones
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" plugins/ocr/native/build-tesseract.sh
+      - *toolchain
+      - *release-key
+      - name: Build FileKit and the plugin
+        run: |
+          android/build.sh # also makes the throwaway key on pull requests
+          plugins/build-plugin.sh plugins/ocr
+      - name: The plugin has tesseract and both models, and asks for no permission
+        run: |
+          apk=plugins/ocr/build/FileKit-OCR.apk
+          unzip -l "$apk" | tee contents.txt
+          for f in lib/arm64-v8a/libtesseract.so assets/tessdata/eng.traineddata assets/tessdata/ind.traineddata \
+              licenses/tesseract-LICENSE licenses/leptonica-LICENSE; do
+            grep -q " $f$" contents.txt || { echo "missing $f"; exit 1; }
+          done
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$apk" | tee badging.txt
+          ! grep -q "uses-permission" badging.txt
+          ! grep -q "launchable-activity" badging.txt
+          ls -l "$apk"
+      - name: OCR from a picture to a searchable page
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr poppler-utils imagemagick fonts-dejavu-core
+          android/tests/ocr/run.sh "$PWD/plugins/ocr/native/out/assets/tessdata" "$PWD/android/out-ocr"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ocr-check
+          path: android/out-ocr
+          retention-days: 7
+      - name: The APK has the release certificate
+        if: github.event_name != 'pull_request'
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs plugins/ocr/build/FileKit-OCR.apk | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certs.txt
+          mkdir out && cp plugins/ocr/build/FileKit-OCR.apk out/
+          cd out && sha256sum FileKit-OCR.apk | tee SHA256SUMS-android-ocr.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: android-ocr
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+      - *remove-key
 
   release:
     name: Attach to the release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, ocr]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -105,9 +178,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: android
+          pattern: android*
           path: out
-      - name: Upload the APK and its checksum
+          merge-multiple: true
+      - name: Upload the APKs and their checksums
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes ""

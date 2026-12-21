@@ -16,9 +16,21 @@ class Prefs(context: Context) {
         get() = ThemeMode.fromKey(sp.getString(KEY_THEME, null))
         set(value) = sp.edit().putString(KEY_THEME, value.key).apply()
 
+    /** OCR: the last languages picked ("eng", "ind", "eng+ind"); null before the first time. */
+    var ocrLanguage: String?
+        get() = sp.getString(KEY_OCR_LANGUAGE, null)
+        set(value) = sp.edit().putString(KEY_OCR_LANGUAGE, value).apply()
+
+    /** OCR: also write a TXT file. */
+    var ocrText: Boolean
+        get() = sp.getBoolean(KEY_OCR_TEXT, false)
+        set(value) = sp.edit().putBoolean(KEY_OCR_TEXT, value).apply()
+
     private companion object {
         const val KEY_LANGUAGE = "language"
         const val KEY_THEME = "theme"
+        const val KEY_OCR_LANGUAGE = "ocr_language"
+        const val KEY_OCR_TEXT = "ocr_text"
     }
 }
 
