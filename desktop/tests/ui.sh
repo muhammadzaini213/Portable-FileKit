@@ -119,7 +119,8 @@ tool 4 2; keys Down Down Tab; typed "4"; keys Return; shot 06h-split-wrong-pages
 keys ctrl+a; typed "3,1"; keys Return; check "extract" pages "$scan (extracted).pdf" 2
 tool 5 4; shot 06i-pdf-to-images
 keys Return; check "PDF to images" size "$scan-page-3.png" "PNG 1240x1754"
-tool 8 5; shot 06j-compress-pdf
+# The list must show every page before the rows are counted.
+keys F5; sleep 1.5; tool 8 5; shot 06j-compress-pdf
 keys Return; check "compress PDF" smaller "$scan (compressed).pdf" "$scan.pdf"
 pages "$scan (compressed).pdf" 3 || fail "compressed PDF"
 click 500 160; xdotool keydown shift; click 500 198; xdotool keyup shift
