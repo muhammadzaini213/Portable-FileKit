@@ -102,7 +102,7 @@ tools come to both platforms together:
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
 | `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
-| `v1.12.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
+| `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 
 ## After v1.0
 
@@ -113,7 +113,7 @@ In rough order of value:
    Android is the riskiest piece of work.
 2. **OCR plugin** (Tesseract + English and Indonesian models): searchable PDFs from scans.
 3. Document scanner with the camera (four-corner crop and perspective fix).
-4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.12.0`).
+4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
 5. Video → frames, images → slideshow video.
 6. Obtainium / F-Droid listing.
 7. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
