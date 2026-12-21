@@ -21,57 +21,71 @@ private fun isPdf(registry: Registry, file: File) = registry.formatOf(file)?.id 
 
 private fun isImage(registry: Registry, file: File) = registry.formatOf(file)?.kind == "image"
 
-/** Images (one or many) → one PDF, one image per page. */
+/**
+ * Images (one or many) → one PDF, laid out as [sheet] says. [turns] are quarter turns to the right
+ * for each source. [name] is the PDF's name without extension; empty for one from the first image.
+ */
 class ImagesToPdfTask(
     private val registry: Registry,
     sources: List<File>,
-    private val pageSize: PdfPageSize,
+    private val sheet: Sheet = Sheet(),
+    private val turns: List<Int> = emptyList(),
+    private val name: String = "",
 ) : JobTask {
 
     override val kind = KIND
     override val inputs = sources
-    override val options = mapOf("page_size" to pageSize.name.lowercase())
+    override val options = mapOf("page_size" to sheet.paper.name.lowercase(), "per_sheet" to sheet.perSheet.toString())
 
     override fun run(ctx: JobContext): JobResult {
         val errors = mutableListOf<JobError>()
-        val images = mutableListOf<Pair<File, String>>()
-        for (source in inputs) {
+        val images = mutableListOf<ImageSource>()
+        inputs.forEachIndexed { index, source ->
             val format = registry.formatOf(source)
-            if (format == null || format.kind != "image") {
-                errors += JobError(source.name, "not_image")
-            } else images += source to format.id
+            if (format?.kind == "image") images += ImageSource(source, format.id, turns.getOrElse(index) { 0 })
+            else errors += JobError(source.name, "not_image")
         }
         if (images.isEmpty()) return JobResult(emptyList(), errors)
 
         val temp = File(ctx.workspace, "out.pdf")
+        var current = images.first().file
+        fun failed(code: String, detail: String = "") = JobResult(emptyList(), errors + JobError(current.name, code, detail))
         try {
-            PdfRender.imagesToPdf(temp, images, pageSize) { index ->
+            for (image in images) {
                 ctx.checkCancelled()
-                ctx.report(Progress(index, images.size, images[index].first.name, index.toFloat() / images.size))
+                current = image.file
+                image.size
+            }
+            current = images.first().file
+            PdfRender.imagesToPdf(temp, images, sheet) { index ->
+                ctx.checkCancelled()
+                current = images[index].file
+                ctx.report(Progress(index, images.size, current.name, index.toFloat() / images.size))
             }
         } catch (e: CancelledException) {
             throw e
+        } catch (e: SheetLayout.MarginsTooLarge) {
+            return failed("margins_too_large")
         } catch (e: ImageCodec.UnreadableImage) {
-            errors += JobError(images.first().first.name, "unreadable", e.message.orEmpty())
-            return JobResult(emptyList(), errors)
+            return failed("unreadable", e.message.orEmpty())
         } catch (e: OutOfMemoryError) {
-            errors += JobError(images.first().first.name, "too_large")
-            return JobResult(emptyList(), errors)
+            return failed("too_large")
         } catch (e: Exception) {
-            errors += JobError(images.first().first.name, "failed", e.message ?: e.javaClass.simpleName)
-            return JobResult(emptyList(), errors)
+            return failed("failed", e.message ?: e.javaClass.simpleName)
         }
         ctx.checkCancelled()
 
-        val first = images.first().first
+        val first = images.first().file
         val dir = first.parentFile ?: return JobResult(emptyList(), errors + JobError(first.name, "failed", "no folder"))
-        val name = if (images.size == 1) "${baseName(first)}.pdf" else "${baseName(first)} (images).pdf"
-        val output = Outputs.place(temp, dir, name)
+        val output = Outputs.place(temp, dir, "${name.ifEmpty { defaultName(first, images.size) }}.pdf")
         ctx.report(Progress(images.size - 1, images.size, first.name, 1f))
         return JobResult(listOf(output), errors)
     }
 
-    companion object { const val KIND = "images_to_pdf" }
+    companion object {
+        const val KIND = "images_to_pdf"
+        fun defaultName(first: File, count: Int) = if (count == 1) baseName(first) else "${baseName(first)} (images)"
+    }
 }
 
 /** PDF → one image per page (PNG), at the chosen DPI. */

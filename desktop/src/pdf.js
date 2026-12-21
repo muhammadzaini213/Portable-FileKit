@@ -1,7 +1,8 @@
-// The PDF dialogs: images to PDF and back, merge, split, change pages, compress, and passwords.
+// The PDF dialogs: PDF to images, merge, split, change pages, compress, and passwords.
 import { invoke } from "@tauri-apps/api/core";
 import { number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
 import { errorText, formatSize, t } from "./i18n.js";
+import { sheetsDialog } from "./sheets.js";
 import { el, iconButton, toastError } from "./ui.js";
 
 const IMAGE = /\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i;
@@ -11,7 +12,7 @@ const PREVIEW_SIDE = 200;
 /** The tools that fit all of `files`, as menu items. */
 export function pdfTools(files) {
   const all = (pattern) => files.length > 0 && files.every((f) => !f.is_dir && pattern.test(f.name));
-  if (all(IMAGE)) return [["tool_pdf", t("tool_images_to_pdf"), () => fromImagesDialog(files)]];
+  if (all(IMAGE)) return [["tool_pdf", t("tool_images_to_pdf"), () => sheetsDialog(files)]];
   if (!all(PDF)) return [];
   return [
     files.length > 1 && ["tool_merge", t("tool_merge_pdf"), () => mergeDialog(files)],
@@ -26,20 +27,6 @@ export function pdfTools(files) {
 
 const paths = (files) => files.map((f) => f.path);
 const fileRow = (file) => el("span", { class: "name", title: file.name }, file.name);
-
-function fromImagesDialog(files) {
-  const order = files.length > 1 && orderList(files, { row: fileRow });
-  sheet({
-    title: t("pdf_images_title", files.length),
-    body: [
-      el("p", { class: "note" }, t("pdf_images_note")),
-      el("div", { class: "options" }, ["a4", "letter", "fit"].map((id) => radio("size", id, t(`pdf_size_${id}`), null, id === "a4"))),
-      order && [el("h3", { class: "label" }, t("pdf_order")), order.list],
-    ],
-    yes: t("pdf_create"),
-    submit: (form) => { start("images_to_pdf", { sources: paths(order ? order.items() : files), size: form.get("size") }); },
-  });
-}
 
 function toImagesDialog(files) {
   sheet({

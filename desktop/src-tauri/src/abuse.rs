@@ -8,9 +8,10 @@ use crate::{
     jobs::{JobContext, JobResult, Task},
     media::testing::tagged,
     metadata::{self, MetadataTask},
-    pdf::{Allow, PageSize},
+    pdf::Allow,
     pdf_tools::{self, PdfTask, Split},
     picture::Level,
+    sheet::{tests::PLAIN, Quality, Sheet},
     store::testing::TempDir,
 };
 use flate2::{write::ZlibEncoder, Compression};
@@ -297,7 +298,8 @@ fn to_jpg(source: PathBuf) -> Box<dyn Task> {
 }
 
 fn to_pdf(source: PathBuf) -> Box<dyn Task> {
-    pdf_task(source, pdf_tools::Tool::FromImages { size: PageSize::Fit })
+    let sheet = Sheet { per_sheet: 2, quality: Quality::Low, ..PLAIN };
+    pdf_task(source, pdf_tools::Tool::FromImages { sheet, turns: vec![1], name: String::new() })
 }
 
 fn clean(source: PathBuf) -> Box<dyn Task> {

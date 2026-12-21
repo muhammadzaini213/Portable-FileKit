@@ -9,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.media.ExifInterface
 import android.os.Build
+import id.filekit.app.core.compress.ImageCompression
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -31,13 +32,40 @@ object ImageCodec {
     /** Thrown when the platform codec cannot open a file (damaged, or a variant such as 12-bit AVIF). */
     class UnreadableImage(cause: Throwable) : IOException(cause.message, cause)
 
-    fun decode(file: File, formatId: String): Bitmap = try {
-        if (formatId == "tiff") TiffCodec.read(file)
-        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(file) else decodeLegacy(file)
+    /** With [longestSide] the result is not larger than that; most pixels are then never held in memory. */
+    fun decode(file: File, formatId: String, longestSide: Int = 0): Bitmap = try {
+        if (formatId == "tiff") shrink(TiffCodec.read(file), longestSide)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(file, longestSide)
+        else shrink(decodeLegacy(file, longestSide), longestSide)
     } catch (e: IOException) {
         throw UnreadableImage(e)
     } catch (e: IllegalArgumentException) {
         throw UnreadableImage(e)
+    }
+
+    /** The width and height as [decode] gives them for an image of a usual size, without its pixels. */
+    fun size(file: File, formatId: String): Pair<Int, Int> {
+        if (formatId == "tiff") return decode(file, formatId).run { (width to height).also { recycle() } }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            class Found(val width: Int, val height: Int) : RuntimeException()
+            return try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { _, info, _ -> throw Found(info.size.width, info.size.height) }
+                throw UnreadableImage(IOException("cannot decode"))
+            } catch (e: Found) {
+                e.width to e.height
+            } catch (e: UnreadableImage) {
+                throw e
+            } catch (e: IOException) {
+                throw UnreadableImage(e)
+            } catch (e: IllegalArgumentException) {
+                throw UnreadableImage(e)
+            }
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw UnreadableImage(IOException("cannot decode"))
+        val sideways = runCatching { ExifInterface(file.path).rotationDegrees }.getOrDefault(0) % 180 != 0
+        return if (sideways) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
     }
 
     /** Decodes small, only to find out whether the file is intact. */
@@ -59,21 +87,29 @@ object ImageCodec {
         }
     }
 
-    private fun decodeModern(file: File): Bitmap {
+    private fun shrink(bitmap: Bitmap, longestSide: Int): Bitmap =
+        ImageCompression.scale(bitmap, longestSide).also { if (it !== bitmap) bitmap.recycle() }
+
+    private fun decodeModern(file: File, longestSide: Int): Bitmap {
         val source = ImageDecoder.createSource(file)
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             var sample = 1
             while (info.size.width.toLong() * info.size.height / (sample.toLong() * sample) > MAX_PIXELS) sample *= 2
-            if (sample > 1) decoder.setTargetSampleSize(sample)
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longestSide in 1 until longest / sample) {
+                fun side(n: Int) = maxOf(1, (n.toLong() * longestSide / longest).toInt())
+                decoder.setTargetSize(side(info.size.width), side(info.size.height))
+            } else if (sample > 1) decoder.setTargetSampleSize(sample)
         }
     }
 
-    private fun decodeLegacy(file: File): Bitmap {
+    private fun decodeLegacy(file: File, longestSide: Int): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
         while (bounds.outWidth.toLong() * bounds.outHeight / (sample.toLong() * sample) > MAX_PIXELS) sample *= 2
+        while (longestSide > 0 && maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= longestSide) sample *= 2
         val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
             ?: throw IOException("cannot decode")
         // ImageDecoder applies EXIF rotation itself; BitmapFactory does not.

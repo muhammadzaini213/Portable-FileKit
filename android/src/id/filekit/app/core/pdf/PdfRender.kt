@@ -9,9 +9,6 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 
-/** Page size choices for Images → PDF. Sizes are in PDF points (72 per inch). */
-enum class PdfPageSize { A4, LETTER, FIT }
-
 /** Page ranges like "1-3,5" over a document with [count] pages, returned as 0-based indices. */
 object PageRanges {
     class BadRange : RuntimeException("page out of range")
@@ -48,13 +45,13 @@ object PdfRender {
 
     // --- Images → PDF ---------------------------------------------------------
 
-    /** Writes [images] as one page each into [out]. [onImage] runs per image (for cancel checks). */
+    /** Writes [images] into [out], laid out as [sheet] says. [onImage] runs per image (for cancel checks). */
     fun imagesToPdf(
         out: File,
-        images: List<Pair<File, String>>,
-        pageSize: PdfPageSize,
+        images: List<ImageSource>,
+        sheet: Sheet,
         onImage: (index: Int) -> Unit,
-    ) = ImagePdf.write(out, images, pageSize, onImage)
+    ) = ImagePdf.write(out, images, sheet, onImage)
 
     // --- PDF → images ---------------------------------------------------------
 

@@ -104,6 +104,10 @@ tool() { # row, position in the menu
 }
 keys Home Down Down Down Down Return; sleep 1
 scan="$HOME/Pictures/scan-1 (images)"
+# Two images on a sheet: 24 steps back from "Create PDF" is the number of images.
+keys ctrl+a; tool 0 3; keys $(printf 'shift+Tab %.0s' {1..24}) ctrl+a; typed "2"; sleep 1; shot 06f0-two-on-a-sheet
+keys Return; check "two images on a sheet" pages "$scan.pdf" 2
+rm "$scan.pdf"; keys F5; sleep 1
 keys ctrl+a; tool 0 3; shot 06f-images-to-pdf
 keys Return; check "images to PDF" pages "$scan.pdf" 3
 # Page 3 goes, page 2 is turned.

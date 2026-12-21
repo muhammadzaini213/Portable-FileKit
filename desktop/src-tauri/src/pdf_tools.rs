@@ -6,12 +6,14 @@ use crate::{
     fs::OpError,
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
     outputs::{self, Stop},
-    pdf::{self, Allow, PageSize, Pick, Scale},
-    picture::{encode, Level, Settings},
+    pdf::{self, Allow, Pick, Scale, Source},
+    picture::{self, encode, Edit, Level, Settings},
+    sheet::Sheet,
     trash::Trash,
 };
 use base64::{prelude::BASE64_STANDARD, Engine};
 use hayro::{hayro_syntax::Pdf, RenderCache};
+use image::DynamicImage;
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -40,7 +42,11 @@ pub enum Split {
 
 pub enum Tool {
     FromImages {
-        size: PageSize,
+        sheet: Sheet,
+        /// For each source: quarter turns to the right.
+        turns: Vec<u32>,
+        /// The name of the PDF without its extension; empty for one made from the first image.
+        name: String,
     },
     ToImages {
         dpi: u32,
@@ -96,8 +102,10 @@ impl Task for PdfTask {
 
     fn run(&mut self, ctx: &JobContext) -> Result<JobResult, Cancelled> {
         let mut result = JobResult::default();
-        let done = match self.tool {
-            Tool::FromImages { size } => self.images_to_pdf(size, ctx, &mut result),
+        let done = match &self.tool {
+            Tool::FromImages { sheet, turns, name } => {
+                self.images_to_pdf(sheet, turns, name, ctx, &mut result)
+            }
             Tool::Merge => self.merge(ctx, &mut result),
             _ => self.each(ctx, &mut result),
         };
@@ -133,24 +141,45 @@ impl PdfTask {
         Ok(())
     }
 
-    fn images_to_pdf(&self, size: PageSize, ctx: &JobContext, result: &mut JobResult) -> Result<(), Stop> {
+    fn images_to_pdf(
+        &self,
+        sheet: &Sheet,
+        turns: &[u32],
+        name: &str,
+        ctx: &JobContext,
+        result: &mut JobResult,
+    ) -> Result<(), Stop> {
         let registry = Registry::get();
         let (mut images, mut positions) = (Vec::new(), Vec::new());
         for (index, source) in self.sources.iter().enumerate() {
-            let name = outputs::file_name(source);
-            match registry.format_of(&name).filter(|f| f.kind == "image") {
-                Some(format) => {
-                    images.push((source.as_path(), format.id.as_str()));
+            ctx.check_cancelled()?;
+            let file = outputs::file_name(source);
+            let Some(format) = registry.format_of(&file).filter(|f| f.kind == "image") else {
+                result.errors.push(JobError::new(file, "not_an_image", ""));
+                continue;
+            };
+            let format = format.id.as_str();
+            match outputs::guarded("unreadable", || Ok(picture::size(source, format)?)) {
+                Ok(size) => {
+                    let turns = turns.get(index).copied().unwrap_or(0);
+                    images.push(Source { path: source, format, turns, size });
                     positions.push(index);
                 }
-                None => result.errors.push(JobError::new(name, "not_an_image", "")),
+                // A PDF with a page missing would go unnoticed.
+                Err(Stop::Problem(code, detail)) => {
+                    result.errors.push(JobError::new(file, code, detail));
+                    return Ok(());
+                }
+                Err(stop) => return Err(stop),
             }
         }
-        let Some((first, _)) = images.first() else { return Ok(()) };
+        let Some(first) = images.first() else { return Ok(()) };
         let more = if images.len() > 1 { " (images)" } else { "" };
+        let own = format!("{}{more}", outputs::stem(first.path));
+        let name = format!("{}.pdf", if name.is_empty() { &own } else { name });
         let current = std::cell::Cell::new(0);
-        let made = outputs::create(first, &format!("{}{more}.pdf", outputs::stem(first)), |file| {
-            pdf::from_images(file, &images, size, |index| {
+        let made = outputs::create(first.path, &name, |file| {
+            pdf::from_images(file, &images, sheet, |index| {
                 current.set(positions[index]);
                 self.report(ctx, positions[index], 0.0)
             })
@@ -349,6 +378,32 @@ impl From<Stop> for OpError {
     }
 }
 
+/// The width and height of an image file as it is shown.
+pub fn image_size(path: &Path) -> Result<(u32, u32), Stop> {
+    let format = image_format(path)?;
+    outputs::guarded("unreadable", || Ok(picture::size(path, format)?))
+}
+
+/// An image file as a data URL, at most `side` pixels wide and high.
+pub fn image_preview(path: &Path, turns: u32, side: u32) -> Result<String, Stop> {
+    let format = image_format(path)?;
+    let image = outputs::guarded("unreadable", || Ok(picture::decode(path, format)?.image))?;
+    let small = image.thumbnail(side.clamp(1, 1000), side.clamp(1, 1000));
+    let edit = Edit { rotate: turns % 4 * 90, ..Edit::default() };
+    data_url(&edit.apply(small))
+}
+
+fn image_format(path: &Path) -> Result<&'static str, Stop> {
+    let format = Registry::get().format_of(&outputs::file_name(path)).filter(|f| f.kind == "image");
+    format.map(|f| f.id.as_str()).ok_or(Stop::code("not_an_image"))
+}
+
+fn data_url(image: &DynamicImage) -> Result<String, Stop> {
+    let settings = Settings { quality: PREVIEW_QUALITY, longest_side: 0, colors: 0 };
+    let jpeg = encode(image, "jpg", settings)?;
+    Ok(format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(jpeg)))
+}
+
 impl Preview {
     /// Reads the file and returns the number of its pages.
     pub fn open(&self, path: PathBuf) -> Result<usize, Stop> {
@@ -369,9 +424,7 @@ impl Preview {
             _ => return Err(Stop::code("missing")),
         };
         let page = pdf.pages().get(page).ok_or(Stop::code("missing"))?;
-        let image = pdf::draw(page, &RenderCache::new(), Scale::Side(side))?;
-        let jpeg = encode(&image, "jpg", Settings { quality: PREVIEW_QUALITY, longest_side: 0, colors: 0 })?;
-        Ok(format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(jpeg)))
+        data_url(&pdf::draw(page, &RenderCache::new(), Scale::Side(side))?)
     }
 
     fn current(&self) -> std::sync::MutexGuard<'_, Option<(PathBuf, Arc<Pdf>)>> {
@@ -382,8 +435,11 @@ impl Preview {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::testing::TempDir;
-    use image::{DynamicImage, GenericImageView, Rgb, RgbImage};
+    use crate::{
+        sheet::{tests::PLAIN, Orientation, Paper, Quality},
+        store::testing::TempDir,
+    };
+    use image::{GenericImageView, Rgb, RgbImage};
     use lopdf::{dictionary, Document, Object, Stream};
     use std::{io::Cursor, sync::atomic::AtomicBool};
 
@@ -533,13 +589,99 @@ mod tests {
         assert_eq!(numbered(7, 120), "007");
     }
 
+    const FIT: Sheet = Sheet { paper: Paper::Fit, ..PLAIN };
+
+    fn from_images(sheet: Sheet) -> Tool {
+        Tool::FromImages { sheet, turns: Vec::new(), name: String::new() }
+    }
+
+    #[test]
+    fn puts_several_images_on_a_sheet() {
+        let t = TempDir::new();
+        // Each has its colour on the left and white on the right.
+        let paths = [("a.jpg", RED), ("b.png", GREEN), ("c.jpg", BLUE)].map(|(name, colour)| {
+            let path = t.path().join(name);
+            let image = RgbImage::from_fn(600, 400, |x, _| Rgb(if x < 300 { colour } else { [255; 3] }));
+            image.save(&path).unwrap();
+            path
+        });
+        let sources: Vec<&PathBuf> = paths.iter().collect();
+        let sheet = Sheet { per_sheet: 2, columns: 1, orientation: Orientation::Portrait, ..PLAIN };
+        let tool = Tool::FromImages { sheet, turns: vec![0, 2, 1], name: "My sheets".into() };
+        let made = run(&sources, tool);
+        assert!(made.errors.is_empty(), "{:?}", made.errors);
+        assert_eq!(made.outputs, [t.path().join("My sheets.pdf")]);
+        let sheets = pages(&made.outputs[0]);
+        assert_eq!(sheets.len(), 2);
+        assert_eq!(sheets[0].dimensions(), (595, 842));
+        assert!(near(&sheets[0], 100, 210, RED) && near(&sheets[0], 500, 210, [255; 3]));
+        assert!(near(&sheets[0], 100, 631, [255; 3]) && near(&sheets[0], 500, 631, GREEN), "upside down");
+        // The third one is turned right, so its left side is at the top.
+        assert!(near(&sheets[1], 297, 100, BLUE) && near(&sheets[1], 297, 320, [255; 3]));
+        assert!(near(&sheets[1], 297, 631, [255; 3]), "the empty cell");
+        assert!(near(&sheets[1], 50, 100, [255; 3]), "beside the image");
+
+        let filled = run(&sources[..2], from_images(Sheet { fill: true, ..sheet }));
+        let page = pages(&filled.outputs[0]).remove(0);
+        assert!(near(&page, 5, 5, RED) && near(&page, 5, 416, RED), "no empty edge");
+        assert!(near(&page, 5, 426, GREEN), "the first one does not cover its neighbour");
+    }
+
+    #[test]
+    fn a_thousand_images_of_both_shapes() {
+        let t = TempDir::new();
+        let paths: Vec<PathBuf> = (0..1000)
+            .map(|i| {
+                let path = t.path().join(format!("{i}.jpg"));
+                let (w, h) = if i % 3 == 0 { (20, 30) } else { (30, 20) };
+                RgbImage::from_pixel(w, h, Rgb(BLUE)).save(&path).unwrap();
+                path
+            })
+            .collect();
+        let sources: Vec<&PathBuf> = paths.iter().collect();
+        let made = run(&sources, from_images(Sheet { per_sheet: 6, margin: 10.0, gap: 5.0, ..PLAIN }));
+        assert!(made.errors.is_empty(), "{:?}", made.errors);
+        let doc = Document::load(&made.outputs[0]).unwrap();
+        assert_eq!(doc.get_pages().len(), 167); // the last one has four images
+    }
+
+    #[test]
+    fn quality_limits_the_pixels() {
+        let t = TempDir::new();
+        let (large, small) = (t.path().join("large.jpg"), t.path().join("small.jpg"));
+        noise(3000, 2000).save(&large).unwrap();
+        noise(300, 200).save(&small).unwrap();
+        let widths = |quality| {
+            let output = run(&[&large, &small], from_images(Sheet { quality, ..PLAIN })).outputs.remove(0);
+            let doc = Document::load(output).unwrap();
+            let images = doc.objects.values().filter_map(|o| o.as_stream().ok()?.dict.get(b"Width").ok());
+            let mut widths: Vec<i64> = images.map(|w| w.as_i64().unwrap()).collect();
+            widths.sort();
+            widths
+        };
+        assert_eq!(widths(Quality::Original), [300, 3000]);
+        assert_eq!(widths(Quality::Low), [300, 1404]); // 842 points at 120 dpi
+    }
+
+    #[test]
+    fn a_broken_image_is_named() {
+        let t = TempDir::new();
+        let good = t.path().join("a.png");
+        noise(20, 20).save(&good).unwrap();
+        let bad = t.file("b.png", "no image");
+        let result = run(&[&good, &bad], from_images(PLAIN));
+        assert!(result.outputs.is_empty());
+        let errors: Vec<_> = result.errors.iter().map(|e| (e.file.as_str(), e.code.as_str())).collect();
+        assert_eq!(errors, [("b.png", "unreadable")]);
+    }
+
     #[test]
     fn images_become_pages_and_pages_images() {
         let t = TempDir::new();
         let (jpg, png) = (t.path().join("a.jpg"), t.path().join("b.png"));
         RgbImage::from_pixel(300, 150, Rgb(RED)).save(&jpg).unwrap();
         image::RgbaImage::from_pixel(80, 160, image::Rgba([0, 0, 0, 0])).save(&png).unwrap();
-        let result = run(&[&jpg, &png], Tool::FromImages { size: PageSize::Fit });
+        let result = run(&[&jpg, &png], from_images(FIT));
         assert!(result.errors.is_empty(), "{:?}", result.errors);
         assert_eq!(result.outputs, [t.path().join("a (images).pdf")]);
         let made = pages(&result.outputs[0]);
@@ -570,7 +712,7 @@ mod tests {
         let path = t.path().join("a.jpg");
         fs::write(&path, file.encoder().bytes()).unwrap();
 
-        let output = run(&[&path], Tool::FromImages { size: PageSize::Fit }).outputs.remove(0);
+        let output = run(&[&path], from_images(FIT)).outputs.remove(0);
         assert_eq!(output, t.path().join("a.pdf"));
         let bytes = fs::read(&output).unwrap();
         assert!(!bytes.windows(6).any(|w| w == b"Secret"));

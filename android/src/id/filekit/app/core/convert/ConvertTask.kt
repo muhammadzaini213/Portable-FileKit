@@ -20,8 +20,10 @@ import id.filekit.app.core.media.MediaOps
 import id.filekit.app.core.media.MediaUnreadable
 import id.filekit.app.core.media.MediaUnsupported
 import id.filekit.app.core.pdf.PdfEncrypted
-import id.filekit.app.core.pdf.PdfPageSize
+import id.filekit.app.core.pdf.ImageSource
+import id.filekit.app.core.pdf.Paper
 import id.filekit.app.core.pdf.PdfRender
+import id.filekit.app.core.pdf.Sheet
 import id.filekit.app.core.pdf.PdfUnreadable
 import id.filekit.app.core.plugins.PluginClient
 import id.filekit.app.core.plugins.PluginError
@@ -132,7 +134,7 @@ class ConvertTask(
 
     private fun imageToPdf(source: File, from: Format, ctx: JobContext): List<File> {
         val temp = File(ctx.workspace, "out.pdf")
-        PdfRender.imagesToPdf(temp, listOf(source to from.id), PdfPageSize.FIT) { ctx.checkCancelled() }
+        PdfRender.imagesToPdf(temp, listOf(ImageSource(source, from.id)), Sheet(Paper.FIT)) { ctx.checkCancelled() }
         ctx.checkCancelled()
         val dir = source.parentFile ?: throw UnsupportedRoute()
         return listOf(Outputs.place(temp, dir, "${source.nameWithoutFormat(from)} (converted).pdf"))

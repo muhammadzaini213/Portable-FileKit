@@ -211,3 +211,26 @@ button.row:hover { background: var(--accent-bg); }
 .found dt { color: var(--muted); }
 .found dd { margin: 0; overflow-wrap: anywhere; }
 .found p { margin: 0; }
+
+/* Images to PDF: settings and preview side by side, the images below. */
+.sheet.wide { width: min(860px, 94vw); }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 20px; align-items: start; }
+.columns .images { grid-column: 1 / -1; }
+.columns .order { max-height: 30vh; margin-top: 4px; }
+.columns .fields { margin-top: 0; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .btn { padding: 4px 10px; font-size: 13px; }
+.chips .btn.on { background: var(--accent-bg); border-color: var(--accent-text); color: var(--accent-text); }
+.list-head { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.columns details { margin-bottom: 8px; }
+.columns summary { cursor: pointer; padding: 6px 0; color: var(--accent-text); }
+.columns summary + .fields { margin-top: 6px; }
+.image-preview { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 8px; flex-shrink: 0; }
+.image-preview img { max-width: 40px; max-height: 40px; min-width: 4px; min-height: 4px; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; align-items: start; max-height: 42vh; overflow: auto; margin: 4px 0 8px; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.pages:empty { min-height: 80px; }
+.paper { position: relative; overflow: hidden; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+.paper img { position: absolute; object-fit: contain; }
+.paper.filled img { object-fit: cover; }
+@media (max-width: 640px) { .columns { grid-template-columns: minmax(0, 1fr); } }

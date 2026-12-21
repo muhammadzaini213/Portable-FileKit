@@ -8,7 +8,9 @@ import id.filekit.app.core.pdf.PagePick
 import id.filekit.app.core.pdf.PdfDoc
 import id.filekit.app.core.pdf.PdfEncryptor
 import id.filekit.app.core.pdf.PdfOps
-import id.filekit.app.core.pdf.PdfPageSize
+import id.filekit.app.core.pdf.ImageSource
+import id.filekit.app.core.pdf.Paper
+import id.filekit.app.core.pdf.Sheet
 import id.filekit.app.core.pdf.PdfPermissions
 import id.filekit.app.core.pdf.PdfRender
 import id.filekit.app.core.pdf.PdfRewrite
@@ -40,8 +42,8 @@ fun main(args: Array<String>) {
             }
             "compress" -> out.writeBytes(ImageCompression.encode(ImageCodec.decode(input, "jpg"), "jpg", ImageCompression.preset(Level.MEDIUM, "jpg")))
             "compress-png" -> out.writeBytes(ImageCompression.encode(ImageCodec.decode(input, "jpg"), "png", ImageCompression.preset(Level.MEDIUM, "png")))
-            "images-to-pdf" -> PdfRender.imagesToPdf(out, File(dir).listFiles()!!.filter { it.name.startsWith("photo") }.sorted().take(option.toInt()).map { it to "jpg" }, PdfPageSize.A4) {}
-            "image-to-pdf" -> PdfRender.imagesToPdf(out, listOf(input to input.extension), PdfPageSize.FIT) {}
+            "images-to-pdf" -> PdfRender.imagesToPdf(out, File(dir).listFiles()!!.filter { it.name.startsWith("photo") }.sorted().take(option.toInt()).map { ImageSource(it, "jpg") }, Sheet()) {}
+            "image-to-pdf" -> PdfRender.imagesToPdf(out, listOf(ImageSource(input, input.extension)), Sheet(Paper.FIT)) {}
             "pdf-merge" -> { val doc = PdfDoc(input); PdfOps.write(out, doc.pages().indices.map { PagePick(doc, it) }) }
             "pdf-compress" -> { val doc = PdfDoc(input); PdfOps.compress(doc, out, Level.MEDIUM) }
             "pdf-split" -> { val doc = PdfDoc(input); doc.pages().indices.forEach { PdfOps.write(File(work, "$it.pdf"), listOf(PagePick(doc, it))) } }

@@ -43,6 +43,26 @@ object FileOps {
         return "$base ($n)$ext"
     }
 
+    /** "photo 2" before "photo 10"; upper and lower case are alike. */
+    fun compareNames(a: String, b: String): Int {
+        fun digits(s: String, from: Int) = s.substring(from).takeWhile { it in '0'..'9' }
+        var i = 0
+        var j = 0
+        while (i < a.length && j < b.length) {
+            val x = digits(a, i)
+            val y = digits(b, j)
+            val order = if (x.isEmpty() || y.isEmpty()) {
+                a[i++].lowercaseChar().compareTo(b[j++].lowercaseChar())
+            } else {
+                i += x.length
+                j += y.length
+                compareValuesBy(x.trimStart('0'), y.trimStart('0'), { it.length }, { it })
+            }
+            if (order != 0) return order
+        }
+        return (a.length - i).compareTo(b.length - j)
+    }
+
     /** Deletes a file or a folder tree; false if anything stayed behind. */
     fun deleteTree(file: File): Boolean = file.walkBottomUp().fold(true) { ok, f -> f.delete() && ok }
 }

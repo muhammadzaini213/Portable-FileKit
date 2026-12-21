@@ -14,6 +14,7 @@ mod outputs;
 mod pdf;
 mod pdf_tools;
 mod picture;
+mod sheet;
 mod store;
 mod system;
 mod transfer;
@@ -27,10 +28,11 @@ use jobs::{ActiveView, JobEngine, JobRecord};
 use media_tools::MediaTask;
 use metadata::{Found, MetadataTask};
 use office::OfficeTask;
-use pdf::{Allow, PageSize};
+use pdf::Allow;
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
 use serde::Serialize;
+use sheet::Sheet;
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -151,6 +153,35 @@ fn edit_images(app: State<App>, sources: Vec<PathBuf>, edit: Edit, keep_metadata
     app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Edit { edit, keep_metadata } }))
 }
 
+/// The width and height of images as they are shown, or nothing for one that cannot be read.
+#[tauri::command(async)]
+fn image_sizes(paths: Vec<PathBuf>) -> Vec<Option<(u32, u32)>> {
+    paths.iter().map(|path| pdf_tools::image_size(path).ok()).collect()
+}
+
+/// A small picture for a dialog, with quarter turns to the right.
+#[tauri::command(async)]
+fn image_preview(path: PathBuf, turns: u32, side: u32) -> Result<String, OpError> {
+    Ok(pdf_tools::image_preview(&path, turns, side)?)
+}
+
+/// The first pages of a PDF from images.
+#[derive(Serialize)]
+struct Plan {
+    count: usize,
+    pages: Vec<sheet::Page>,
+}
+
+/// `sizes` are the ones of `image_sizes`, already turned.
+#[tauri::command(async)]
+fn plan_sheets(sizes: Vec<(f64, f64)>, sheet: Sheet) -> Result<Plan, OpError> {
+    const SHOWN: usize = 12;
+    let mut pages = sheet::plan(&sizes, &sheet)?;
+    let count = pages.len();
+    pages.truncate(SHOWN);
+    Ok(Plan { count, pages })
+}
+
 /// Opens a PDF for a dialog and returns the number of its pages.
 #[tauri::command(async)]
 fn pdf_open(app: State<App>, path: PathBuf) -> Result<usize, OpError> {
@@ -168,8 +199,19 @@ fn pdf_close(app: State<App>) {
 }
 
 #[tauri::command(async)]
-fn images_to_pdf(app: State<App>, sources: Vec<PathBuf>, size: PageSize) -> String {
-    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::FromImages { size } }))
+fn images_to_pdf(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    turns: Vec<u32>,
+    sheet: Sheet,
+    name: String,
+) -> Result<String, OpError> {
+    let name = name.trim().to_string();
+    if !name.is_empty() && !fs::valid_name(&format!("{name}.pdf")) {
+        return Err(OpError::new("invalid_name"));
+    }
+    let tool = pdf_tools::Tool::FromImages { sheet, turns, name };
+    Ok(app.jobs.submit(Box::new(PdfTask { sources, tool })))
 }
 
 #[tauri::command(async)]
@@ -412,6 +454,9 @@ pub fn run() {
             pdf_open,
             pdf_page,
             pdf_close,
+            image_sizes,
+            image_preview,
+            plan_sheets,
             images_to_pdf,
             pdf_to_images,
             merge_pdf,

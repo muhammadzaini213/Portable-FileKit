@@ -57,22 +57,41 @@ pub struct Picture {
     exif: Option<Vec<u8>>,
 }
 
-/// Reads the first frame, upright: the EXIF orientation is applied to the pixels.
-pub fn decode(path: &Path, format: &str) -> Result<Picture> {
-    if format == "svg" {
-        return Ok(Picture { image: decode_svg(path)?, icc: None, exif: None });
-    }
-    let unreadable = |e: image::ImageError| match e {
+fn unreadable(e: image::ImageError) -> ImageError {
+    match e {
         image::ImageError::Limits(_) => ImageError::TooLarge,
         e => ImageError::Unreadable(e.to_string()),
-    };
+    }
+}
+
+fn open(path: &Path) -> Result<impl ImageDecoder> {
     let io = |e: std::io::Error| ImageError::Unreadable(e.to_string());
     // The content decides, not the name: a PNG called .jpg still opens.
     let mut reader = ImageReader::open(path).map_err(io)?.with_guessed_format().map_err(io)?;
     let mut limits = Limits::no_limits();
     limits.max_alloc = Some(MAX_MEMORY);
     reader.limits(limits);
-    let mut decoder = reader.into_decoder().map_err(unreadable)?;
+    reader.into_decoder().map_err(unreadable)
+}
+
+/// The width and height as `decode` gives them, without reading the pixels.
+pub fn size(path: &Path, format: &str) -> Result<(u32, u32)> {
+    if format == "svg" {
+        let image = decode_svg(path)?;
+        return Ok((image.width(), image.height()));
+    }
+    let mut decoder = open(path)?;
+    let (width, height) = decoder.dimensions();
+    let sideways = decoder.orientation().is_ok_and(|o| o.to_exif() >= 5);
+    Ok(if sideways { (height, width) } else { (width, height) })
+}
+
+/// Reads the first frame, upright: the EXIF orientation is applied to the pixels.
+pub fn decode(path: &Path, format: &str) -> Result<Picture> {
+    if format == "svg" {
+        return Ok(Picture { image: decode_svg(path)?, icc: None, exif: None });
+    }
+    let mut decoder = open(path)?;
     if decoder.total_bytes() > MAX_MEMORY {
         return Err(ImageError::TooLarge);
     }
