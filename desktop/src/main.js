@@ -54,11 +54,11 @@ async function homeView() {
 
 function tile(tool) {
   const name = t(`tool_${tool.id}`);
-  if (tool.ready) {
+  if (tool.hint) {
     // Tools start from the files they work on.
     const go = async () => {
       await show("files");
-      toast(t("images_pick", name));
+      toast(t(tool.hint, name));
     };
     return el("button", { type: "button", class: "tile", onclick: go },
       el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));

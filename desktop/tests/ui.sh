@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uses the real app like a person would (keyboard and mouse), checks the result on disk and
 # takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
-# openbox, xdotool, x11-utils and ImageMagick.
+# openbox, xdotool, x11-utils, poppler-utils and ImageMagick.
 #
 # Usage: ui.sh APP OUTPUT_FOLDER
 set -euo pipefail
@@ -16,6 +16,9 @@ printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_PICTURES_DIR="$HOME/Pictures"\n
 ln -s "$HOME/Documents" "$HOME/Linked"
 convert -size 1200x900 plasma:navy-gold -quality 96 "$HOME/photo.jpg"
 echo "Hello" > "$HOME/report.txt"
+convert -size 1200x900 plasma:red-blue -quality 96 "$HOME/Pictures/scan-1.jpg"
+convert -size 600x800 xc:none -fill darkgreen -draw 'circle 300,400 300,150' "$HOME/Pictures/scan-2.png"
+convert -size 900x1200 plasma:green-yellow -quality 96 "$HOME/Pictures/scan-3.jpg"
 
 pids=()
 cleanup() {
@@ -82,6 +85,36 @@ click 500 426 3; keys Down Down Down Down Return; sleep 1
 keys Tab Tab Tab; typed "300"; shot 06d-edit
 keys Return; check "edit" size "$HOME/photo (edited).jpg" "JPEG 300x225"
 shot 06e-image-results
+
+# PDF tools in Pictures. The PDF moves down as results that sort before it appear.
+pages() { [[ -s $1 && $(pdfinfo "$1" 2>/dev/null | awk '/^Pages:/ {print $2}') == "$2" ]]; }
+rotation() { [[ $(pdfinfo -f "$2" -l "$2" "$1" | awk '/ rot:/ {print $4}') == "$3" ]]; }
+tool() { # row, position in the menu
+    click 500 $((160 + 38 * $1)) 3
+    for _ in $(seq "$2"); do keys Down; done
+    keys Return; sleep 1.5
+}
+keys Home Down Down Down Down Return; sleep 1
+scan="$HOME/Pictures/scan-1 (images)"
+keys ctrl+a; tool 0 3; shot 06f-images-to-pdf
+keys Return; check "images to PDF" pages "$scan.pdf" 3
+# Page 3 goes, page 2 is turned.
+tool 0 3; keys shift+Tab shift+Tab Return shift+Tab shift+Tab shift+Tab Return; shot 06g-pdf-pages
+keys Tab Tab Tab Tab Tab Return; check "PDF pages" pages "$scan (edited).pdf" 2
+rotation "$scan (edited).pdf" 2 90 || fail "the turned page"
+tool 1 2; keys Return; check "split" pages "$scan-part-3.pdf" 1
+tool 4 2; keys Down Down Tab; typed "4"; keys Return; shot 06h-split-wrong-pages
+keys ctrl+a; typed "3,1"; keys Return; check "extract" pages "$scan (extracted).pdf" 2
+tool 5 4; shot 06i-pdf-to-images
+keys Return; check "PDF to images" size "$scan-page-3.png" "PNG 1240x1754"
+tool 8 5; shot 06j-compress-pdf
+keys Return; check "compress PDF" smaller "$scan (compressed).pdf" "$scan.pdf"
+pages "$scan (compressed).pdf" 3 || fail "compressed PDF"
+click 500 160; xdotool keydown shift; click 500 198; xdotool keyup shift
+tool 1 0; shot 06k-merge
+keys Return; check "merge" pages "$scan (compressed) (merged).pdf" 5
+shot 06l-pdf-results
+keys BackSpace; sleep 1
 
 click 500 260 3; shot 06-menu
 keys Escape End Delete; shot 07-delete

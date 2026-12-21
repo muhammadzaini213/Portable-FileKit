@@ -186,6 +186,13 @@ button.row:hover { background: var(--accent-bg); }
 .fields { display: grid; gap: 10px; margin: 10px 0; }
 .fields[hidden] { display: none; }
 .field { display: grid; gap: 4px; font-size: 13px; }
+.order { list-style: none; margin: 8px 0; padding: 0; max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.order li { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; }
+.order li + li { border-top: 1px solid var(--border); }
+.order .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order li:first-child [data-step="up"], .order li:last-child [data-step="down"] { opacity: .3; }
+.page-preview { display: grid; place-items: center; width: 84px; height: 84px; margin-right: 8px; flex-shrink: 0; }
+.page-preview img { max-width: 80px; max-height: 80px; min-width: 8px; min-height: 8px; border: 1px solid var(--border); background: #fff; }
 .warnings { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; }
 .menu { position: fixed; z-index: 20; min-width: 200px; padding: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
 .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 10px; background: none; border: 0; border-radius: 8px; text-align: left; }

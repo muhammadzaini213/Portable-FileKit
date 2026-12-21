@@ -49,6 +49,8 @@ recompressed. Unused objects and old revisions are dropped, and the original met
 
 PDF compression offers the three levels. Target size and Custom for PDF come later. Images
 with masks, or in colour spaces other than DeviceRGB and DeviceGray, are left as they are.
+The desktop app also makes images with an RGB or grey colour profile smaller and keeps the
+profile. It changes nothing else in the document, so links, bookmarks and forms stay.
 
 ### Audio
 
