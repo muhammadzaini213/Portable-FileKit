@@ -94,6 +94,12 @@ class MainActivity : BaseActivity() {
             submit(ImageEditTask(Registry.get(this), sources, edit))
         }
     }
+    private val metadataDialog by lazy {
+        id.filekit.app.ui.MetadataDialog(this) { sources ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.meta.MetadataTask(Registry.get(this), sources))
+        }
+    }
     private val compressDialog by lazy {
         CompressDialog(this) { sources, options ->
             files?.clearSelection()
@@ -267,6 +273,7 @@ class MainActivity : BaseActivity() {
                     }
                     "audio" -> audioDialog.start(picked)
                     "video" -> videoDialog.start(picked)
+                    "metadata" -> metadataDialog.start(picked)
                     "images_to_pdf" -> imagesToPdf.start(picked)
                     "pdf_to_images" -> pdfToImages.start(picked)
                     "merge_pdf" -> mergePdf.start(picked)
@@ -403,6 +410,7 @@ class MainActivity : BaseActivity() {
             "extract" -> R.string.archive_extract_pick
             "audio" -> R.string.audio_pick
             "video" -> R.string.video_pick
+            "metadata" -> R.string.meta_pick
             else -> null
         }
         if (hint != null && tool.available) {

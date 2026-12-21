@@ -469,4 +469,48 @@
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
     <string name="clear_data_busy">Tunggu sampai job yang berjalan selesai.</string>
+    <string name="tool_metadata">Hapus metadata</string>
+    <string name="meta_pick">Pilih file di File, lalu ketuk ⋮ › Hapus metadata.</string>
+    <string name="meta_none_selected">Pilih satu file atau lebih dulu.</string>
+    <plurals name="meta_title">
+        <item quantity="one">Metadata di %1$d file</item>
+        <item quantity="other">Metadata di %1$d file</item>
+    </plurals>
+    <string name="meta_reading">Membaca metadata…</string>
+    <string name="meta_remove">Hapus metadata</string>
+    <string name="meta_nothing">Tidak ada metadata</string>
+    <string name="meta_unsupported">Belum didukung: file ini dilewati</string>
+    <plurals name="meta_more">
+        <item quantity="one">…dan %1$d file lagi</item>
+        <item quantity="other">…dan %1$d file lagi</item>
+    </plurals>
+    <string name="meta_hint">Setiap file mendapat salinan bersih bernama \"… (clean)\" di folder yang sama; file asli tetap ada. Gambar, suara dan video disalin apa adanya, tidak di-encode ulang. Orientasi foto tetap.</string>
+    <string name="meta_pdf_hint">PDF bersih tetap punya halaman, teks dan gambarnya, tapi tanpa tautan, bookmark atau isian formulir.</string>
+    <string name="meta_k_title">Judul</string>
+    <string name="meta_k_author">Penulis</string>
+    <string name="meta_k_artist">Artis</string>
+    <string name="meta_k_album">Album</string>
+    <string name="meta_k_composer">Komposer</string>
+    <string name="meta_k_genre">Genre</string>
+    <string name="meta_k_year">Tahun</string>
+    <string name="meta_k_subject">Subjek</string>
+    <string name="meta_k_keywords">Kata kunci</string>
+    <string name="meta_k_creator">Dibuat dengan</string>
+    <string name="meta_k_producer">Producer</string>
+    <string name="meta_k_created">Dibuat</string>
+    <string name="meta_k_modified">Diubah</string>
+    <string name="meta_k_camera">Kamera</string>
+    <string name="meta_k_location">Lokasi (GPS)</string>
+    <string name="meta_k_software">Software</string>
+    <string name="meta_k_copyright">Hak cipta</string>
+    <string name="meta_k_comment">Komentar</string>
+    <string name="meta_k_picture">Gambar sampul</string>
+    <string name="meta_k_xmp">Metadata XMP</string>
+    <string name="meta_k_exif">Data EXIF</string>
+    <string name="meta_k_other">Info lain</string>
+    <plurals name="job_metadata">
+        <item quantity="one">Hapus metadata dari %1$d file</item>
+        <item quantity="other">Hapus metadata dari %1$d file</item>
+    </plurals>
+    <string name="job_error_metadata_unsupported">FileKit belum bisa menghapus metadata dari format ini.</string>
 </resources>

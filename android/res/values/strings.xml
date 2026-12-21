@@ -510,4 +510,48 @@
     <string name="clear_data_confirm">Clear everything</string>
     <string name="clear_data_done">FileKit data cleared</string>
     <string name="clear_data_busy">Wait until the running job is finished.</string>
+    <string name="tool_metadata">Remove metadata</string>
+    <string name="meta_pick">Select files in Files, then tap ⋮ › Remove metadata.</string>
+    <string name="meta_none_selected">Select one or more files first.</string>
+    <plurals name="meta_title">
+        <item quantity="one">Metadata in %1$d file</item>
+        <item quantity="other">Metadata in %1$d files</item>
+    </plurals>
+    <string name="meta_reading">Reading metadata…</string>
+    <string name="meta_remove">Remove metadata</string>
+    <string name="meta_nothing">No metadata found</string>
+    <string name="meta_unsupported">Not supported yet: this file is skipped</string>
+    <plurals name="meta_more">
+        <item quantity="one">…and %1$d more file</item>
+        <item quantity="other">…and %1$d more files</item>
+    </plurals>
+    <string name="meta_hint">Each file gets a clean copy named \"… (clean)\" next to it; the original stays. Pictures, sound and video are copied as they are, not re-encoded. Photos keep their orientation.</string>
+    <string name="meta_pdf_hint">Clean PDFs keep their pages, text and images, but not links, bookmarks or form fields.</string>
+    <string name="meta_k_title">Title</string>
+    <string name="meta_k_author">Author</string>
+    <string name="meta_k_artist">Artist</string>
+    <string name="meta_k_album">Album</string>
+    <string name="meta_k_composer">Composer</string>
+    <string name="meta_k_genre">Genre</string>
+    <string name="meta_k_year">Year</string>
+    <string name="meta_k_subject">Subject</string>
+    <string name="meta_k_keywords">Keywords</string>
+    <string name="meta_k_creator">Made with</string>
+    <string name="meta_k_producer">Producer</string>
+    <string name="meta_k_created">Created</string>
+    <string name="meta_k_modified">Modified</string>
+    <string name="meta_k_camera">Camera</string>
+    <string name="meta_k_location">Location (GPS)</string>
+    <string name="meta_k_software">Software</string>
+    <string name="meta_k_copyright">Copyright</string>
+    <string name="meta_k_comment">Comment</string>
+    <string name="meta_k_picture">Cover picture</string>
+    <string name="meta_k_xmp">XMP metadata</string>
+    <string name="meta_k_exif">EXIF data</string>
+    <string name="meta_k_other">Other info</string>
+    <plurals name="job_metadata">
+        <item quantity="one">Remove metadata from %1$d file</item>
+        <item quantity="other">Remove metadata from %1$d files</item>
+    </plurals>
+    <string name="job_error_metadata_unsupported">FileKit can\'t remove metadata from this format yet.</string>
 </resources>
