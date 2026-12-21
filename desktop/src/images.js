@@ -68,15 +68,17 @@ async function convertDialog(files) {
     const target = targets.find((x) => x.id === id);
     notes.replaceChildren(...target.warnings.map((w) => el("li", {}, t(`warn_${w}`))));
   };
+  // The most useful formats first, instead of the first in the alphabet.
+  const first = ["jpg", "png", "webp"].find((id) => targets.some((x) => x.id === id)) ?? targets[0].id;
   const list = el("div", { class: "options grid-options", onchange: (e) => showNotes(e.target.value) },
-    targets.map((target, i) => radio("to", target.id, target.name, target.lossy && t("convert_lossy_tag"), i === 0)));
+    targets.map((target) => radio("to", target.id, target.name, target.lossy && t("convert_lossy_tag"), target.id === first)));
   sheet({
     title: t("convert_to"),
     body: [list, notes],
     yes: t("tool_convert"),
     submit: (form) => { start("convert_images", { sources: paths, to: form.get("to") }); },
   });
-  showNotes(targets[0].id);
+  showNotes(first);
 }
 
 // --- Compress -------------------------------------------------------------------

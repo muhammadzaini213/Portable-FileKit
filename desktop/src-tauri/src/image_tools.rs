@@ -352,7 +352,7 @@ mod tests {
 
         let trash = Arc::new(Mutex::new(Trash::new(t.dir("data"))));
         let replaced = run(&[&a], Tool::Compress { how, keep_metadata: false, trash: Some(trash.clone()) });
-        assert_eq!(replaced.outputs, [a.clone()]);
+        assert_eq!(replaced.outputs, std::slice::from_ref(&a));
         assert!(fs::metadata(&a).unwrap().len() < before);
         assert_eq!(trash.lock().unwrap().list().len(), 1);
     }

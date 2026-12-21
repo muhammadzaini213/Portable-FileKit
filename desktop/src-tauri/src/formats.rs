@@ -69,7 +69,6 @@ struct Spec {
 pub struct Edge {
     pub from: String,
     pub to: String,
-    pub engine: String,
     pub lossy: bool,
     pub cost: u32,
     pub plugin: Option<String>,
@@ -118,7 +117,6 @@ impl Registry {
         let edge = |from: &str, to: &str, cost, s: &Step| Edge {
             from: from.into(),
             to: to.into(),
-            engine: s.engine.clone(),
             lossy: s.lossy,
             cost,
             plugin: s.plugin.clone(),
