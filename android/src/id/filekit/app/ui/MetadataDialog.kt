@@ -50,7 +50,6 @@ class MetadataDialog(
                 Triple(f, Metadata.supports(id), if (Metadata.supports(id)) Metadata.inspect(id!!, f) else emptyList())
             }
             val supported = files.filter { Metadata.supports(registry.formatOf(it)?.id) }
-            val hasPdf = supported.any { registry.formatOf(it)?.id == "pdf" }
             ctx.runOnUiThread {
                 if (!dialog.isShowing) return@runOnUiThread
                 body.removeView(loading)
@@ -58,10 +57,6 @@ class MetadataDialog(
                 if (files.size > MAX_SHOWN) body.addView(hint(ctx.resources.getQuantityString(
                     R.plurals.meta_more, files.size - MAX_SHOWN, files.size - MAX_SHOWN)))
                 body.addView(hint(ctx.getString(R.string.meta_hint)).apply { setPadding(0, ctx.dp(16), 0, 0) })
-                if (hasPdf) body.addView(hint(ctx.getString(R.string.meta_pdf_hint)).apply {
-                    setTextColor(ctx.color(R.color.accent_text))
-                    setPadding(0, ctx.dp(8), 0, 0)
-                })
                 remove.isEnabled = supported.isNotEmpty()
                 remove.setOnClickListener {
                     dialog.dismiss()

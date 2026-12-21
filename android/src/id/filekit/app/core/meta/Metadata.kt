@@ -7,9 +7,9 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import id.filekit.app.core.image.MetadataStripper
 import id.filekit.app.core.pdf.P
-import id.filekit.app.core.pdf.PagePick
 import id.filekit.app.core.pdf.PdfDoc
-import id.filekit.app.core.pdf.PdfOps
+import id.filekit.app.core.pdf.PdfRewrite
+import id.filekit.app.core.pdf.pdfStringBytes
 import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
@@ -212,7 +212,9 @@ object Metadata {
     /** Writes [input] without metadata to [output]; the content is copied as it is. */
     fun strip(formatId: String, input: File, output: File, isCancelled: () -> Boolean) {
         when {
-            formatId == "pdf" -> PdfDoc(input).let { doc -> PdfOps.write(output, doc.pages().indices.map { PagePick(doc, it) }) }
+            formatId == "pdf" -> PdfRewrite.write(PdfDoc(input), output, dropMetadata = true) {
+                if (isCancelled()) throw id.filekit.app.core.jobs.CancelledException()
+            }
             formatId in IMAGE -> output.outputStream().use { MetadataStripper.strip(formatId, input, it) }
             // "aac" is both raw ADTS (.aac, ID3 tags only) and MP4 audio (.m4a).
             formatId in ID3 || (formatId == "aac" && input.extension.equals("aac", true)) ->
@@ -417,34 +419,7 @@ object Metadata {
 
     /** A PDF text string: literal "(…)" with escapes or hex "<…>", PDFDocEncoding or UTF-16BE. */
     internal fun pdfText(raw: String): String {
-        val bytes = java.io.ByteArrayOutputStream()
-        if (raw.startsWith("<")) {
-            val hex = raw.trim('<', '>').filter { it.isLetterOrDigit() }.let { if (it.length % 2 == 1) it + "0" else it }
-            hex.chunked(2).forEach { bytes.write(it.toInt(16)) }
-        } else {
-            val s = raw.removePrefix("(").removeSuffix(")")
-            var i = 0
-            while (i < s.length) {
-                val c = s[i]
-                if (c != '\\' || i + 1 >= s.length) { bytes.write(c.code and 0xff); i++; continue }
-                val n = s[i + 1]
-                i += 2
-                when (n) {
-                    'n' -> bytes.write('\n'.code); 'r' -> bytes.write('\r'.code); 't' -> bytes.write('\t'.code)
-                    'b' -> bytes.write(8); 'f' -> bytes.write(12)
-                    '\r' -> if (i < s.length && s[i] == '\n') i++
-                    '\n' -> Unit
-                    in '0'..'7' -> {
-                        var v = n - '0'
-                        var k = 0
-                        while (k < 2 && i < s.length && s[i] in '0'..'7') { v = v * 8 + (s[i] - '0'); i++; k++ }
-                        bytes.write(v and 0xff)
-                    }
-                    else -> bytes.write(n.code and 0xff)
-                }
-            }
-        }
-        val b = bytes.toByteArray()
+        val b = pdfStringBytes(raw)
         return when {
             b.size >= 2 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte() -> String(b, 2, b.size - 2, Charsets.UTF_16BE)
             b.size >= 3 && b[0] == 0xEF.toByte() && b[1] == 0xBB.toByte() && b[2] == 0xBF.toByte() -> String(b, 3, b.size - 3, Charsets.UTF_8)

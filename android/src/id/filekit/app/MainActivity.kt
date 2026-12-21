@@ -94,6 +94,18 @@ class MainActivity : BaseActivity() {
             submit(ImageEditTask(Registry.get(this), sources, edit))
         }
     }
+    private val protectPdf by lazy {
+        id.filekit.app.ui.ProtectPdfDialog(this) { sources, open, owner, permissions ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.ProtectPdfTask(Registry.get(this), sources, open, owner, permissions))
+        }
+    }
+    private val unlockPdf by lazy {
+        id.filekit.app.ui.UnlockPdfDialog(this) { sources, password ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.UnlockPdfTask(Registry.get(this), sources, password))
+        }
+    }
     private val metadataDialog by lazy {
         id.filekit.app.ui.MetadataDialog(this) { sources ->
             files?.clearSelection()
@@ -274,6 +286,8 @@ class MainActivity : BaseActivity() {
                     "audio" -> audioDialog.start(picked)
                     "video" -> videoDialog.start(picked)
                     "metadata" -> metadataDialog.start(picked)
+                    "protect_pdf" -> protectPdf.start(picked)
+                    "unlock_pdf" -> unlockPdf.start(picked)
                     "images_to_pdf" -> imagesToPdf.start(picked)
                     "pdf_to_images" -> pdfToImages.start(picked)
                     "merge_pdf" -> mergePdf.start(picked)
@@ -411,6 +425,8 @@ class MainActivity : BaseActivity() {
             "audio" -> R.string.audio_pick
             "video" -> R.string.video_pick
             "metadata" -> R.string.meta_pick
+            "protect_pdf" -> R.string.pdf_protect_pick
+            "unlock_pdf" -> R.string.pdf_unlock_pick
             else -> null
         }
         if (hint != null && tool.available) {
