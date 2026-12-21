@@ -333,6 +333,11 @@ object ArchiveOps {
         }
     }
 
+    /** "./": the folder that was packed itself, as in "tar -C folder .". There is nothing to create for it. */
+    private fun isRoot(raw: String): Boolean = raw.replace('\\', '/').let { name ->
+        name.startsWith(".") && name.split('/').all { it.isEmpty() || it == "." }
+    }
+
     /** Safe relative path for an archive entry; throws [ArchiveUnsafe] otherwise. */
     fun safeName(raw: String): String {
         if (raw.isEmpty()) throw ArchiveUnsafe("empty name")
@@ -395,6 +400,7 @@ object ArchiveOps {
             for (header in headers) {
                 check()
                 guard.entry()
+                if (isRoot(header.fileName)) continue
                 val rel = safeName(header.fileName)
                 if (header.isDirectory) {
                     targetFile(destDir, rel).mkdirs()
@@ -456,7 +462,7 @@ object ArchiveOps {
                 }
                 val entry: SevenZArchiveEntry = next ?: break
                 guard.entry()
-                if (entry.isAntiItem) continue
+                if (entry.isAntiItem || isRoot(entry.name)) continue
                 val rel = safeName(entry.name)
                 if (entry.isDirectory) {
                     targetFile(destDir, rel).mkdirs()
@@ -498,8 +504,8 @@ object ArchiveOps {
             try {
                 val stream: InputStream = when (format) {
                     Format.TAR -> raw
-                    Format.TAR_GZ -> GzipCompressorInputStream(raw)
-                    Format.TAR_XZ -> XZCompressorInputStream(raw, false, memoryLimitKb())
+                    Format.TAR_GZ -> GzipParts(raw)
+                    Format.TAR_XZ -> XZCompressorInputStream(raw, true, memoryLimitKb())
                     else -> throw ArchiveUnreadable("not a tar")
                 }
                 TarArchiveInputStream(stream).use { tar ->
@@ -514,7 +520,7 @@ object ArchiveOps {
                             throw ArchiveUnreadable(e.message ?: "cannot read tar")
                         } ?: break
                         guard.entry()
-                        if (entry.isSymbolicLink || entry.isLink) continue
+                        if (entry.isSymbolicLink || entry.isLink || isRoot(entry.name)) continue
                         val rel = safeName(entry.name)
                         if (entry.isDirectory) {
                             targetFile(destDir, rel).mkdirs()
@@ -541,13 +547,42 @@ object ArchiveOps {
         }
     }
 
-    /** Decompresses a GZ or BZ2 single-stream archive to [outFile]. */
+    /**
+     * All parts of a GZ file, one after the other. The library can do that too, but it refuses
+     * files that are filled up with zeros at the end, which gzip accepts.
+     */
+    private class GzipParts(private val raw: InputStream) : InputStream() {
+        private var part: InputStream? = GzipCompressorInputStream(raw) // leaves raw right after the part
+
+        override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 0xFF }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            while (true) {
+                val n = (part ?: return -1).read(b, off, len)
+                if (n > 0) return n
+                part = nextPart()
+            }
+        }
+
+        private fun nextPart(): InputStream? {
+            var next: Int
+            do { raw.mark(1); next = raw.read() } while (next == 0)
+            if (next < 0) return null
+            raw.reset()
+            return GzipCompressorInputStream(raw)
+        }
+
+        override fun close() = raw.close()
+    }
+
+    /** Decompresses a GZ or BZ2 file, with all its parts, to [outFile]. */
     fun extractSingle(archive: File, format: Format, outFile: File, check: () -> Unit = {}) {
         archive.inputStream().buffered().use { raw ->
             try {
                 val stream: InputStream = when (format) {
-                    Format.GZ -> GzipCompressorInputStream(raw)
-                    Format.BZ2 -> BZip2CompressorInputStream(raw)
+                    Format.GZ -> GzipParts(raw)
+                    Format.BZ2 -> BZip2CompressorInputStream(raw, true)
                     else -> throw ArchiveUnreadable("not a single-stream archive")
                 }
                 val guard = Guard(archive.length())
