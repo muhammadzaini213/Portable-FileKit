@@ -337,7 +337,7 @@
     </plurals>
     <string name="job_error_not_image">not an image (only images can make a PDF)</string>
     <string name="job_error_not_pdf">not a PDF file</string>
-    <string name="job_error_pdf_encrypted">this PDF is password protected; unlocking comes in v0.8</string>
+    <string name="job_error_pdf_encrypted">this PDF is password protected; use Unlock PDF first</string>
     <string name="job_error_pdf_unreadable">this PDF could not be opened (damaged, or a type FileKit cannot read)</string>
     <string name="job_error_pdf_no_pages">no pages left</string>
     <string name="job_error_pdf_bad_range">enter pages from 1 to %1$d, for example 1-3,5</string>

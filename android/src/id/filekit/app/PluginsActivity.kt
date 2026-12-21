@@ -6,12 +6,12 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.text.format.Formatter
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import id.filekit.app.core.formatSize
 import id.filekit.app.core.convert.PluginInfo
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.plugins.InstalledPlugin
@@ -124,7 +124,7 @@ class PluginsActivity : BaseActivity() {
         installed == null -> getString(R.string.plugin_status_missing, info.sizeMb)
         !installed.compatible -> getString(R.string.plugin_status_update, installed.versionName)
         else -> getString(R.string.plugin_status_installed, installed.versionName,
-            Formatter.formatShortFileSize(this, installed.apkBytes))
+            formatSize(installed.apkBytes))
     }
 
     private fun confirmRemoveAll(installed: List<InstalledPlugin>) {

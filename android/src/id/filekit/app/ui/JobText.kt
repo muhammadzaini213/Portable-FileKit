@@ -1,6 +1,7 @@
 package id.filekit.app.ui
 
 import android.content.Context
+import id.filekit.app.core.formatSize
 import id.filekit.app.R
 import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.compress.CompressTask
@@ -87,7 +88,7 @@ object JobText {
         val before = record.options[JobEngine.BYTES_BEFORE]?.toLongOrNull() ?: 0L
         val after = record.options[JobEngine.BYTES_AFTER]?.toLongOrNull() ?: 0L
         if (before > 0 && after in 0 until before) {
-            val f = { b: Long -> android.text.format.Formatter.formatShortFileSize(context, b) }
+            val f = ::formatSize
             lines += context.getString(R.string.job_summary_saved, f(before - after), f(before), f(after))
         }
         return lines.joinToString("\n")
@@ -139,5 +140,5 @@ object JobText {
     }
 
     private fun size(context: Context, bytes: String) =
-        android.text.format.Formatter.formatShortFileSize(context, bytes.toLongOrNull() ?: 0L)
+        formatSize(bytes.toLongOrNull() ?: 0L)
 }

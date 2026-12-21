@@ -147,7 +147,7 @@
         <item quantity="other">Konversi %1$d item ke %2$s</item>
     </plurals>
     <string name="job_error_no_route">format ini tidak bisa dikonversi ke format itu</string>
-    <string name="job_error_too_large">berkas ini butuh memori lebih besar dari yang tersedia di perangkat ini</string>
+    <string name="job_error_too_large">file ini butuh memori lebih besar dari yang tersedia di perangkat ini</string>
     <plurals name="convert_skipped">
         <item quantity="other">%1$d file sudah berformat %2$s dan dilewati.</item>
     </plurals>
@@ -309,7 +309,7 @@
     </plurals>
     <string name="job_error_not_image">bukan gambar (hanya gambar yang bisa dijadikan PDF)</string>
     <string name="job_error_not_pdf">bukan file PDF</string>
-    <string name="job_error_pdf_encrypted">PDF ini dilindungi kata sandi; buka sandi hadir di v0.8</string>
+    <string name="job_error_pdf_encrypted">PDF ini dilindungi kata sandi; pakai Buka kunci PDF dulu</string>
     <string name="job_error_pdf_unreadable">PDF ini tidak bisa dibuka (rusak, atau jenis yang belum didukung)</string>
     <string name="job_error_pdf_no_pages">tidak ada halaman tersisa</string>
     <string name="job_error_pdf_bad_range">masukkan halaman 1 sampai %1$d, contoh 1-3,5</string>
@@ -465,10 +465,10 @@
         <item quantity="other">%1$d file (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Hapus semua data FileKit?</string>
-    <string name="clear_data_message">Ini menghapus riwayat job, file terbaru dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
+    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
-    <string name="clear_data_busy">Tunggu sampai job yang berjalan selesai.</string>
+    <string name="clear_data_busy">Tunggu sampai tugas yang berjalan selesai.</string>
     <string name="tool_metadata">Hapus metadata</string>
     <string name="meta_pick">Pilih file di File, lalu ketuk ⋮ › Hapus metadata.</string>
     <string name="meta_none_selected">Pilih satu file atau lebih dulu.</string>
