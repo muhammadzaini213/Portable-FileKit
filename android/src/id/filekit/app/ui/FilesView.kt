@@ -246,11 +246,12 @@ class FilesView(
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
             menu.add(0, 3, 2, R.string.share)
-            if (single != null) menu.add(0, 2, 3, R.string.rename)
+            menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     1 -> { adapter.selectAll(); onSelection() }
-                    2 -> single?.let { actions.rename(it) { clearSelection(); refresh() } }
+                    2 -> if (single != null) actions.rename(single) { clearSelection(); refresh() }
+                    else RenameDialog(context as android.app.Activity) { clearSelection(); refresh() }.start(files)
                     3 -> actions.share(files)
                     4 -> onTool("images", files)
                     5 -> onTool("compress", files)

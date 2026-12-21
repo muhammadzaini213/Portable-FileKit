@@ -1,5 +1,6 @@
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.FolderFiles
+import id.filekit.app.core.Rename
 import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.archive.ArchiveOps.Format
 import id.filekit.app.core.archive.ArchiveUnreadable
@@ -336,7 +337,61 @@ private fun together() {
     }
 }
 
+private fun renames() {
+    fun rule() = Rename.Rule(start = 1, digits = 3)
+    fun file(name: String, text: String = name) = File(root, name).apply { writeText(text) }
+    check("new names are made like on desktop") {
+        val numbered = rule().copy(name = "Holiday", number = true)
+        same(Rename.newName(numbered, "IMG_4.JPG", false, 0), "Holiday 001.JPG")
+        same(Rename.newName(numbered, "b.tar.gz", false, 11), "Holiday 012.tar.gz")
+        same(Rename.newName(numbered, "v1.2 notes.txt", false, 0), "Holiday 001.txt")
+        val edit = rule().copy(find = "IMG_", before = "Trip ", after = " (best)")
+        same(Rename.newName(edit, "IMG_4.jpg", false, 0), "Trip 4 (best).jpg")
+        same(Rename.newName(edit, ".profile", false, 0), "Trip .profile (best)")
+        same(Rename.newName(edit, "IMG_folder.v2", true, 0), "Trip folder.v2 (best)")
+        val onlyNumber = rule().copy(number = true, digits = 1, start = 9)
+        same(Rename.newName(onlyNumber.copy(name = "x_"), "a.png", false, 1), "x_10.png")
+        same(Rename.newName(onlyNumber, "a.png", false, 0), "a 9.png")
+        same(Rename.newName(rule(), "a.png", false, 0), "a.png")
+    }
+    check("rename problems are shown before the start") {
+        val files = listOf("2.txt", "10.txt", "1.txt").map { file(it) }
+        file("Taken 003.txt", "")
+        val plan = Rename.plan(files, rule().copy(name = "taken", number = true))
+        same(plan.map { it.name to it.problem }, listOf("taken 001.txt" to null, "taken 002.txt" to null, "taken 003.txt" to "exists"))
+        same(plan[0].file, files[2])
+        same(Rename.plan(files, rule().copy(name = "same")).all { it.problem == "twice" }, true)
+        for (bad in listOf(rule().copy(after = "/"), rule().copy(find = "1"))) same(Rename.plan(files, bad)[0].problem, "invalid_name")
+        same(Rename.plan(listOf(file("a.md", "")), rule().copy(name = "A"))[0].problem, null)
+    }
+    check("names are swapped and undone") {
+        val (one, two) = file("1.txt", "one") to file("2.txt", "two")
+        val done = Rename.apply(listOf(Rename.Move(one, two), Rename.Move(two, one)))
+        same(one.readText() to two.readText(), "two" to "one")
+        Rename.undo(done)
+        same(one.readText(), "one")
+        same(root.list()!!.size, 2)
+    }
+    check("renaming overwrites nothing and changes nothing on a problem") {
+        val (a, b, other) = Triple(file("a.txt"), file("b.txt"), file("c.txt"))
+        val failed = try { Rename.apply(listOf(Rename.Move(a, File(root, "d.txt")), Rename.Move(b, other))); "" } catch (e: Rename.Failed) { e.code }
+        same(failed, "exists")
+        same(listOf(a.exists(), b.exists(), File(root, "d.txt").exists(), other.readText()), listOf<Any>(true, true, false, "c.txt"))
+        b.delete()
+        same(try { Rename.apply(listOf(Rename.Move(a, File(root, "e.txt")), Rename.Move(b, File(root, "f.txt")))); false } catch (e: Rename.Failed) { true }, true)
+        same(a.exists() to root.list()!!.size, true to 2)
+    }
+    check("numbers follow the date or the size") {
+        val (big, small) = file("a.txt", "12345") to file("b.txt", "1")
+        val bySize = rule().copy(number = true, order = Rename.Order.SIZE)
+        same(Rename.plan(listOf(big, small), bySize).map { it.name }, listOf("b 001.txt", "a 002.txt"))
+        small.setLastModified(1000)
+        same(Rename.plan(listOf(big, small), bySize.copy(order = Rename.Order.DATE))[0].file, small)
+    }
+}
+
 fun main() {
+    renames()
     together()
     archives()
     sheets()

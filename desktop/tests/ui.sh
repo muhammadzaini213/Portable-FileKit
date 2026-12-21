@@ -218,6 +218,13 @@ keys Escape; tool 1 1; shot 06y-mixed-compress
 keys Return; check "compress a photo with others" smaller "$HOME/Trip/photo (compressed).jpg" "$HOME/photo.jpg"
 check "compress audio with others" media "$HOME/Trip/song (compressed).m4a" "aac" 3
 shot 06z-mixed-results
+# Many names at once: numbered in the order of their names, the extensions stay.
+count=$(ls "$HOME/Trip" | wc -l)
+click 500 160; keys ctrl+a F2; typed "Trip"; keys Tab Tab Tab Tab Tab space; shot 06za-rename-many
+keys shift+Tab shift+Tab shift+Tab shift+Tab shift+Tab Return
+check "rename many" test -s "$HOME/Trip/Trip 001.txt" # note.txt comes first
+[[ $(ls "$HOME/Trip" | wc -l) == "$count" && -z $(ls "$HOME/Trip" | grep -v '^Trip 00[1-9]\.') ]] || fail "not every file got a new name"
+shot 06zb-renamed
 keys BackSpace; sleep 1
 mv "$HOME/Trip" "$work/trip"; keys F5; sleep 1
 

@@ -56,6 +56,49 @@
     <string name="selected_count">%1$d selected</string>
     <string name="share">Share</string>
     <string name="rename">Rename</string>
+    <string name="undo">Undo</string>
+    <plurals name="rename_many_title">
+        <item quantity="one">Rename %1$d item</item>
+        <item quantity="other">Rename %1$d items</item>
+    </plurals>
+    <string name="rename_name">New name</string>
+    <string name="rename_name_hint">New name (empty: keep the old name)</string>
+    <string name="rename_before">Add before</string>
+    <string name="rename_after">Add after</string>
+    <string name="rename_find">Find</string>
+    <string name="rename_replace">Replace with</string>
+    <string name="rename_number">Add a number</string>
+    <string name="rename_number_hint">Holiday 001, Holiday 002, …</string>
+    <string name="rename_start">Start at</string>
+    <string name="rename_digits">Digits</string>
+    <string name="rename_order">Number in the order of</string>
+    <string name="rename_by_name">Name</string>
+    <string name="rename_by_date">Date</string>
+    <string name="rename_by_size">Size</string>
+    <string name="rename_preview">Preview</string>
+    <plurals name="rename_changes">
+        <item quantity="one">%1$d name changes.</item>
+        <item quantity="other">%1$d names change.</item>
+    </plurals>
+    <plurals name="rename_problems">
+        <item quantity="one">%1$d name cannot be used:</item>
+        <item quantity="other">%1$d names cannot be used:</item>
+    </plurals>
+    <string name="rename_more">and %1$d more</string>
+    <string name="rename_note">Extensions stay. Nothing is overwritten, and the whole batch can be undone.</string>
+    <string name="rename_nothing">No name changes.</string>
+    <string name="rename_problem_invalid_name">not a valid name</string>
+    <string name="rename_problem_exists">already here</string>
+    <string name="rename_problem_twice">twice</string>
+    <string name="rename_missing">A file is gone. Nothing was renamed.</string>
+    <plurals name="rename_done">
+        <item quantity="one">%1$d item renamed.</item>
+        <item quantity="other">%1$d items renamed.</item>
+    </plurals>
+    <plurals name="rename_undone">
+        <item quantity="one">The old name is back.</item>
+        <item quantity="other">The old names are back.</item>
+    </plurals>
     <string name="delete">Delete</string>
     <string name="select_all">Select all</string>
     <string name="close">Close</string>
