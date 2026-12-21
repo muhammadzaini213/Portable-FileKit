@@ -2,7 +2,6 @@ package id.filekit.app.core.pdf
 
 import java.io.BufferedOutputStream
 import java.io.File
-import java.io.OutputStream
 
 /**
  * Writes a whole PDF again with every object it uses: pages, links, bookmarks and form fields
@@ -43,7 +42,7 @@ internal object PdfRewrite {
                     }
                 })
             }
-            is P.Stream -> P.Stream(P.Dict((map(P.Dict(v.dict.map - "Length")) as P.Dict).map), v.data)
+            is P.Stream -> P.Stream(P.Dict((map(P.Dict(v.dict.map - "Length")) as P.Dict).map)) { v.data }
             else -> v
         }
 
@@ -92,13 +91,5 @@ internal object PdfRewrite {
         val dict = root as? P.Dict ?: throw PdfUnreadable("bad catalog")
         val adbe = P.Dict(linkedMapOf("BaseVersion" to P.Name("1.7"), "ExtensionLevel" to P.Num("8")))
         return P.Dict(dict.map - "Version" + ("Extensions" to P.Dict(mapOf("ADBE" to adbe))))
-    }
-
-    private class CountingStream(private val out: OutputStream) : OutputStream() {
-        var count = 0L
-        override fun write(b: Int) { out.write(b); count++ }
-        override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); count += len }
-        override fun close() = out.close()
-        fun text(s: String) = write(s.toByteArray(Charsets.ISO_8859_1))
     }
 }

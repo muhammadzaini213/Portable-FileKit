@@ -20,8 +20,13 @@ import java.io.OutputStream
  */
 object ImageCodec {
 
-    /** Images above this are decoded at a smaller size so a phone does not run out of memory. */
-    private const val MAX_PIXELS = 48_000_000L
+    /**
+     * Images above this are decoded at a smaller size so a phone does not run out of memory:
+     * 48 MP, or more with more than 2.3 GB of RAM (4 bytes per pixel, and edits need two copies).
+     */
+    internal val MAX_PIXELS: Long = runCatching {
+        File("/proc/meminfo").useLines { l -> l.first { it.startsWith("MemTotal") } }.filter { it.isDigit() }.toLong() * 1024 / 48
+    }.getOrDefault(0L).coerceIn(48_000_000L, 120_000_000L)
 
     /** Thrown when the platform codec cannot open a file (damaged, or a variant such as 12-bit AVIF). */
     class UnreadableImage(cause: Throwable) : IOException(cause.message, cause)
@@ -33,6 +38,25 @@ object ImageCodec {
         throw UnreadableImage(e)
     } catch (e: IllegalArgumentException) {
         throw UnreadableImage(e)
+    }
+
+    /** Decodes small, only to find out whether the file is intact. */
+    fun check(file: File) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    decoder.setTargetSampleSize(8)
+                }.recycle()
+            } else {
+                (BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 8 })
+                    ?: throw IOException("cannot decode")).recycle()
+            }
+        } catch (e: IOException) {
+            throw UnreadableImage(e)
+        } catch (e: IllegalArgumentException) {
+            throw UnreadableImage(e)
+        }
     }
 
     private fun decodeModern(file: File): Bitmap {

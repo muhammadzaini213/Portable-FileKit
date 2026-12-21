@@ -1,16 +1,12 @@
 package id.filekit.app.core.pdf
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
-import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
-import id.filekit.app.core.convert.image.ImageCodec
 import java.io.File
 import java.io.IOException
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Page size choices for Images → PDF. Sizes are in PDF points (72 per inch). */
@@ -47,7 +43,7 @@ object PageRanges {
     }
 }
 
-/** Renderers and writers built on the Android framework: PdfDocument and PdfRenderer. */
+/** Renderers and writers for PDF pages: [ImagePdf] and Android's PdfRenderer. */
 object PdfRender {
 
     // --- Images → PDF ---------------------------------------------------------
@@ -58,41 +54,7 @@ object PdfRender {
         images: List<Pair<File, String>>,
         pageSize: PdfPageSize,
         onImage: (index: Int) -> Unit,
-    ) {
-        val pdf = PdfDocument()
-        try {
-            images.forEachIndexed { index, (file, formatId) ->
-                onImage(index)
-                val bitmap = ImageCodec.decode(file, formatId)
-                try {
-                    val page = when (pageSize) {
-                        PdfPageSize.A4 -> 595 to 842
-                        PdfPageSize.LETTER -> 612 to 792
-                        PdfPageSize.FIT -> {
-                            val w = (bitmap.width * 72.0 / 96.0).roundToInt().coerceIn(72, 14_400)
-                            val h = (bitmap.height * 72.0 / 96.0).roundToInt().coerceIn(72, 14_400)
-                            w to h
-                        }
-                    }
-                    val (pw, ph) = page
-                    val info = PdfDocument.PageInfo.Builder(pw, ph, index + 1).create()
-                    val pageObj = pdf.startPage(info)
-                    val canvas = pageObj.canvas
-                    canvas.drawColor(Color.WHITE)
-                    val scale = min(pw.toFloat() / bitmap.width, ph.toFloat() / bitmap.height)
-                    val dw = bitmap.width * scale
-                    val dh = bitmap.height * scale
-                    canvas.drawBitmap(bitmap, (pw - dw) / 2f, (ph - dh) / 2f, null)
-                    pdf.finishPage(pageObj)
-                } finally {
-                    bitmap.recycle()
-                }
-            }
-            out.outputStream().use { pdf.writeTo(it) }
-        } finally {
-            pdf.close()
-        }
-    }
+    ) = ImagePdf.write(out, images, pageSize, onImage)
 
     // --- PDF → images ---------------------------------------------------------
 

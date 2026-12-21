@@ -1,7 +1,9 @@
 package id.filekit.app.core.pdf
 
+import id.filekit.app.core.FileBytes
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.zip.Inflater
 
 /** The PDF is password protected and no password was given. */
@@ -26,7 +28,11 @@ sealed class P {
         operator fun get(key: String): P? = map[key]
     }
     data class Ref(val id: Int) : P()
-    class Stream(val dict: Dict, val data: ByteArray) : P()
+    /** The bytes are read (and decrypted) each time [data] is asked for, not kept. */
+    class Stream(val dict: Dict, private val read: () -> ByteArray) : P() {
+        constructor(dict: Dict, data: ByteArray) : this(dict, { data })
+        val data: ByteArray get() = read()
+    }
 }
 
 /**
@@ -36,12 +42,11 @@ sealed class P {
  */
 class PdfDoc(val file: File, password: String? = null) {
 
-    private val bytes: ByteArray = try {
-        file.readBytes()
-    } catch (e: Exception) {
-        throw PdfUnreadable("cannot read file")
+    private val text: FileBytes = try {
+        FileBytes(file)
+    } catch (e: IOException) {
+        throw PdfUnreadable(e.message ?: "cannot read file")
     }
-    private val text: String = String(bytes, Charsets.ISO_8859_1)
 
     private sealed class Spot {
         data class At(val pos: Int) : Spot()
@@ -62,10 +67,10 @@ class PdfDoc(val file: File, password: String? = null) {
     val infoRef get() = trailer["Info"] as? P.Ref
 
     init {
-        if (!text.contains("%PDF-")) throw PdfUnreadable("not a PDF file")
+        if ("%PDF-" !in text.subSequence(0, minOf(text.length, 1 shl 16))) throw PdfUnreadable("not a PDF file")
         val start = text.lastIndexOf("startxref")
         if (start < 0) throw PdfUnreadable("missing xref")
-        val offset = text.substring(start + 9).trim().lineSequence().first().trim().toIntOrNull()
+        val offset = text.substring(start + 9, minOf(start + 100, text.length)).trim().lineSequence().first().trim().toIntOrNull()
             ?: throw PdfUnreadable("bad startxref")
         try {
             readXrefChain(offset)
@@ -96,7 +101,7 @@ class PdfDoc(val file: File, password: String? = null) {
         val visited = HashSet<Int>()
         var first = true
         while (current != null && current in 0 until text.length && visited.add(current)) {
-            val lx = Lexer(text, current, bytes)
+            val lx = Lexer(text, current)
             lx.skipWs()
             var dict: P.Dict
             if (text.startsWith("xref", lx.pos)) {
@@ -176,15 +181,31 @@ class PdfDoc(val file: File, password: String? = null) {
         return v
     }
 
+    /** Finds every "12 0 obj"; the last one with a number counts. */
     private fun scanObjects() {
-        val re = Regex("(?m)(?:^|[\\r\\n\\s])(\\d+)\\s+\\d+\\s+obj\\b")
-        for (m in re.findAll(text)) spots[m.groupValues[1].toInt()] = Spot.At(m.range.first + m.value.indexOfFirst { it.isDigit() })
+        fun space(c: Char) = c == ' ' || c in '\t'..'\r' || c == '\u0000'
+        var at = -1
+        while (true) {
+            at = text.indexOf("obj", at + 1)
+            if (at < 0) return
+            if (at + 3 < text.length && text[at + 3].isLetterOrDigit()) continue
+            var i = at
+            fun back(test: (Char) -> Boolean): Boolean {
+                val from = i
+                while (i > 0 && from - i < 20 && test(text[i - 1])) i--
+                return i < from
+            }
+            if (!back(::space) || !back { it in '0'..'9' } || !back(::space)) continue
+            val end = i
+            if (!back { it in '0'..'9' } || (i > 0 && !space(text[i - 1]))) continue
+            text.substring(i, end).toIntOrNull()?.let { spots[it] = Spot.At(i) }
+        }
     }
 
     private fun scanTrailer() {
         val idx = text.lastIndexOf("trailer")
         if (idx < 0) return
-        val lx = Lexer(text, idx + 7, bytes)
+        val lx = Lexer(text, idx + 7)
         (lx.parseValue() as? P.Dict)?.let { trailer = it }
     }
 
@@ -223,7 +244,7 @@ class PdfDoc(val file: File, password: String? = null) {
     }
 
     private fun parseIndirectAt(offset: Int): Pair<Int, P> {
-        val lx = Lexer(text, offset, bytes)
+        val lx = Lexer(text, offset)
         lx.skipWs()
         val num = lx.readInt() ?: throw PdfUnreadable("bad object offset")
         val gen = lx.readInt() ?: 0
@@ -237,12 +258,12 @@ class PdfDoc(val file: File, password: String? = null) {
             val start = lx.pos
             val lenVal = resolve(value["Length"])
             var len = (lenVal as? P.Num)?.int
-            if (len == null || len < 0 || start + len > bytes.size) {
+            if (len == null || len < 0 || len > text.length - start) {
                 val end = text.indexOf("endstream", start)
-                len = if (end >= 0) end - start else bytes.size - start
+                len = if (end >= 0) end - start else text.length - start
             }
-            if (start + len > bytes.size) len = bytes.size - start
-            value = P.Stream(value, bytes.copyOfRange(start, start + len))
+            val count = len
+            value = P.Stream(value) { text.copy(start, count) }
         }
         return num to (decryptor?.decrypt(num, gen, value) ?: value)
     }
@@ -256,7 +277,7 @@ class PdfDoc(val file: File, password: String? = null) {
         val all = HashMap<Int, P>()
         loadedStreams[streamId] = all
         val body = String(data, Charsets.ISO_8859_1)
-        val header = Lexer(body, 0, data)
+        val header = Lexer(body, 0)
         val pairs = ArrayList<Pair<Int, Int>>()
         for (i in 0 until n) {
             val id = header.readInt() ?: break
@@ -264,7 +285,7 @@ class PdfDoc(val file: File, password: String? = null) {
             pairs += id to off
         }
         for ((id, off) in pairs) {
-            val lx = Lexer(body, first + off, data)
+            val lx = Lexer(body, first + off)
             try {
                 all[id] = lx.parseValue()
             } catch (e: Exception) {
@@ -445,7 +466,7 @@ class PdfDoc(val file: File, password: String? = null) {
 }
 
 /** Tokenizer and value parser over Latin-1 decoded PDF text. */
-class Lexer(private val s: String, var pos: Int, private val bytes: ByteArray) {
+class Lexer(private val s: CharSequence, var pos: Int) {
 
     private var depth = 0
 

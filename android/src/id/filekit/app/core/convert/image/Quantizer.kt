@@ -1,43 +1,35 @@
 package id.filekit.app.core.convert.image
 
+import android.graphics.Bitmap
+
 /**
  * Colour reduction for palette PNGs: median cut over RGBA, then Floyd–Steinberg
  * dithering into the palette. Fully transparent pixels share one palette entry.
  */
 internal object Quantizer {
 
-    class Result(val palette: IntArray, val indices: ByteArray)
-
-    fun quantize(pixels: IntArray, width: Int, height: Int, maxColors: Int, dither: Boolean = true): Result {
-        val palette = palette(pixels, maxColors.coerceIn(2, 256))
-        return Result(palette, map(pixels, width, height, palette, dither))
-    }
-
-    /** Number of distinct ARGB colours, stopping once it passes [limit]. */
-    fun countColors(pixels: IntArray, limit: Int): Int {
-        val seen = HashSet<Int>()
-        for (p in pixels) {
-            seen += if ((p ushr 24) == 0) 0 else p
-            if (seen.size > limit) break
-        }
-        return seen.size
-    }
-
-    private fun palette(pixels: IntArray, maxColors: Int): IntArray {
+    /** At most [maxColors] colours (2–256) that stand for [bitmap]. */
+    fun palette(bitmap: Bitmap, maxColors: Int): IntArray {
+        val w = bitmap.width
+        val total = w.toLong() * bitmap.height
+        val step = maxOf(1L, total / 250_000).toInt()
+        val sample = ArrayList<Int>((total / step + 1).toInt())
         // Few colours already: use them as they are (lossless).
         val exact = LinkedHashSet<Int>()
-        for (p in pixels) {
-            exact += if ((p ushr 24) == 0) 0 else p
-            if (exact.size > maxColors) break
+        var hasClear = false
+        var toNext = 0
+        val row = IntArray(w)
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1)
+            for (p in row) {
+                val clear = (p ushr 24) == 0
+                if (clear) hasClear = true
+                if (exact.size <= maxColors) exact += if (clear) 0 else p
+                if (toNext-- == 0) { toNext = step - 1; if (!clear) sample += p }
+            }
         }
         if (exact.size <= maxColors) return exact.toIntArray()
-
-        val hasClear = pixels.any { (it ushr 24) == 0 }
         val budget = if (hasClear) maxColors - 1 else maxColors
-        val step = maxOf(1, pixels.size / 250_000)
-        val sample = ArrayList<Int>(pixels.size / step + 1)
-        var i = 0
-        while (i < pixels.size) { val p = pixels[i]; if ((p ushr 24) != 0) sample += p; i += step }
         if (sample.isEmpty()) return intArrayOf(0)
 
         val boxes = mutableListOf(sample.toIntArray())
@@ -70,45 +62,46 @@ internal object Quantizer {
         return (if (hasClear) listOf(0) + colors else colors).toIntArray()
     }
 
-    private fun map(pixels: IntArray, w: Int, h: Int, palette: IntArray, dither: Boolean): ByteArray {
-        val out = ByteArray(pixels.size)
+    /** The palette index of every pixel, dithered, one row at a time ([onRow] must not keep the array). */
+    fun map(bitmap: Bitmap, palette: IntArray, onRow: (indices: ByteArray) -> Unit) {
+        val w = bitmap.width
+        val row = IntArray(w)
+        val out = ByteArray(w)
         val cache = IntArray(1 shl 20) { -1 }
         val clear = palette.indexOf(0)
         // Error rows for Floyd–Steinberg: current and next, per channel (a, r, g, b).
         var cur = Array(4) { IntArray(w + 2) }
         var next = Array(4) { IntArray(w + 2) }
-        for (y in 0 until h) {
+        val err = IntArray(4)
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1)
             for (x in 0 until w) {
-                val p = pixels[y * w + x]
+                val p = row[x]
                 var a = p ushr 24
-                if (a == 0 && clear >= 0) { out[y * w + x] = clear.toByte(); continue }
+                if (a == 0 && clear >= 0) { out[x] = clear.toByte(); continue }
                 var r = (p shr 16) and 0xFF; var g = (p shr 8) and 0xFF; var b = p and 0xFF
-                if (dither) {
-                    a = (a + cur[0][x + 1] / 16).coerceIn(0, 255)
-                    r = (r + cur[1][x + 1] / 16).coerceIn(0, 255)
-                    g = (g + cur[2][x + 1] / 16).coerceIn(0, 255)
-                    b = (b + cur[3][x + 1] / 16).coerceIn(0, 255)
-                }
+                a = (a + cur[0][x + 1] / 16).coerceIn(0, 255)
+                r = (r + cur[1][x + 1] / 16).coerceIn(0, 255)
+                g = (g + cur[2][x + 1] / 16).coerceIn(0, 255)
+                b = (b + cur[3][x + 1] / 16).coerceIn(0, 255)
                 val key = ((a shr 4) shl 16) or ((r shr 3) shl 10) or ((g shr 3) shl 5) or (b shr 3)
                 var idx = cache[key]
                 if (idx < 0) { idx = nearest(palette, a, r, g, b); cache[key] = idx }
-                out[y * w + x] = idx.toByte()
-                if (dither) {
-                    val c = palette[idx]
-                    val err = intArrayOf(a - (c ushr 24), r - ((c shr 16) and 0xFF), g - ((c shr 8) and 0xFF), b - (c and 0xFF))
-                    for (ch in 0..3) {
-                        val e = err[ch]
-                        cur[ch][x + 2] += e * 7
-                        next[ch][x] += e * 3
-                        next[ch][x + 1] += e * 5
-                        next[ch][x + 2] += e
-                    }
+                out[x] = idx.toByte()
+                val c = palette[idx]
+                err[0] = a - (c ushr 24); err[1] = r - ((c shr 16) and 0xFF); err[2] = g - ((c shr 8) and 0xFF); err[3] = b - (c and 0xFF)
+                for (ch in 0..3) {
+                    val e = err[ch]
+                    cur[ch][x + 2] += e * 7
+                    next[ch][x] += e * 3
+                    next[ch][x + 1] += e * 5
+                    next[ch][x + 2] += e
                 }
             }
+            onRow(out)
             val t = cur; cur = next; next = t
             for (ch in 0..3) next[ch].fill(0)
         }
-        return out
     }
 
     private fun nearest(palette: IntArray, a: Int, r: Int, g: Int, b: Int): Int {

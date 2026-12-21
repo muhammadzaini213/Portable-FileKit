@@ -87,6 +87,7 @@ cd android
 ./build.sh install           # 3. adb install on the connected phone
 ./build.sh run               # 4. install and launch
 tests/fuzz/run.sh             # 5. optional: broken and hostile files against the parsers
+tests/perf/run.sh             # 6. optional: time and peak memory of one heavy job
 ```
 
 Needs the Android SDK with `build-tools;34.0.0` and `platforms;android-34` in `ANDROID_HOME` (default `~/SDKs/android`).
