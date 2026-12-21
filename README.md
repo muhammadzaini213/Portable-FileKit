@@ -44,6 +44,8 @@
 
 **Audio and video (Android):** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. Everything uses Android's built-in MediaCodec — no bundled codecs.
 
+**PDF passwords (Android):** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
+
 **Metadata (Android):** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM, many files at once.
 
 **Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. Manage plugins in Settings → Plugins.

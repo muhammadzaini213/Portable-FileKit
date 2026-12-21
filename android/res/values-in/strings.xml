@@ -485,7 +485,6 @@
         <item quantity="other">…dan %1$d file lagi</item>
     </plurals>
     <string name="meta_hint">Setiap file mendapat salinan bersih bernama \"… (clean)\" di folder yang sama; file asli tetap ada. Gambar, suara dan video disalin apa adanya, tidak di-encode ulang. Orientasi foto tetap.</string>
-    <string name="meta_pdf_hint">PDF bersih tetap punya halaman, teks dan gambarnya, tapi tanpa tautan, bookmark atau isian formulir.</string>
     <string name="meta_k_title">Judul</string>
     <string name="meta_k_author">Penulis</string>
     <string name="meta_k_artist">Artis</string>
@@ -513,4 +512,43 @@
         <item quantity="other">Hapus metadata dari %1$d file</item>
     </plurals>
     <string name="job_error_metadata_unsupported">FileKit belum bisa menghapus metadata dari format ini.</string>
+    <string name="tool_protect_pdf">Kunci PDF</string>
+    <string name="tool_unlock_pdf">Buka kunci PDF</string>
+    <string name="pdf_protect">Kunci</string>
+    <string name="pdf_unlock">Buka kunci</string>
+    <string name="pdf_protect_pick">Pilih PDF di File, lalu ketuk ⋮ › Kunci PDF.</string>
+    <string name="pdf_unlock_pick">Pilih PDF di File, lalu ketuk ⋮ › Buka kunci PDF.</string>
+    <string name="pdf_password_none">Tidak ada PDF di pilihan ini.</string>
+    <string name="pdf_password_open">Kata sandi untuk membuka</string>
+    <string name="pdf_password_owner">Kata sandi pemilik (opsional)</string>
+    <string name="pdf_password_current">Kata sandi PDF</string>
+    <string name="pdf_password_owner_note">Membuka PDF tanpa batasan ini. Harus berbeda dari kata sandi untuk membuka. Sebagian aplikasi PDF mengabaikan batasan ini.</string>
+    <string name="pdf_password_allow">Pembaca boleh</string>
+    <string name="pdf_allow_print">Mencetak</string>
+    <string name="pdf_allow_copy">Menyalin teks dan gambar</string>
+    <string name="pdf_allow_edit">Mengedit, berkomentar, dan mengisi formulir</string>
+    <string name="pdf_password_show">Tampilkan kata sandi</string>
+    <string name="pdf_password_note">AES-256. Kata sandi tidak disimpan di mana pun: kalau lupa, salinan yang terkunci tidak bisa dibuka. File asli tetap ada, tanpa kata sandi.</string>
+    <string name="pdf_unlock_note">Kamu harus tahu kata sandinya: kata sandi untuk membuka, atau kata sandi pemilik. Hasilnya salinan tanpa kata sandi; file asli tetap ada.</string>
+    <string name="pdf_password_needed">Isi kata sandi</string>
+    <string name="pdf_password_same">Pakai kata sandi yang berbeda di sini</string>
+    <string name="job_error_pdf_already_protected">PDF ini sudah punya kata sandi; buka kuncinya dulu</string>
+    <string name="job_error_pdf_wrong_password">kata sandinya salah</string>
+    <string name="job_error_pdf_not_protected">PDF ini tidak punya kata sandi</string>
+    <plurals name="pdf_protect_title">
+        <item quantity="one">Kunci %1$d PDF</item>
+        <item quantity="other">Kunci %1$d PDF</item>
+    </plurals>
+    <plurals name="pdf_unlock_title">
+        <item quantity="one">Buka kunci %1$d PDF</item>
+        <item quantity="other">Buka kunci %1$d PDF</item>
+    </plurals>
+    <plurals name="job_protect_pdf">
+        <item quantity="one">Kunci %1$d PDF</item>
+        <item quantity="other">Kunci %1$d PDF</item>
+    </plurals>
+    <plurals name="job_unlock_pdf">
+        <item quantity="one">Buka kunci %1$d PDF</item>
+        <item quantity="other">Buka kunci %1$d PDF</item>
+    </plurals>
 </resources>

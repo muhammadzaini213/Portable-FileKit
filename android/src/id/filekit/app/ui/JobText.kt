@@ -44,6 +44,8 @@ object JobText {
             MergePdfTask.KIND -> R.plurals.job_merge_pdf
             PdfEditTask.KIND -> R.plurals.job_pdf_edit
             SplitPdfTask.KIND -> R.plurals.job_split_pdf
+            id.filekit.app.core.pdf.ProtectPdfTask.KIND -> R.plurals.job_protect_pdf
+            id.filekit.app.core.pdf.UnlockPdfTask.KIND -> R.plurals.job_unlock_pdf
             CompressPdfTask.KIND -> R.plurals.job_compress_pdf
             else -> 0
         }
@@ -109,6 +111,9 @@ object JobText {
             "not_pdf" -> context.getString(R.string.job_error_not_pdf)
             "pdf_encrypted" -> context.getString(R.string.job_error_pdf_encrypted)
             "metadata_unsupported" -> context.getString(R.string.job_error_metadata_unsupported)
+            "pdf_already_protected" -> context.getString(R.string.job_error_pdf_already_protected)
+            "pdf_wrong_password" -> context.getString(R.string.job_error_pdf_wrong_password)
+            "pdf_not_protected" -> context.getString(R.string.job_error_pdf_not_protected)
             "pdf_unreadable" -> context.getString(R.string.job_error_pdf_unreadable)
             "pdf_no_pages" -> context.getString(R.string.job_error_pdf_no_pages)
             "pdf_bad_range" -> context.getString(R.string.job_error_pdf_bad_range, error.detail.toIntOrNull() ?: 0)

@@ -227,6 +227,10 @@ class FilesView(
                 menu.add(0, 9, 1, R.string.tool_pdf_pages)
                 menu.add(0, 10, 1, R.string.tool_pdf_to_images)
             }
+            if (pdfCount >= 1) {
+                menu.add(0, 16, 1, R.string.tool_protect_pdf)
+                menu.add(0, 17, 1, R.string.tool_unlock_pdf)
+            }
             if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
             if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
             menu.add(0, 15, 2, R.string.tool_metadata)
@@ -251,6 +255,8 @@ class FilesView(
                     13 -> onTool("audio", files)
                     14 -> onTool("video", files)
                     15 -> onTool("metadata", files)
+                    16 -> onTool("protect_pdf", files)
+                    17 -> onTool("unlock_pdf", files)
                 }
                 true
             }

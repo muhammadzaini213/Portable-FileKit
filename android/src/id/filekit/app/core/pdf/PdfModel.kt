@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.Inflater
 
-/** The PDF is password protected; opening it is not supported yet. */
+/** The PDF is password protected and no password was given. */
 class PdfEncrypted : RuntimeException("pdf is password protected")
 
 /** The file is damaged or not a PDF this code can read. */
@@ -34,7 +34,7 @@ sealed class P {
  * attributes. Streams stay undecoded unless a filter is needed (object streams, xref streams,
  * Flate image compression).
  */
-class PdfDoc(val file: File) {
+class PdfDoc(val file: File, password: String? = null) {
 
     private val bytes: ByteArray = try {
         file.readBytes()
@@ -52,6 +52,12 @@ class PdfDoc(val file: File) {
     private val cache = HashMap<Int, P>()
     private var trailer: P.Dict = P.Dict(emptyMap())
     private val loadedStreams = HashMap<Int, Map<Int, P>>()
+    private var decryptor: PdfDecryptor? = null
+
+    /** True when the file is protected (and [password] opened it). */
+    val encrypted get() = decryptor != null
+    val rootRef get() = trailer["Root"] as? P.Ref
+    val infoRef get() = trailer["Info"] as? P.Ref
 
     init {
         if (!text.contains("%PDF-")) throw PdfUnreadable("not a PDF file")
@@ -68,7 +74,14 @@ class PdfDoc(val file: File) {
             if (spots.isEmpty()) scanObjects()
             if (trailer.map.isEmpty()) scanTrailer()
         }
-        if (trailer["Encrypt"] != null) throw PdfEncrypted()
+        if (trailer["Encrypt"] != null) {
+            if (password == null) throw PdfEncrypted()
+            val dict = resolve(trailer["Encrypt"]) as? P.Dict ?: throw PdfUnreadable("bad encryption")
+            val id0 = ((resolve(trailer["ID"]) as? P.Arr)?.items?.firstOrNull() as? P.Str)?.let { pdfStringBytes(it.raw) }
+            decryptor = PdfDecryptor(dict, id0 ?: ByteArray(0), password, ::resolve)
+            cache.clear() // read before the key was known
+            loadedStreams.clear()
+        }
         if (spots.isEmpty()) throw PdfUnreadable("no objects found")
     }
 
@@ -87,6 +100,10 @@ class PdfDoc(val file: File) {
             if (text.startsWith("xref", lx.pos)) {
                 lx.pos += 4
                 dict = readClassicXref(lx)
+                // Hybrid files list their compressed objects in an extra xref stream.
+                (dict["XRefStm"] as? P.Num)?.int?.takeIf { it in 0 until text.length }?.let { at ->
+                    (parseIndirectAt(at).second as? P.Stream)?.let(::readXrefStream)
+                }
             } else {
                 val obj = parseIndirectAt(current)
                 val stream = (obj.second as? P.Stream) ?: throw PdfUnreadable("bad xref stream")
@@ -206,7 +223,7 @@ class PdfDoc(val file: File) {
         val lx = Lexer(text, offset, bytes)
         lx.skipWs()
         val num = lx.readInt() ?: throw PdfUnreadable("bad object offset")
-        lx.readInt()
+        val gen = lx.readInt() ?: 0
         if (!lx.keyword("obj")) throw PdfUnreadable("bad object header")
         var value = lx.parseValue()
         lx.skipWs()
@@ -224,7 +241,7 @@ class PdfDoc(val file: File) {
             if (start + len > bytes.size) len = bytes.size - start
             value = P.Stream(value, bytes.copyOfRange(start, start + len))
         }
-        return num to value
+        return num to (decryptor?.decrypt(num, gen, value) ?: value)
     }
 
     private fun fromObjectStream(streamId: Int): Map<Int, P> {

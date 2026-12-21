@@ -526,7 +526,6 @@
         <item quantity="other">…and %1$d more files</item>
     </plurals>
     <string name="meta_hint">Each file gets a clean copy named \"… (clean)\" next to it; the original stays. Pictures, sound and video are copied as they are, not re-encoded. Photos keep their orientation.</string>
-    <string name="meta_pdf_hint">Clean PDFs keep their pages, text and images, but not links, bookmarks or form fields.</string>
     <string name="meta_k_title">Title</string>
     <string name="meta_k_author">Author</string>
     <string name="meta_k_artist">Artist</string>
@@ -554,4 +553,43 @@
         <item quantity="other">Remove metadata from %1$d files</item>
     </plurals>
     <string name="job_error_metadata_unsupported">FileKit can\'t remove metadata from this format yet.</string>
+    <string name="tool_protect_pdf">Protect PDF</string>
+    <string name="tool_unlock_pdf">Unlock PDF</string>
+    <string name="pdf_protect">Protect</string>
+    <string name="pdf_unlock">Unlock</string>
+    <string name="pdf_protect_pick">Select PDFs in Files, then tap ⋮ › Protect PDF.</string>
+    <string name="pdf_unlock_pick">Select PDFs in Files, then tap ⋮ › Unlock PDF.</string>
+    <string name="pdf_password_none">No PDF in the selection.</string>
+    <string name="pdf_password_open">Password to open</string>
+    <string name="pdf_password_owner">Owner password (optional)</string>
+    <string name="pdf_password_current">Password of the PDF</string>
+    <string name="pdf_password_owner_note">Opens the PDF without these limits. Must differ from the password to open. Some PDF apps ignore the limits.</string>
+    <string name="pdf_password_allow">Readers may</string>
+    <string name="pdf_allow_print">Print</string>
+    <string name="pdf_allow_copy">Copy text and images</string>
+    <string name="pdf_allow_edit">Edit, comment and fill in forms</string>
+    <string name="pdf_password_show">Show password</string>
+    <string name="pdf_password_note">AES-256. The password is not saved anywhere: if you forget it, the protected copy can\'t be opened. The original stays as it is, without a password.</string>
+    <string name="pdf_unlock_note">You need to know the password: the one to open, or the owner password. You get a copy without a password; the original stays.</string>
+    <string name="pdf_password_needed">Type a password</string>
+    <string name="pdf_password_same">Use a different password here</string>
+    <string name="job_error_pdf_already_protected">this PDF already has a password; unlock it first</string>
+    <string name="job_error_pdf_wrong_password">the password is wrong</string>
+    <string name="job_error_pdf_not_protected">this PDF has no password</string>
+    <plurals name="pdf_protect_title">
+        <item quantity="one">Protect %1$d PDF</item>
+        <item quantity="other">Protect %1$d PDFs</item>
+    </plurals>
+    <plurals name="pdf_unlock_title">
+        <item quantity="one">Unlock %1$d PDF</item>
+        <item quantity="other">Unlock %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_protect_pdf">
+        <item quantity="one">Protect %1$d PDF</item>
+        <item quantity="other">Protect %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_unlock_pdf">
+        <item quantity="one">Unlock %1$d PDF</item>
+        <item quantity="other">Unlock %1$d PDFs</item>
+    </plurals>
 </resources>

@@ -27,8 +27,9 @@ private fun arcBody(activity: Activity) = LinearLayout(activity).apply {
 }
 
 private fun arcPasswordInput(activity: Activity, hint: String) = EditText(activity).apply {
+    isSingleLine = true // before inputType: it would switch the dots off
     inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-    isSingleLine = true
+    typeface = android.graphics.Typeface.DEFAULT
     this.hint = hint
     setTextColor(activity.color(R.color.text))
     setHintTextColor(activity.color(R.color.muted))
