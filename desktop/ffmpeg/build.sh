@@ -92,7 +92,7 @@ build() { # target host os arch compiler prefix-of-the-tools extra-ffmpeg-option
         --enable-parser="$(list "${PARSERS[@]}")" --enable-bsf="$(list "${BSFS[@]}")" \
         --enable-filter="$(list "${FILTERS[@]}")" "$@" --extra-ldflags="-L$prefix/lib ${LINK:-}"
     grep -q '^#define CONFIG_LIBX264_ENCODER 1' config_components.h || die "no H.264 encoder"
-    quiet make -j"$JOBS" ffmpeg
+    quiet make -j"$JOBS" "ffmpeg$exe"
 
     mkdir -p "$OUT"
     cp "ffmpeg$exe" "$OUT/filekit-ffmpeg-$target$exe"
@@ -113,7 +113,8 @@ case "$OS" in
     windows)
         # One .exe that needs nothing but Windows itself.
         LINK=-static build x86_64-pc-windows-msvc x86_64-w64-mingw32 mingw32 x86_64 \
-            x86_64-w64-mingw32-gcc x86_64-w64-mingw32- --enable-w32threads ;;
+            x86_64-w64-mingw32-gcc x86_64-w64-mingw32- --enable-w32threads
+        ! x86_64-w64-mingw32-objdump -p "$OUT"/*.exe | grep -iE 'DLL Name: (lib|zlib)' || die "it needs a DLL that Windows does not have" ;;
     macos)
         build aarch64-apple-darwin aarch64-apple-darwin darwin aarch64 "clang -arch arm64 -mmacosx-version-min=11.0" "" --enable-pthreads
         build x86_64-apple-darwin x86_64-apple-darwin darwin x86_64 "clang -arch x86_64 -mmacosx-version-min=10.13" "" --enable-pthreads
