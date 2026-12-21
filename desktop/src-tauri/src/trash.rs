@@ -144,7 +144,12 @@ impl Trash {
 
     /// Deletes everything the list shows; goes on after an item that fails.
     pub fn empty(&self) -> Result<(), OpError> {
-        self.list().iter().fold(Ok(()), |result, i| result.and(self.delete(&i.id)))
+        let mut result = Ok(());
+        for item in self.list() {
+            let deleted = self.delete(&item.id);
+            result = result.and(deleted);
+        }
+        result
     }
 
     fn get(&self, id: &str) -> Result<TrashItem, OpError> {
@@ -186,7 +191,7 @@ mod tests {
         let t = TempDir::new();
         let trash = Trash::new(t.dir("data"));
         let a = t.file("docs/a.txt", "one");
-        assert!(trash.move_in(&[a.clone()]).is_empty());
+        assert!(trash.move_in(std::slice::from_ref(&a)).is_empty());
         assert!(!a.exists());
         t.file("docs/a.txt", "two");
 
@@ -204,7 +209,7 @@ mod tests {
         let t = TempDir::new();
         let trash = Trash::new(t.dir("data"));
         let a = t.file("docs/a.txt", "one");
-        trash.move_in(&[a.clone()]);
+        trash.move_in(std::slice::from_ref(&a));
         fs::remove_dir(t.path().join("docs")).unwrap();
         trash.restore(&trash.list()[0].id).unwrap();
         assert!(a.exists());
@@ -257,7 +262,7 @@ mod tests {
         let a = drive.join("deep/a.txt");
         fs::create_dir_all(a.parent().unwrap()).unwrap();
         fs::write(&a, "x").unwrap();
-        assert!(trash.move_in(&[a.clone()]).is_empty());
+        assert!(trash.move_in(std::slice::from_ref(&a)).is_empty());
         let item = trash.list().remove(0);
         assert_eq!(item.stored.parent().unwrap(), drive.join(DRIVE_TRASH));
         trash.restore(&item.id).unwrap();

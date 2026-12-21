@@ -61,7 +61,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
 
-> The desktop app only browses folders so far. It is not signed, so Windows and macOS warn before the first start.
+> The desktop app is a file manager so far; the [roadmap](spec/ROADMAP.md#desktop-catches-up) says when each tool arrives. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 
@@ -111,7 +111,7 @@ npm run tauri build          # 3. installers in src-tauri/target/release/bundle
 
 Needs Node 20+, stable Rust and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/) (`webkit2gtk-4.1` on Linux).
 
-GitHub Actions ([desktop.yml](.github/workflows/desktop.yml)) builds the installers for every pull request that touches the desktop app, and attaches them to the release for every `v*` tag.
+GitHub Actions ([desktop.yml](.github/workflows/desktop.yml)) tests and builds the desktop app for every pull request that touches it, and attaches the installers to the release for every `v*` tag.
 
 > Icons in `src-tauri/icons/` are placeholders — regenerate the full set with `npm run tauri icon path/to/icon.png`.
 
@@ -166,10 +166,13 @@ Portable-FileKit/
 │   └── plugin-api/                  # Protocol.kt shared by FileKit and every plugin
 ├── desktop/
 │   ├── index.html, src/             # frontend, vanilla JS + Vite
+│   ├── tests/ui.sh                  # uses the real app on a virtual screen (CI)
 │   └── src-tauri/
 │       ├── src/lib.rs               # app setup, command registration
-│       ├── src/fs.rs                # list_dir
-│       └── tauri.conf.json          # identifier id.filekit.app
+│       ├── src/jobs.rs              # job engine: queue, progress, cancel, history
+│       ├── src/transfer.rs          # copy and move
+│       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
+│       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/
 │   ├── build-plugin.sh              # Gradle-free plugin build, same key as the app
 │   └── media/                       # Media plugin: MediaCodec + ffmpeg (native/build-ffmpeg.sh)
