@@ -8,7 +8,7 @@ what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIO
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~9 MB (arm64 + x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
 | Office | `id.filekit.app.plugin.office` | ~140 MB | LibreOfficeKit + fonts: Office → PDF, Office ↔ Office | after v1.0 |
-| OCR | `id.filekit.app.plugin.ocr` | ~8 MB (arm64) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.12 |
+| OCR | `id.filekit.app.plugin.ocr` | ~5 MB (arm64) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.12 |
 
 ## Android
 
