@@ -7,16 +7,10 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header class="toolbar">
-      <span class="wordmark">FileKit</span>
-      <button id="up" class="btn" title="Up one folder">↑</button>
-      <span id="path" class="path"></span>
-    </header>
-    <main>
-      <ul id="list" class="list"></ul>
-      <p id="empty" class="empty" hidden>This folder is empty</p>
-      <p id="error" class="error" hidden></p>
-    </main>
+    <header id="toolbar" class="toolbar"></header>
+    <main id="view" tabindex="-1"></main>
+    <section id="jobs" class="jobs" aria-live="polite" hidden></section>
+    <div id="toast" class="toast" role="status" hidden></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Uses the real app like a person would (keyboard and mouse), checks the result on disk and
+# takes a screenshot of every page. Needs an X display with nothing else on it (xvfb-run),
+# openbox, xdotool and ImageMagick.
+#
+# Usage: ui.sh APP OUTPUT_FOLDER
+set -euo pipefail
+
+app=$(realpath "$1")
+mkdir -p "$2"
+out=$(realpath "$2")
+work=$(mktemp -d)
+export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
+mkdir -p "$HOME"/{Documents,Pictures,Music} "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_PICTURES_DIR="$HOME/Pictures"\nXDG_MUSIC_DIR="$HOME/Music"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
+ln -s "$HOME/Documents" "$HOME/Linked"
+head -c 1300000 /dev/zero > "$HOME/photo.jpg"
+echo "Hello" > "$HOME/report.txt"
+
+pids=()
+cleanup() {
+    kill "${pids[@]}" 2>/dev/null || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
+
+keys() { for k in "$@"; do xdotool key --clearmodifiers "$k"; sleep 0.4; done; }
+typed() { xdotool type --delay 30 "$1"; sleep 0.3; }
+click() { xdotool mousemove "$1" "$2" click "${3:-1}"; sleep 0.6; }
+shot() { sleep 0.6; import -window root "$out/$1.png"; echo "shot $1"; }
+fail() { echo "FAILED: $1"; import -window root "$out/failed.png"; find "$HOME" | head -40; exit 1; }
+# Waits up to 10 seconds for a condition.
+check() {
+    local what=$1; shift
+    for _ in $(seq 40); do if "$@"; then echo "ok $what"; return; fi; sleep 0.25; done
+    fail "$what"
+}
+gone() { [[ ! -e $1 ]]; }
+same() { cmp -s "$1" "$2"; }
+stopped() { ! kill -0 "$app_pid" 2>/dev/null; }
+
+openbox & pids+=($!)
+sleep 1
+"$app" & app_pid=$!; pids+=("$app_pid")
+window=$(timeout 30 xdotool search --sync --onlyvisible --name '^FileKit$' | head -1)
+xdotool windowactivate --sync "$window" windowmove "$window" 0 0
+sleep 3
+shot 01-home
+
+keys ctrl+2; shot 02-files
+keys ctrl+n; typed "New stuff"; shot 03-new-folder
+keys Return; check "new folder" test -d "$HOME/New stuff"
+keys End ctrl+c Home Return; shot 04-paste
+keys ctrl+v; check "copy" same "$HOME/report.txt" "$HOME/Documents/report.txt"
+shot 05-copied
+keys BackSpace End F2; typed "renamed"; keys Return
+check "rename" test -f "$HOME/renamed.txt"
+click 500 260 3; shot 06-menu
+keys Escape End Delete; shot 07-delete
+keys Tab Return; check "delete" gone "$HOME/renamed.txt"
+keys ctrl+4; shot 08-trash
+keys ctrl+3; click 500 145; shot 09-history
+
+keys ctrl+comma; shot 10-settings
+click 260 399; click 260 237; shot 11-settings-dark-id
+keys ctrl+1; shot 12-home-dark-id
+keys ctrl+2; shot 13-files-dark-id
+
+# Closing in the middle of a job asks first, then leaves no half file behind.
+fallocate -l 4G "$HOME/zz-large.bin"
+keys F5 End ctrl+c Home Return ctrl+v; shot 14-running
+[[ -e $HOME/Documents/zz-large.bin ]] || fail "the large copy did not start, or was over too soon"
+keys alt+F4; shot 15-close-while-running
+keys Tab Return; check "closed" stopped
+gone "$HOME/Documents/zz-large.bin" || fail "a half file was left behind"
+echo "all good"
