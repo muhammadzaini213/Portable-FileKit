@@ -177,8 +177,7 @@
       "decode": {
         "engine": "image",
         "platforms": [
-          "android",
-          "desktop"
+          "android"
         ],
         "androidMinApi": 28
       },
@@ -205,8 +204,7 @@
       "decode": {
         "engine": "image",
         "platforms": [
-          "android",
-          "desktop"
+          "android"
         ],
         "androidMinApi": 31
       },

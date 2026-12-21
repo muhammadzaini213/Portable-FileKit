@@ -1,9 +1,9 @@
 // The home grid, in the order of android/…/core/Tools.kt. `since` is the desktop version that
-// brings the tool; null means after the desktop app has caught up with Android.
+// brings a tool that is not `ready`; null means after the desktop app has caught up with Android.
 export const TOOLS = [
-  { id: "convert", icon: "tool_convert", since: "1.2" },
-  { id: "compress", icon: "tool_compress", since: "1.2" },
-  { id: "images", icon: "tool_image", since: "1.2" },
+  { id: "convert", icon: "tool_convert", ready: true },
+  { id: "compress", icon: "tool_compress", ready: true },
+  { id: "images", icon: "tool_image", ready: true },
   { id: "images_to_pdf", icon: "tool_pdf", since: "1.3" },
   { id: "merge_pdf", icon: "tool_merge", since: "1.3" },
   { id: "split_pdf", icon: "tool_split", since: "1.3" },

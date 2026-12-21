@@ -14,7 +14,7 @@ export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
 mkdir -p "$HOME"/{Documents,Pictures,Music} "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_PICTURES_DIR="$HOME/Pictures"\nXDG_MUSIC_DIR="$HOME/Music"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
 ln -s "$HOME/Documents" "$HOME/Linked"
-head -c 1300000 /dev/zero > "$HOME/photo.jpg"
+convert -size 1200x900 plasma:navy-gold -quality 96 "$HOME/photo.jpg"
 echo "Hello" > "$HOME/report.txt"
 
 pids=()
@@ -69,6 +69,20 @@ keys ctrl+v; check "copy" same "$HOME/report.txt" "$HOME/Documents/report.txt"
 shot 05-copied
 keys BackSpace End F2; typed "renamed"; keys Return
 check "rename" test -f "$HOME/renamed.txt"
+# Image tools on photo.jpg. Every new file sorts before it and moves it down one row (38 px).
+size() { [[ -s $1 && $(identify -format '%m %wx%h' "$1" 2>/dev/null) == "$2" ]]; }
+smaller() { [[ -s $1 && $(stat -c %s "$1") -lt $(stat -c %s "$2") ]]; }
+click 500 350 3; shot 06a-image-menu
+keys Down Down Return; sleep 1; shot 06b-convert
+keys Return; check "convert" size "$HOME/photo (converted).bmp" "BMP 1200x900"
+click 500 388 3; keys Down Down Down Return; sleep 2; shot 06c-compress
+keys Return; check "compress" smaller "$HOME/photo (compressed).jpg" "$HOME/photo.jpg"
+size "$HOME/photo (compressed).jpg" "JPEG 1200x900" || fail "compressed image"
+click 500 426 3; keys Down Down Down Down Return; sleep 1
+keys Tab Tab Tab; typed "300"; shot 06d-edit
+keys Return; check "edit" size "$HOME/photo (edited).jpg" "JPEG 300x225"
+shot 06e-image-results
+
 click 500 260 3; shot 06-menu
 keys Escape End Delete; shot 07-delete
 keys Tab Return; check "delete" gone "$HOME/renamed.txt"

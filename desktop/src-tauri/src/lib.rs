@@ -1,20 +1,28 @@
+mod formats;
 mod fs;
+mod image_tools;
 mod jobs;
+mod picture;
 mod store;
 mod system;
 mod transfer;
 mod trash;
 
 use fs::{FileEntry, Listing, OpError};
+use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
+use picture::Edit;
 use serde::Serialize;
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
+};
 use tauri::{Emitter, Manager, State, WindowEvent};
 use trash::{Trash, TrashItem};
 
 struct App {
     jobs: JobEngine,
-    trash: Mutex<Trash>,
+    trash: Arc<Mutex<Trash>>,
 }
 
 impl App {
@@ -93,6 +101,38 @@ fn transfer(app: State<App>, sources: Vec<PathBuf>, destination: PathBuf, move_i
 }
 
 #[tauri::command(async)]
+fn convert_targets(paths: Vec<PathBuf>) -> Vec<image_tools::Target> {
+    image_tools::targets(&paths)
+}
+
+#[tauri::command(async)]
+fn convert_images(app: State<App>, sources: Vec<PathBuf>, to: String) -> String {
+    app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Convert { to } }))
+}
+
+#[tauri::command(async)]
+fn estimate_images(paths: Vec<PathBuf>) -> Option<[u64; 3]> {
+    image_tools::estimates(&paths)
+}
+
+#[tauri::command(async)]
+fn compress_images(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    how: Compress,
+    keep_metadata: bool,
+    keep_original: bool,
+) -> String {
+    let trash = (!keep_original).then(|| app.trash.clone());
+    app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Compress { how, keep_metadata, trash } }))
+}
+
+#[tauri::command(async)]
+fn edit_images(app: State<App>, sources: Vec<PathBuf>, edit: Edit, keep_metadata: bool) -> String {
+    app.jobs.submit(Box::new(ImageTask { sources, tool: Tool::Edit { edit, keep_metadata } }))
+}
+
+#[tauri::command(async)]
 fn active_jobs(app: State<App>) -> Vec<ActiveView> {
     app.jobs.active()
 }
@@ -136,7 +176,7 @@ pub fn run() {
             });
             app.manage(App {
                 jobs: JobEngine::start(data.clone(), notify, move || quit.exit(0)),
-                trash: Mutex::new(Trash::new(data)),
+                trash: Arc::new(Mutex::new(Trash::new(data))),
             });
             Ok(())
         })
@@ -162,6 +202,11 @@ pub fn run() {
             trash_delete,
             trash_empty,
             transfer,
+            convert_targets,
+            convert_images,
+            estimate_images,
+            compress_images,
+            edit_images,
             active_jobs,
             cancel_job,
             history,
