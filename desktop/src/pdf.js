@@ -207,7 +207,7 @@ function numbersDialog(files, note) {
     field.querySelector("select").value = value;
     return field;
   };
-  sheet({
+  const dialog = sheet({
     title: t("stamp_numbers_title", files.length),
     note,
     body: [
@@ -234,6 +234,8 @@ function numbersDialog(files, note) {
       start("number_pdf", { sources: paths(files), numbers });
     },
   });
+  // The first field is a list, which Return would open: the button takes it.
+  dialog.querySelector(".actions .primary").focus();
 }
 
 function watermarkDialog(files, note) {
