@@ -39,6 +39,49 @@ jobs:
         if: github.ref_type == 'tag'
         run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
 
+  test:
+    name: Tests, ${{ matrix.os }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop/src-tauri
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+          echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type != 'tag'
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/src-tauri/target
+          key: desktop-test-${{ matrix.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+      - run: mkdir -p ../dist # the app embeds this folder; the tests do not need it
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        if: success() || failure()
+      - run: cargo test --locked
+        if: success() || failure()
+
   build:
     name: ${{ matrix.name }}
     needs: version
@@ -76,7 +119,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf xvfb \
+            openbox xdotool imagemagick fonts-noto-core
 
       - name: Rust
         run: |
@@ -117,6 +161,17 @@ jobs:
           kill -0 "$app" # still running: it did not crash at start
           kill "$app" || true
 
+      - name: Use the app and take screenshots
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1000x700x24" tests/ui.sh src-tauri/target/${{ matrix.target }}/release/filekit shots
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux' && !cancelled()
+        with:
+          name: screenshots
+          path: desktop/shots
+          retention-days: 7
+
       - name: Collect the installers
         run: |
           mkdir -p out
@@ -134,7 +189,7 @@ jobs:
   release:
     name: Attach to the release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -145,6 +200,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: desktop-*
           path: out
           merge-multiple: true
       - name: Upload the installers and their checksums
