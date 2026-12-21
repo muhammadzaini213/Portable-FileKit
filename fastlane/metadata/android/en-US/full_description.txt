@@ -1,0 +1,17 @@
+<p>FileKit is a file manager with the tools of an online PDF site, working fully offline. Pick many files at once and convert, compress or edit them in one job. Nothing leaves the phone: the app has no internet permission, no accounts, no ads and no analytics.</p>
+<p><b>Tools</b></p>
+<ul>
+<li><b>PDF:</b> merge, split, extract, reorder, turn and delete pages; images to PDF with several images per sheet; PDF to images; compress; protect and unlock.</li>
+<li><b>Images:</b> convert JPG, PNG, WebP, GIF, BMP, ICO, TIFF, HEIC and AVIF; resize, crop, turn and flip; compress to a level or a target size.</li>
+<li><b>Audio and video:</b> convert audio to M4A or WAV and video to MP4, compress, trim video and pull out its sound, with the encoders built into the phone. The optional Media plugin adds MP3, Ogg, Opus, FLAC, MKV, MOV, WebM and GIF.</li>
+<li><b>Archives:</b> make ZIP and 7Z (with an optional AES-256 password), TAR.GZ and TAR.XZ; extract these and TAR, GZ and BZ2.</li>
+<li><b>Metadata:</b> see what a file gives away (author, camera, GPS) and save a clean copy.</li>
+</ul>
+<p><b>Files</b></p>
+<ul>
+<li>Browse, copy, move, rename and delete, with a trash you can restore from.</li>
+<li>Rename many files at once: numbers, find and replace, with a preview and undo.</li>
+<li>Run a tool on whole folders and their subfolders, or on a mixed selection.</li>
+<li>Jobs run in the background with progress and a history.</li>
+</ul>
+<p>English and Indonesian, light and dark mode.</p>

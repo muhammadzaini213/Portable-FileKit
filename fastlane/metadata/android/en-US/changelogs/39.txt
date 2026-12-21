@@ -1,0 +1,1 @@
+Rename many files at once: a new name with a number, find and replace, text before and after, with a preview and undo.

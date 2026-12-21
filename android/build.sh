@@ -4,6 +4,7 @@
 # Pipeline: aapt2 compile/link -> javac (R.java) -> kotlinc -> d8 -> zip -> zipalign -> apksigner
 #
 # Usage: ./build.sh [build|install|run|clean]   (default: build)
+#        SIGN=0 ./build.sh   leaves build/FileKit-aligned.apk unsigned (for F-Droid)
 #
 # Needs:
 #   ANDROID_HOME  (default ~/SDKs/android) with build-tools and platforms installed
@@ -145,6 +146,8 @@ build() {
 
     log "zipalign"
     "$BT/zipalign" -f -p 4 "$APK_UNSIGNED" "$APK_ALIGNED"
+    # F-Droid signs with its own key: SIGN=0 stops here.
+    if [[ "${SIGN:-1}" == 0 ]]; then log "done: $APK_ALIGNED (not signed)"; return; fi
 
     if [[ ! -f "$KEYSTORE" ]]; then
         log "keytool: create debug keystore ($KEYSTORE)"

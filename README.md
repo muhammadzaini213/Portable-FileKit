@@ -69,6 +69,8 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
 
+> **Obtainium:** add `https://github.com/muhammadzaini213/Portable-FileKit` and set the APK filter to `^FileKit\.apk$` to get updates on your phone. F-Droid is prepared but not submitted yet — see [spec/LISTING.md](spec/LISTING.md).
+
 > The desktop app has the same tools as Android, except HEIC and AVIF. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
@@ -192,6 +194,8 @@ Portable-FileKit/
 ├── docs/                            # GitHub Pages site, user guide, README previews
 ├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version
+├── scripts/check-listing.sh         # checks the F-Droid listing
+├── fastlane/metadata/android/       # F-Droid listing, English and Indonesian
 ├── VERSION                          # MAJOR.MINOR.PATCH+BUILD_COUNT
 └── mise.toml                        # Java, Node, Kotlin
 ```

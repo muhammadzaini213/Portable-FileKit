@@ -1,0 +1,17 @@
+<p>FileKit adalah pengelola file dengan alat-alat situs PDF online, tetapi sepenuhnya offline. Pilih banyak file sekaligus lalu ubah, kompres, atau sunting dalam satu tugas. Tidak ada yang keluar dari HP: aplikasi ini tidak punya izin internet, akun, iklan, atau analitik.</p>
+<p><b>Alat</b></p>
+<ul>
+<li><b>PDF:</b> gabung, pisah, ambil, urutkan, putar, dan hapus halaman; gambar ke PDF dengan beberapa gambar per lembar; PDF ke gambar; kompres; kunci dan buka kunci.</li>
+<li><b>Gambar:</b> ubah JPG, PNG, WebP, GIF, BMP, ICO, TIFF, HEIC, dan AVIF; ubah ukuran, potong, putar, dan balik; kompres menurut tingkat atau ukuran target.</li>
+<li><b>Audio dan video:</b> ubah audio ke M4A atau WAV dan video ke MP4, kompres, potong video dan ambil suaranya, dengan encoder bawaan HP. Plugin Media opsional menambah MP3, Ogg, Opus, FLAC, MKV, MOV, WebM, dan GIF.</li>
+<li><b>Arsip:</b> buat ZIP dan 7Z (dengan kata sandi AES-256 opsional), TAR.GZ, dan TAR.XZ; ekstrak semuanya serta TAR, GZ, dan BZ2.</li>
+<li><b>Metadata:</b> lihat apa yang dibawa file (penulis, kamera, GPS) dan simpan salinan yang bersih.</li>
+</ul>
+<p><b>File</b></p>
+<ul>
+<li>Jelajahi, salin, pindah, ganti nama, dan hapus, dengan tempat sampah yang bisa dipulihkan.</li>
+<li>Ganti nama banyak file sekaligus: nomor, cari dan ganti, dengan pratinjau dan urungkan.</li>
+<li>Jalankan alat pada seluruh folder beserta subfoldernya, atau pada pilihan campuran.</li>
+<li>Tugas berjalan di latar belakang dengan progres dan riwayat.</li>
+</ul>
+<p>Bahasa Inggris dan Indonesia, mode terang dan gelap.</p>

@@ -1,0 +1,1 @@
+Ganti nama banyak file sekaligus: nama baru dengan nomor, cari dan ganti, teks di depan dan belakang, dengan pratinjau dan urungkan.

@@ -14,6 +14,7 @@ on:
       - "spec/formats.json"
       - "VERSION"
       - ".github/workflows/android.yml"
+      - "fastlane/**"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -73,6 +74,10 @@ jobs:
         run: android/build.sh
       - name: Checks without a phone
         run: android/tests/jvm/run.sh
+      - name: The vendored jars are the ones on Maven Central
+        run: android/libs/verify.sh
+      - name: The store listing (Obtainium, F-Droid)
+        run: scripts/check-listing.sh
       - name: The APK has the release certificate
         if: github.event_name != 'pull_request'
         run: |

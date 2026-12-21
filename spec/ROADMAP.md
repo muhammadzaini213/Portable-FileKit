@@ -102,6 +102,7 @@ tools come to both platforms together:
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
 | `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
+| `v1.11.1` | Obtainium link, F-Droid listing and recipe, jars checked against Maven Central | #42 |
 
 ## After v1.0
 
@@ -114,7 +115,8 @@ In rough order of value:
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction, watermark, page numbers, drawn signature.
 5. Video → frames, images → slideshow video.
-6. Obtainium / F-Droid listing.
+6. ~~Obtainium / F-Droid listing~~: Obtainium works, the F-Droid listing and recipe are ready
+   (`spec/LISTING.md`, v1.11.1).
 7. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
 
 ## Out of scope
