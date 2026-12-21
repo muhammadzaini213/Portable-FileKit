@@ -181,6 +181,31 @@ private fun usePdf(f: File) {
     PdfRewrite.write(doc, out, dropMetadata = true)
 }
 
+/** One page with a JPEG written as hex text, and pixels behind a PNG predictor, Flate and ASCII85. */
+private fun wrappedImages(): ByteArray {
+    val side = 64
+    val image = "/Type /XObject /Subtype /Image /Width $side /Height $side /BitsPerComponent 8 /ColorSpace /DeviceRGB"
+    val bitmap = Bitmap.createBitmap(IntArray(side * side) { it * 997 or (0xFF shl 24) }, side, side, Bitmap.Config.ARGB_8888)
+    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+    val rows = deflate(ByteArray(side * (side * 3 + 1)) { if (it % (side * 3 + 1) == 0) (it % 5).toByte() else (it * 7).toByte() })
+    val text = StringBuilder()
+    for (i in rows.indices step 4) {
+        val size = minOf(4, rows.size - i)
+        var v = 0L
+        for (k in 0 until 4) v = v shl 8 or (if (k < size) rows[i + k].toLong() and 0xFF else 0L)
+        val digits = CharArray(5)
+        for (k in 4 downTo 0) { digits[k] = '!' + (v % 85).toInt(); v /= 85 }
+        text.append(digits, 0, size + 1)
+    }
+    return pdf(listOf(
+        latin("<< /Type /Catalog /Pages 2 0 R >>"),
+        latin("<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 300] >>"),
+        latin("<< /Type /Page /Parent 2 0 R /Resources << /XObject << /A 4 0 R /B 5 0 R >> >> >>"),
+        stream("$image /Filter [/ASCIIHexDecode /DCTDecode]", latin(jpeg.joinToString("") { "%02x".format(it) } + ">")),
+        stream("$image /Filter [/ASCII85Decode /FlateDecode] /DecodeParms [null << /Predictor 15 /Colors 3 /Columns $side >>]", latin("$text~>")),
+    ))
+}
+
 private fun pdfs(ms: Long) {
     val picture = stream("/Type /XObject /Subtype /Image /Width 32 /Height 32 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /FlateDecode",
         deflate(ByteArray(32 * 32 * 3) { (it * 7).toByte() }))
@@ -196,6 +221,7 @@ private fun pdfs(ms: Long) {
     ), "/Info 4 0 R")
     fuzz("pdf classic", classic, ms, ::usePdf)
     fuzz("pdf packed", packedPdf(), ms, ::usePdf)
+    fuzz("pdf wrapped images", wrappedImages(), ms, ::usePdf)
     val plain = File(root, "plain.pdf").apply { writeBytes(classic) }
     val locked = File(root, "locked.pdf")
     PdfRewrite.write(PdfDoc(plain), locked, PdfEncryptor("abc", "owner", PdfPermissions()))

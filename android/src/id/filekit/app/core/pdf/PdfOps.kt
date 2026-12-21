@@ -164,22 +164,16 @@ object PdfOps {
             val h = doc.num(s.dict["Height"])?.toInt() ?: return null
             if (w <= 0 || h <= 0 || w.toLong() * h > 60_000_000L) return null
             if ((doc.num(s.dict["BitsPerComponent"]) ?: 8.0).toInt() != 8) return null
-            val filter = when (val f = doc.resolve(s.dict["Filter"])) {
-                is P.Name -> f.v
-                is P.Arr -> if (f.items.size == 1) doc.name(f.items[0]) else null
-                else -> null
-            }
-            val original = s.data
+            val filters = doc.filters(s)
+            // For a JPEG wrapped once more this is the JPEG itself.
+            val original = try { doc.jpegData(s) ?: s.data } catch (e: PdfUnreadable) { return null }
             val maxSide = MAX_SIDE.getValue(level)
-            val decoded: Bitmap = when (filter) {
+            val decoded: Bitmap = when (filters.lastOrNull()) {
                 "DCTDecode", "DCT" -> BitmapFactory.decodeByteArray(original, 0, original.size, BitmapFactory.Options().apply {
                     // A photo far above the limit is read at half size, a quarter …
                     while (maxOf(w, h) / (inSampleSize.coerceAtLeast(1) * 2) >= maxSide) inSampleSize = inSampleSize.coerceAtLeast(1) * 2
                 })
-                "FlateDecode", "Fl" -> {
-                    if (s.dict["DecodeParms"] != null) null
-                    else decodeRaw(doc, s, w, h)
-                }
+                "FlateDecode", "Fl" -> decodeRaw(doc, s, w, h)
                 else -> null
             } ?: return null
             val scaled = ImageCompression.scale(decoded, maxSide)
@@ -202,7 +196,14 @@ object PdfOps {
             val bw = bitmap.width
             val bh = bitmap.height
             bitmap.recycle()
-            if (data.size >= original.size) return null
+            if (data.size >= original.size) {
+                if (filters.size == 1 || original === s.data) return null
+                // Recompressing does not pay, but dropping the wrapping does.
+                val kept = LinkedHashMap(s.dict.map)
+                kept["Filter"] = P.Name("DCTDecode")
+                kept.remove("DecodeParms")
+                return P.Stream(P.Dict(kept), original)
+            }
             val dict = LinkedHashMap<String, P>()
             dict["Type"] = P.Name("XObject")
             dict["Subtype"] = P.Name("Image")
@@ -221,7 +222,7 @@ object PdfOps {
                 "DeviceGray" -> 1
                 else -> return null
             }
-            val raw = try { doc.decodeStream(s, w * h * channels + 1024) } catch (e: PdfUnreadable) { return null }
+            val raw = try { doc.decodeStream(s, w * h * channels + h + 1024) /* PNG predictor: one more byte per row */ } catch (e: PdfUnreadable) { return null }
             if (raw.size < w * h * channels) return null
             val pixels = IntArray(w * h)
             if (channels == 3) {

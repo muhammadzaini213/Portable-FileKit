@@ -14,7 +14,7 @@ from labels import fill, load
 
 lang, shots, cover, out = sys.argv[1], Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
 L = load(lang)
-VERSION = (Path(__file__).resolve().parents[3] / "VERSION").read_text().strip()
+VERSION = (Path(__file__).resolve().parents[3] / "VERSION").read_text().split("+")[0]
 work = shots / "_composed"
 work.mkdir(exist_ok=True)
 

@@ -295,29 +295,87 @@ class PdfDoc(val file: File, password: String? = null) {
         return all
     }
 
+    /** The filters of a stream, in the order they must be undone. */
+    fun filters(stream: P.Stream): List<String> = when (val f = resolve(stream.dict["Filter"])) {
+        is P.Name -> listOf(f.v)
+        is P.Arr -> f.items.mapNotNull { (resolve(it) as? P.Name)?.v }
+        else -> emptyList()
+    }
+
     /**
-     * Decodes a Flate stream (with TIFF/PNG predictors); fails for other filters and when the
-     * data grows beyond [limit] bytes.
+     * The JPEG file inside an image stream, or null when it is not a JPEG. Some writers wrap
+     * it once more, as text (ASCII85, hex) or in Flate.
+     */
+    fun jpegData(stream: P.Stream, limit: Int = MAX_DECODED): ByteArray? {
+        val filters = filters(stream)
+        if (filters.lastOrNull() !in listOf("DCTDecode", "DCT")) return null
+        if (filters.size == 1) return stream.data
+        val parms = (resolve(stream.dict["DecodeParms"]) as? P.Arr)?.items.orEmpty().dropLast(1)
+        if (parms.any { resolve(it) is P.Dict }) return null // a predictor over a JPEG: leave it alone
+        var data = stream.data
+        for (f in filters.dropLast(1)) data = unwrap(f, data, limit)
+        return data
+    }
+
+    private fun unwrap(filter: String, data: ByteArray, limit: Int): ByteArray = when (filter) {
+        "FlateDecode", "Fl" -> inflate(data, limit)
+        "ASCII85Decode", "A85" -> ascii85(data)
+        "ASCIIHexDecode", "AHx" -> asciiHex(data)
+        else -> throw PdfUnreadable("unsupported stream filter $filter")
+    }
+
+    private fun ascii85(data: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream(data.size / 5 * 4 + 4)
+        var group = 0L
+        var count = 0
+        for (b in data) {
+            val c = b.toInt() and 0xFF
+            if (c == '~'.code) break
+            if (c == 'z'.code && count == 0) { repeat(4) { out.write(0) }; continue }
+            if (c < '!'.code || c > 'u'.code) continue // line breaks and spaces
+            group = group * 85 + (c - '!'.code)
+            if (++count == 5) {
+                for (shift in 24 downTo 0 step 8) out.write((group shr shift).toInt())
+                group = 0
+                count = 0
+            }
+        }
+        if (count > 1) {
+            repeat(5 - count) { group = group * 85 + 84 }
+            for (i in 0 until count - 1) out.write((group shr (24 - 8 * i)).toInt())
+        }
+        return out.toByteArray()
+    }
+
+    private fun asciiHex(data: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream(data.size / 2 + 1)
+        var high = -1
+        for (b in data) {
+            val c = b.toInt().toChar()
+            if (c == '>') break
+            val digit = Character.digit(c, 16)
+            if (digit < 0) continue
+            if (high < 0) high = digit else { out.write(high shl 4 or digit); high = -1 }
+        }
+        if (high >= 0) out.write(high shl 4)
+        return out.toByteArray()
+    }
+
+    /**
+     * Decodes a Flate stream (with TIFF/PNG predictors), also when wrapped as text; fails for
+     * other filters and when the data grows beyond [limit] bytes.
      */
     fun decodeStream(stream: P.Stream, limit: Int = MAX_DECODED): ByteArray {
-        val filterVal = stream.dict["Filter"]
-        val filters: List<String> = when (val f = resolve(filterVal)) {
-            is P.Name -> listOf(f.v)
-            is P.Arr -> f.items.mapNotNull { (resolve(it) as? P.Name)?.v }
-            else -> emptyList()
-        }
+        val filters = filters(stream)
         if (filters.isEmpty()) return stream.data
         var data = stream.data
         var parms: P.Dict? = resolve(stream.dict["DecodeParms"]) as? P.Dict
         if (filters.size > 1) {
             val arr = resolve(stream.dict["DecodeParms"]) as? P.Arr
-            parms = arr?.items?.firstOrNull()?.let { resolve(it) as? P.Dict }
+            parms = arr?.items?.getOrNull(filters.lastIndex)?.let { resolve(it) as? P.Dict }
         }
         for ((i, f) in filters.withIndex()) {
-            when (f) {
-                "FlateDecode", "Fl" -> data = inflate(data, limit)
-                else -> throw PdfUnreadable("unsupported stream filter $f")
-            }
+            data = unwrap(f, data, limit)
             if (i == filters.lastIndex) {
                 val predictor = (parms?.get("Predictor") as? P.Num)?.int ?: 1
                 if (predictor >= 10) {
