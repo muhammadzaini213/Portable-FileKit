@@ -122,6 +122,16 @@ click 500 160; xdotool keydown shift; click 500 198; xdotool keyup shift
 tool 1 0; shot 06k-merge
 keys Return; check "merge" pages "$scan (compressed) (merged).pdf" 5
 shot 06l-pdf-results
+# Passwords, checked with Poppler. The merged PDF is the first one, and so is every new result.
+merged="$scan (compressed) (merged)"
+locked() { [[ -s $1 && $(pdfinfo -upw "$2" "$1" 2>/dev/null) =~ Encrypted:\ *yes.*print:yes\ copy:no.*AES-256 ]]; }
+tool 0 6; typed "secret"; keys Tab Tab space Tab Tab; typed "secret"; keys Return; shot 06la-protect-same
+keys ctrl+a; typed "owner"; keys Return
+check "protect" locked "$merged (protected).pdf" secret
+! pdfinfo "$merged (protected).pdf" >/dev/null 2>&1 || fail "the PDF opens without its password"
+tool 0 7; typed "wrong"; keys Return; sleep 1.5; shot 06lb-unlock-wrong
+gone "$merged (protected) (unlocked).pdf" || fail "a wrong password unlocked the PDF"
+tool 0 7; typed "secret"; keys Return; check "unlock" pages "$merged (protected) (unlocked).pdf" 5
 keys BackSpace; sleep 1
 
 # Archives in Documents, checked with 7-Zip and tar. Its rows are named in the comments.
@@ -180,6 +190,9 @@ wait=60 check "WebM" media "$music/clip (converted).webm" "vp9,1280,720 opus" 4
 tool 3 2; keys Down Down Down Down; shot 06s-gif # clip (audio).m4a, clip (converted).webm, clip (trimmed).mp4, clip.mp4
 keys Return; wait=30 check "GIF" film "$music/clip (converted).gif" "gif,480,270"
 shot 06t-media-results
+tool 4 3; shot 06u-metadata # clip (audio).m4a, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4
+keys Return; check "remove metadata" media "$music/clip (clean).mp4" "h264,1280,720 aac" 4
+[[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (clean).mp4") != *Secret* ]] || fail "the title is still in the clean file"
 keys BackSpace; sleep 1
 
 click 500 260 3; shot 06-menu
@@ -197,6 +210,18 @@ colour=$(import -window root -crop 1x1+100+620 -depth 8 txt:- | grep -o '#[0-9A-
 keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
+
+# Everything FileKit remembers goes, the files stay. The button is the last thing on the page
+# that can have the focus, above the text that is clicked.
+data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")
+[[ -s $data/recents.json && -n $(ls "$data/trash") ]] || fail "there is nothing to clear"
+keys ctrl+comma; xdotool mousemove 500 500 click --repeat 20 5; sleep 0.5
+click 600 700; keys shift+Tab Return; shot 13a-clear-data
+keys Tab Return
+cleared() { [[ $(cat "$data/history.json") == "[]" && ! -e $data/recents.json && -z $(ls "$data/trash") ]]; }
+check "clear all data" cleared
+shot 13b-cleared
+keys ctrl+2
 
 # Closing in the middle of a job asks first, then leaves no half file behind.
 fallocate -l 4G "$HOME/zz-large.bin"

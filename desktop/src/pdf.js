@@ -1,6 +1,6 @@
-// The PDF dialogs: images to PDF and back, merge, split, change pages, and compress.
+// The PDF dialogs: images to PDF and back, merge, split, change pages, compress, and passwords.
 import { invoke } from "@tauri-apps/api/core";
-import { number, orderList, pick, radio, sheet, start, toggle } from "./forms.js";
+import { number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
 import { errorText, formatSize, t } from "./i18n.js";
 import { el, iconButton, toastError } from "./ui.js";
 
@@ -19,6 +19,8 @@ export function pdfTools(files) {
     files.length === 1 && ["tool_pdf", t("tool_pdf_pages"), () => pagesDialog(files[0])],
     ["tool_image", t("tool_pdf_to_images"), () => toImagesDialog(files)],
     ["tool_compress", t("tool_compress"), () => compressDialog(files)],
+    ["tool_lock", t("tool_protect_pdf"), () => protectDialog(files)],
+    ["tool_unlock", t("tool_unlock_pdf"), () => unlockDialog(files)],
   ].filter(Boolean);
 }
 
@@ -171,6 +173,44 @@ function compressDialog(files) {
         sources: paths(files), level, greyscale: level === "low" && !!form.get("grey"),
         keepMetadata: !form.get("strip"), keepOriginal: !!form.get("keep"),
       });
+    },
+  });
+}
+
+function protectDialog(files) {
+  const { fields: [open, owner], show } = passwords({ open: t("pdf_password_open"), owner: t("pdf_password_owner") });
+  const lift = el("div", { class: "fields", hidden: true }, owner, el("p", { class: "note" }, t("pdf_password_owner_note")));
+  const limits = el("div", { class: "options" }, ["print", "copy", "edit"].map((id) => toggle(id, t(`pdf_allow_${id}`))));
+  limits.addEventListener("change", () => (lift.hidden = !limits.querySelector("input:not(:checked)")));
+  sheet({
+    title: t("pdf_protect_title", files.length),
+    body: [
+      el("div", { class: "fields" }, open),
+      el("h3", { class: "label" }, t("pdf_password_allow")), limits, lift, show,
+      el("p", { class: "note" }, t("pdf_password_note")),
+    ],
+    yes: t("pdf_protect"),
+    submit: (form) => {
+      const password = form.get("open");
+      const allow = { print: !!form.get("print"), copy: !!form.get("copy"), edit: !!form.get("edit") };
+      const master = lift.hidden ? "" : form.get("owner");
+      if (!password && lift.hidden) return t("pdf_password_needed");
+      // The same password for both would lift the limits for everyone.
+      if (master && master === password) return t("pdf_password_same");
+      start("protect_pdf", { sources: paths(files), open: password, owner: master, allow });
+    },
+  });
+}
+
+function unlockDialog(files) {
+  const { fields, show } = passwords({ password: t("pdf_password_current") });
+  sheet({
+    title: t("pdf_unlock_title", files.length),
+    body: [el("div", { class: "fields" }, fields), show, el("p", { class: "note" }, t("pdf_unlock_note"))],
+    yes: t("pdf_unlock"),
+    submit: (form) => {
+      if (!form.get("password")) return t("pdf_password_needed");
+      start("unlock_pdf", { sources: paths(files), password: form.get("password") });
     },
   });
 }

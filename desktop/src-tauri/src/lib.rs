@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod abuse;
 mod archive;
 mod archive_tools;
 mod formats;
@@ -6,6 +8,7 @@ mod image_tools;
 mod jobs;
 mod media;
 mod media_tools;
+mod metadata;
 mod office;
 mod outputs;
 mod pdf;
@@ -22,8 +25,9 @@ use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
 use media_tools::MediaTask;
+use metadata::{Found, MetadataTask};
 use office::OfficeTask;
-use pdf::PageSize;
+use pdf::{Allow, PageSize};
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
 use serde::Serialize;
@@ -213,6 +217,31 @@ fn compress_pdf(
     app.jobs.submit(Box::new(PdfTask { sources, tool }))
 }
 
+/// `open` may be empty if `allow` is limited; `owner` lifts the limits.
+#[tauri::command(async)]
+fn protect_pdf(app: State<App>, sources: Vec<PathBuf>, open: String, owner: String, allow: Allow) -> String {
+    let tool = pdf_tools::Tool::Protect { open, owner, allow };
+    app.jobs.submit(Box::new(PdfTask { sources, tool }))
+}
+
+#[tauri::command(async)]
+fn unlock_pdf(app: State<App>, sources: Vec<PathBuf>, password: String) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::Unlock { password } }))
+}
+
+/// What `clean_metadata` would remove from a file.
+#[tauri::command(async)]
+fn find_metadata(path: PathBuf) -> Result<Vec<Found>, OpError> {
+    Ok(metadata::inspect(&path)?)
+}
+
+/// Files of other formats are left out.
+#[tauri::command(async)]
+fn clean_metadata(app: State<App>, mut sources: Vec<PathBuf>) -> String {
+    sources.retain(|path| metadata::supported(path));
+    app.jobs.submit(Box::new(MetadataTask { sources }))
+}
+
 /// Only ZIP and 7Z can have a password; an empty one means none.
 #[tauri::command(async)]
 fn create_archive(
@@ -297,6 +326,38 @@ fn recents(app: State<App>) -> Vec<FileEntry> {
     app.jobs.recents().iter().filter_map(|p| FileEntry::of(p)).collect()
 }
 
+/// What FileKit keeps about the user's files.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Usage {
+    history: usize,
+    recents: usize,
+    trash: usize,
+    trash_bytes: u64,
+    temporary_bytes: u64,
+}
+
+#[tauri::command(async)]
+fn data_usage(app: State<App>) -> Usage {
+    let trash = app.trash().list();
+    Usage {
+        history: app.jobs.history().iter().filter(|r| r.state.finished()).count(),
+        recents: app.jobs.recents().len(),
+        trash: trash.len(),
+        trash_bytes: trash.iter().map(|item| fs::size(&item.stored)).sum(),
+        temporary_bytes: app.jobs.temporary().iter().map(|path| fs::size(path)).sum(),
+    }
+}
+
+/// Clears the history, recent files, trash and temporary files. Language and theme stay.
+#[tauri::command(async)]
+fn clear_data(app: State<App>) -> Result<(), OpError> {
+    if !app.jobs.clear_all() {
+        return Err(OpError::new("busy"));
+    }
+    app.trash().empty()
+}
+
 /// Cancels the jobs, waits until they have removed their partial files, then closes.
 #[tauri::command(async)]
 fn cancel_and_quit(handle: tauri::AppHandle, app: State<App>) {
@@ -358,6 +419,10 @@ pub fn run() {
             split_pdf,
             extract_pdf,
             compress_pdf,
+            protect_pdf,
+            unlock_pdf,
+            find_metadata,
+            clean_metadata,
             create_archive,
             extract_archives,
             convert_archives,
@@ -371,6 +436,8 @@ pub fn run() {
             history,
             clear_history,
             recents,
+            data_usage,
+            clear_data,
             cancel_and_quit,
         ])
         .run(tauri::generate_context!())

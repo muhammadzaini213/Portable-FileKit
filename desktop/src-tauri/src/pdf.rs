@@ -3,7 +3,7 @@
 
 use crate::{
     jobs::JobContext,
-    outputs::Stop,
+    outputs::{self, Stop},
     picture::{decode, failed, fit, on_white, Level},
 };
 use hayro::{
@@ -14,15 +14,23 @@ use hayro::{
 };
 use image::{metadata::Orientation, DynamicImage, GrayImage, ImageFormat, ImageReader, RgbImage};
 use img_parts::{jpeg::Jpeg, png::Png, Bytes, ImageEXIF, ImageICC};
-use lopdf::{dictionary, Dictionary, Document, Error, Object, ObjectId, Stream, Writer};
+use lopdf::{
+    decode_text_string, dictionary,
+    encryption::{
+        crypt_filters::{Aes256CryptFilter, CryptFilter},
+        DecryptionError,
+    },
+    Dictionary, Document, EncryptionState, EncryptionVersion, Error, Object, ObjectId, Permissions, Stream,
+    StringFormat, Writer,
+};
 use serde::Deserialize;
 use std::{
     borrow::Cow,
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     fs,
     io::{self, BufWriter, Cursor, Write},
-    panic::{catch_unwind, AssertUnwindSafe},
     path::Path,
+    sync::Arc,
 };
 
 const MAX_IMAGE_PIXELS: i64 = 60_000_000;
@@ -33,9 +41,8 @@ fn unreadable(e: impl std::fmt::Display) -> Stop {
     Stop::Problem("pdf_unreadable", e.to_string())
 }
 
-/// Damaged files can make the PDF libraries panic; that must not end the whole job.
 fn guarded<T>(work: impl FnOnce() -> Result<T, Stop>) -> Result<T, Stop> {
-    catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(unreadable("internal error")))
+    outputs::guarded("pdf_unreadable", work)
 }
 
 // --- Reading and writing ----------------------------------------------------------
@@ -54,6 +61,10 @@ pub fn load(path: &Path) -> Result<Document, Stop> {
     if doc.trailer.has(b"Encrypt") || doc.was_encrypted() {
         return Err(Stop::code("pdf_encrypted"));
     }
+    with_pages(doc)
+}
+
+fn with_pages(doc: Document) -> Result<Document, Stop> {
     if doc.page_iter().next().is_none() {
         return Err(unreadable("no pages"));
     }
@@ -61,10 +72,116 @@ pub fn load(path: &Path) -> Result<Document, Stop> {
 }
 
 pub fn write(doc: &mut Document, out: impl Write) -> Result<(), Stop> {
-    doc.compress();
+    if !doc.is_encrypted() {
+        doc.compress(); // `protect` did it already: afterwards it is too late
+    }
     let mut out = BufWriter::new(out);
     doc.save_modern(&mut out)?;
     Ok(out.flush()?)
+}
+
+// --- Passwords --------------------------------------------------------------------
+
+/// What readers may do with a protected PDF without the owner password.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct Allow {
+    pub print: bool,
+    pub copy: bool,
+    pub edit: bool,
+}
+
+impl Allow {
+    const EVERYTHING: Self = Self { print: true, copy: true, edit: true };
+
+    /// Copying for screen readers stays allowed.
+    fn permissions(self) -> Permissions {
+        let mut allowed = Permissions::all();
+        if !self.print {
+            allowed.remove(Permissions::PRINTABLE | Permissions::PRINTABLE_IN_HIGH_QUALITY);
+        }
+        if !self.copy {
+            allowed.remove(Permissions::COPYABLE);
+        }
+        if !self.edit {
+            allowed.remove(
+                Permissions::MODIFIABLE
+                    | Permissions::ANNOTABLE
+                    | Permissions::FILLABLE
+                    | Permissions::ASSEMBLABLE,
+            );
+        }
+        allowed
+    }
+}
+
+fn random<const N: usize>() -> Result<[u8; N], Stop> {
+    let mut bytes = [0; N];
+    getrandom::fill(&mut bytes).map_err(failed)?;
+    Ok(bytes)
+}
+
+/// Encrypts with AES-256. `open` is asked on opening; it may be empty if only `allow` is limited.
+/// `owner` lifts the limits. After this the document can only be written.
+pub fn protect(doc: &mut Document, open: &str, owner: &str, allow: Allow) -> Result<(), Stop> {
+    // Without an owner password the limits get a random one that nobody knows.
+    let owner = match owner {
+        "" if allow == Allow::EVERYTHING => open.to_string(),
+        "" => random::<24>()?.iter().map(|b| format!("{b:02x}")).collect(),
+        owner => owner.to_string(),
+    };
+    doc.prune_objects();
+    doc.compress();
+    if doc.version.as_str() < "1.7" {
+        doc.version = "1.7".into();
+    }
+    let level = dictionary! { "BaseVersion" => "1.7", "ExtensionLevel" => 8 };
+    doc.catalog_mut().map_err(unreadable)?.set("Extensions", dictionary! { "ADBE" => level });
+    let id = Object::String(random::<16>()?.to_vec(), StringFormat::Hexadecimal);
+    doc.trailer.set("ID", vec![id.clone(), id]);
+
+    let filter: Arc<dyn CryptFilter> = Arc::new(Aes256CryptFilter);
+    let state = EncryptionState::try_from(EncryptionVersion::V5 {
+        encrypt_metadata: true,
+        crypt_filters: BTreeMap::from([(b"StdCF".to_vec(), filter)]),
+        file_encryption_key: &random::<32>()?,
+        stream_filter: b"StdCF".to_vec(),
+        string_filter: b"StdCF".to_vec(),
+        owner_password: &owner,
+        user_password: open,
+        permissions: allow.permissions(),
+    })
+    .map_err(failed)?;
+    doc.encrypt(&state).map_err(failed)?;
+    Ok(())
+}
+
+/// Opens a protected PDF with a password: the one to open it, or the one of the owner. What
+/// `write` makes of it has no password any more.
+pub fn unlock(path: &Path, password: &str) -> Result<Document, Stop> {
+    let mut doc = guarded(|| {
+        Document::load_with_password(path, password).map_err(|e| match e {
+            Error::IO(e) => e.into(),
+            Error::InvalidPassword | Error::Decryption(DecryptionError::IncorrectPassword) => {
+                Stop::code("pdf_wrong_password")
+            }
+            e => unreadable(e),
+        })
+    })?;
+    let state = doc.encryption_state.as_ref().ok_or(Stop::code("pdf_not_protected"))?;
+
+    // A PDF that only has limits opens with any password: lopdf tries an empty one first. The
+    // limits are only for someone who knows the owner password to lift.
+    let mut lock = Document::with_version("2.0");
+    let id = lock.add_object(state.encode().map_err(unreadable)?);
+    lock.trailer.set("Encrypt", id);
+    if let Ok(id) = doc.trailer.get_deref(b"ID", &doc) {
+        lock.trailer.set("ID", id.clone());
+    }
+    if lock.authenticate_password("").is_ok() && lock.authenticate_password(password).is_err() {
+        return Err(Stop::code("pdf_wrong_password"));
+    }
+    doc.prune_objects();
+    with_pages(doc)
 }
 
 // --- Pages ------------------------------------------------------------------------
@@ -227,6 +344,29 @@ fn remove_metadata(object: &mut Object) {
     dict.iter_mut().for_each(|(_, value)| remove_metadata(value));
 }
 
+/// Removes the document info, XMP and the private data of apps, together with the objects that
+/// only they use. What the pages show stays.
+pub fn drop_metadata(doc: &mut Document) {
+    doc.trailer.remove(b"Info");
+    doc.objects.values_mut().for_each(remove_metadata);
+    doc.prune_objects();
+}
+
+/// The texts of the document info, and whether there is XMP metadata.
+pub fn info(doc: &Document) -> (Vec<(String, String)>, bool) {
+    let info = doc.trailer.get_deref(b"Info", doc).and_then(Object::as_dict);
+    let texts = info.into_iter().flat_map(Dictionary::iter).filter_map(|(key, value)| {
+        let text = decode_text_string(doc.dereference(value).ok()?.1).ok()?;
+        Some((String::from_utf8_lossy(key).into_owned(), text))
+    });
+    let xmp = |object: &Object| match object {
+        Object::Dictionary(dict) => dict.has(b"Metadata"),
+        Object::Stream(stream) => stream.dict.has(b"Metadata"),
+        _ => false,
+    };
+    (texts.collect(), doc.objects.values().any(xmp))
+}
+
 /// Makes the images smaller and drops unused objects. Everything else stays: text, links,
 /// bookmarks and forms.
 pub fn compress(
@@ -237,8 +377,7 @@ pub fn compress(
     ctx: &JobContext,
 ) -> Result<(), Stop> {
     if !keep_metadata {
-        doc.trailer.remove(b"Info");
-        doc.objects.values_mut().for_each(remove_metadata);
+        drop_metadata(doc);
     }
     doc.prune_objects();
     // Masks have to stay grey and exact.

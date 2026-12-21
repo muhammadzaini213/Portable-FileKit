@@ -180,6 +180,17 @@ pub fn delete_tree(path: &Path) -> io::Result<()> {
     }
 }
 
+/// How many bytes a file, or a folder with everything in it, takes. Links are not followed.
+pub fn size(path: &Path) -> u64 {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_dir() => {
+            fs::read_dir(path).map_or(0, |entries| entries.flatten().map(|e| size(&e.path())).sum())
+        }
+        Ok(meta) => meta.len(),
+        Err(_) => 0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

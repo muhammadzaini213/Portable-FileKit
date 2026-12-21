@@ -51,7 +51,7 @@ DECODERS=(
 )
 ENCODERS=(aac libmp3lame opus vorbis flac pcm_s16le libx264 libvpx_vp9 gif rawvideo)
 DEMUXERS=(mov matroska avi flv asf aiff wav w64 amr mp3 ogg flac aac ac3 mpegps mpegts gif rawvideo yuv4mpegpipe)
-MUXERS=(ipod mp3 ogg opus flac wav mp4 mov matroska webm gif rawvideo)
+MUXERS=(ipod mp3 ogg opus flac wav mp4 mov tgp matroska webm gif rawvideo)
 PARSERS=(aac aac_latm ac3 flac gif h263 h264 hevc mjpeg mpeg4video mpegaudio mpegvideo opus vorbis vp8 vp9 vc1)
 BSFS=(aac_adtstoasc h264_mp4toannexb hevc_mp4toannexb extract_extradata vp9_superframe_split)
 FILTERS=(aresample aformat anull atrim asetpts null format scale fps trim setpts transpose hflip vflip rotate palettegen paletteuse)
