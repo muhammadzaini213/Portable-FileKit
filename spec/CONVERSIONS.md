@@ -39,7 +39,8 @@ encodes from it, so any-to-any works without listing every pair.
 | `tree` | archive | ZIP, 7Z, TAR, TAR.GZ, TAR.XZ, GZ, BZ2 | ZIP (optional AES), 7Z, TAR.GZ, TAR.XZ |
 
 Decoding is listed per platform in `formats.json`: for example AVIF decode needs
-Android 12 (API 31), HEIC decode needs Android 9 (API 28).
+Android 12 (API 31), HEIC decode needs Android 9 (API 28). The desktop app has no decoder for
+either yet (#78).
 
 ## Cross-kind edges
 

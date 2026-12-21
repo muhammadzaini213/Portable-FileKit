@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
+import { imageTools } from "./images.js";
 import { askName, button, confirm, el, iconButton, openMenu, toast, toastError } from "./ui.js";
 
 const state = {
@@ -152,6 +153,7 @@ function showSelection() {
     ui.bar.replaceChildren(
       iconButton("close", t("close"), () => select([])),
       el("strong", {}, t("selected", n)),
+      ...imageTools(chosen()).map(([image, label, run]) => iconButton(image, label, run)),
       iconButton("copy", t("copy"), () => pick(false)),
       iconButton("move", t("move"), () => pick(true)),
       n === 1 ? iconButton("edit", t("rename"), rename) : "",
@@ -233,9 +235,11 @@ function itemMenu(event) {
   event.stopPropagation();
   const items = chosen();
   const one = items.length === 1 ? items[0] : null;
+  const tools = imageTools(items);
   openMenu(event.clientX, event.clientY, [
     ...(one ? [[one.is_dir ? "folder" : "file", t("open"), () => activate(one)],
       ["folder", t("reveal"), () => invoke("reveal_path", { path: one.path }).catch(toastError)], null] : []),
+    ...(tools.length ? [...tools, null] : []),
     ["copy", t("copy"), () => pick(false)],
     ["move", t("move"), () => pick(true)],
     ...(one ? [["edit", t("rename"), rename]] : []),
