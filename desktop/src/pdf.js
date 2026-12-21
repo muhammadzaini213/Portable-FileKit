@@ -1,35 +1,38 @@
 // The PDF dialogs: PDF to images, merge, split, change pages, compress, and passwords.
 import { invoke } from "@tauri-apps/api/core";
+import { compressTools } from "./compress.js";
 import { distinctNames, number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
-import { errorText, formatSize, t } from "./i18n.js";
-import { IMAGE } from "./images.js";
+import { errorText, t } from "./i18n.js";
+import { fitting, isImage, isPdf } from "./kinds.js";
 import { sheetsDialog } from "./sheets.js";
 import { el, iconButton, toastError } from "./ui.js";
 
-export const PDF = /\.pdf$/i;
 const PREVIEW_SIDE = 200;
 
-/** The tools that fit all of `files`, as menu items. */
+/** The tools for the PDFs among `files`, and Images to PDF for the images, as menu items. */
 export function pdfTools(files) {
-  const all = (pattern) => files.length > 0 && files.every((f) => !f.is_dir && pattern.test(f.name));
-  if (all(IMAGE)) return [["tool_pdf", t("tool_images_to_pdf"), () => sheetsDialog(files)]];
-  if (!all(PDF)) return [];
+  const [images, notImages] = fitting(files, isImage, "images");
+  const [pdfs, note] = fitting(files, isPdf, "pdfs");
+  const tools = images.length ? [["tool_pdf", t("tool_images_to_pdf"), () => sheetsDialog(images, notImages)]] : [];
+  if (!pdfs.length) return tools;
   return [
-    files.length > 1 && ["tool_merge", t("tool_merge_pdf"), () => mergeDialog(files)],
-    files.length === 1 && ["tool_split", t("tool_split_pdf"), () => splitDialog(files[0])],
-    files.length === 1 && ["tool_pdf", t("tool_pdf_pages"), () => pagesDialog(files[0])],
-    ["tool_image", t("tool_pdf_to_images"), () => toImagesDialog(files)],
-    ["tool_compress", t("tool_compress"), () => compressDialog(files)],
-    ["tool_lock", t("tool_protect_pdf"), () => protectDialog(files)],
-    ["tool_unlock", t("tool_unlock_pdf"), () => unlockDialog(files)],
+    ...tools,
+    pdfs.length > 1 && ["tool_merge", t("tool_merge_pdf"), () => mergeDialog(pdfs, note)],
+    pdfs.length === 1 && ["tool_split", t("tool_split_pdf"), () => splitDialog(pdfs[0], note)],
+    pdfs.length === 1 && ["tool_pdf", t("tool_pdf_pages"), () => pagesDialog(pdfs[0], note)],
+    ["tool_image", t("tool_pdf_to_images"), () => toImagesDialog(pdfs, note)],
+    ...compressTools(files),
+    ["tool_lock", t("tool_protect_pdf"), () => protectDialog(pdfs, note)],
+    ["tool_unlock", t("tool_unlock_pdf"), () => unlockDialog(pdfs, note)],
   ].filter(Boolean);
 }
 
 const paths = (files) => files.map((f) => f.path);
 
-function toImagesDialog(files) {
+function toImagesDialog(files, note) {
   sheet({
     title: t("pdf_to_images_title", files.length),
+    note,
     body: [
       el("p", { class: "note" }, t("pdf_dpi_note")),
       el("div", { class: "options" }, [72, 150, 300].map((dpi) => radio("dpi", dpi, `${dpi} dpi`, t(`pdf_dpi_${dpi}`), dpi === 150))),
@@ -40,11 +43,12 @@ function toImagesDialog(files) {
   });
 }
 
-function mergeDialog(files) {
+function mergeDialog(files, note) {
   const nameOf = distinctNames(files);
   const order = orderList(files, { row: (file) => el("span", { class: "name", title: file.path }, nameOf(file)) });
   sheet({
     title: t("pdf_merge_title", files.length),
+    note,
     body: [el("p", { class: "note" }, t("pdf_merge_note")), order.list],
     yes: t("pdf_merge"),
     submit: () => { start("merge_pdf", { sources: paths(order.items()) }); },
@@ -54,7 +58,7 @@ function mergeDialog(files) {
 /** Opens the PDF for a dialog; the number of pages, or nothing after telling the user why not. */
 const openPdf = (file) => invoke("pdf_open", { path: file.path }).catch(toastError);
 
-async function splitDialog(file) {
+async function splitDialog(file, note) {
   const count = await openPdf(file);
   if (!count) return;
   const every = el("div", { class: "fields", hidden: true }, number("every", t("pdf_split_n"), { value: Math.min(2, count), max: count, disabled: true }));
@@ -67,6 +71,7 @@ async function splitDialog(file) {
   };
   const dialog = sheet({
     title: t("tool_split_pdf"),
+    note,
     body: [
       el("p", { class: "note" }, `${file.name} · ${t("pdf_page_count", count)}`),
       el("div", { class: "options", onchange: (e) => {
@@ -92,7 +97,7 @@ async function splitDialog(file) {
   dialog.addEventListener("close", () => invoke("pdf_close"));
 }
 
-async function pagesDialog(file) {
+async function pagesDialog(file, note) {
   const count = await openPdf(file);
   if (!count) return;
   const pages = Array.from({ length: count }, (_, page) => ({ page, rotation: 0 }));
@@ -111,6 +116,7 @@ async function pagesDialog(file) {
   const order = orderList(pages, { row, removable: true });
   const dialog = sheet({
     title: t("pdf_edit_title", count),
+    note,
     body: [el("p", { class: "note" }, t("pdf_edit_note")), order.list],
     yes: t("pdf_save_copy"),
     submit: () => {
@@ -139,38 +145,14 @@ async function pagesDialog(file) {
   });
 }
 
-function compressDialog(files) {
-  const grey = el("div", { class: "options", hidden: true }, toggle("grey", t("pdf_greyscale"), null, false));
-  sheet({
-    title: t("pdf_compress_title", files.length),
-    body: [
-      el("p", { class: "note" }, t("compress_original", formatSize(files.reduce((sum, f) => sum + f.size, 0)))),
-      el("p", { class: "note" }, t("pdf_compress_note")),
-      el("div", { class: "options", onchange: (e) => (grey.hidden = e.target.value !== "low") },
-        ["high", "medium", "low"].map((id) => radio("level", id, t(`compress_${id}`), t(`pdf_compress_${id}`), id === "medium"))),
-      grey,
-      el("div", { class: "options" },
-        toggle("strip", t("strip_metadata"), t("pdf_strip_hint")),
-        toggle("keep", t("compress_keep"), t("compress_keep_hint"))),
-    ],
-    yes: t("tool_compress"),
-    submit: (form) => {
-      const level = form.get("level");
-      start("compress_pdf", {
-        sources: paths(files), level, greyscale: level === "low" && !!form.get("grey"),
-        keepMetadata: !form.get("strip"), keepOriginal: !!form.get("keep"),
-      });
-    },
-  });
-}
-
-function protectDialog(files) {
+function protectDialog(files, note) {
   const { fields: [open, owner], show } = passwords({ open: t("pdf_password_open"), owner: t("pdf_password_owner") });
   const lift = el("div", { class: "fields", hidden: true }, owner, el("p", { class: "note" }, t("pdf_password_owner_note")));
   const limits = el("div", { class: "options" }, ["print", "copy", "edit"].map((id) => toggle(id, t(`pdf_allow_${id}`))));
   limits.addEventListener("change", () => (lift.hidden = !limits.querySelector("input:not(:checked)")));
   sheet({
     title: t("pdf_protect_title", files.length),
+    note,
     body: [
       el("div", { class: "fields" }, open),
       el("h3", { class: "label" }, t("pdf_password_allow")), limits, lift, show,
@@ -189,10 +171,11 @@ function protectDialog(files) {
   });
 }
 
-function unlockDialog(files) {
+function unlockDialog(files, note) {
   const { fields, show } = passwords({ password: t("pdf_password_current") });
   sheet({
     title: t("pdf_unlock_title", files.length),
+    note,
     body: [el("div", { class: "fields" }, fields), show, el("p", { class: "note" }, t("pdf_unlock_note"))],
     yes: t("pdf_unlock"),
     submit: (form) => {

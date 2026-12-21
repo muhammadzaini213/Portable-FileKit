@@ -34,8 +34,7 @@ import id.filekit.app.ui.ConvertFlow
 import id.filekit.app.core.plugins.PluginInstaller
 import id.filekit.app.core.plugins.Plugins
 import id.filekit.app.ui.CompressDialog
-import id.filekit.app.core.compress.CompressTask
-import id.filekit.app.core.pdf.CompressPdfTask
+import id.filekit.app.core.compress.CompressAllTask
 import id.filekit.app.core.pdf.ImagesToPdfTask
 import id.filekit.app.core.pdf.MergePdfTask
 import id.filekit.app.core.pdf.PdfEditTask
@@ -116,10 +115,7 @@ class MainActivity : BaseActivity() {
     private val compressDialog by lazy {
         CompressDialog(this) { sources, options ->
             files?.clearSelection()
-            val registry = Registry.get(this)
-            val pdfs = sources.filter { registry.formatOf(it)?.id == "pdf" }
-            if (pdfs.isNotEmpty()) submit(CompressPdfTask(registry, pdfs, options, root))
-            else submit(CompressTask(registry, sources, options, root))
+            submit(CompressAllTask.of(Registry.get(this), sources, options, root))
         }
     }
     private val imagesToPdf by lazy {
@@ -426,14 +422,7 @@ class MainActivity : BaseActivity() {
         when (id) {
             "convert" -> convertFlow.start(picked)
             "images" -> imageTools.start(picked)
-            "compress" -> {
-                val kinds = picked.filter { it.isFile }.mapNotNull { Registry.get(this).formatOf(it)?.kind }
-                when {
-                    "video" in kinds -> videoDialog.start(picked)
-                    "audio" in kinds -> audioDialog.start(picked)
-                    else -> compressDialog.start(picked)
-                }
-            }
+            "compress" -> compressDialog.start(picked)
             "audio" -> audioDialog.start(picked)
             "video" -> videoDialog.start(picked)
             "metadata" -> metadataDialog.start(picked)

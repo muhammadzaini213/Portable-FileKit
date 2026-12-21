@@ -12,12 +12,12 @@ export function distinctNames(files) {
   return (file) => (several ? `${folder(file).split(/[\\/]/).pop()}/${file.name}` : file.name);
 }
 
-/** A dialog with a form. `submit` returns a problem to show, or nothing to close it; it may
+/** A dialog with a form; `note` goes under the title. `submit` returns a problem to show, or nothing to close it; it may
  * be async. Without `yes` the form only has a button to close it. */
-export function sheet({ title, body, yes, submit }) {
+export function sheet({ title, note, body, yes, submit }) {
   const problem = el("p", { class: "problem", role: "alert" });
   const go = yes && el("button", { class: "btn primary" }, yes);
-  const form = el("form", {}, el("h2", {}, title), body, problem,
+  const form = el("form", {}, el("h2", {}, title), note && el("p", { class: "note skipped" }, note), body, problem,
     el("div", { class: "actions" }, button(t("cancel"), () => dialog.close()), go));
   const dialog = el("dialog", { class: "dialog sheet" }, form);
   form.addEventListener("submit", async (event) => {

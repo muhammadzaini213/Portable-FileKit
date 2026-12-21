@@ -100,6 +100,7 @@ tools come to both platforms together:
 |---|---|---|
 | `v1.8.0` | several images per PDF sheet, with paper, layout, margins and a preview | #96 |
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
+| `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 
 ## After v1.0
 

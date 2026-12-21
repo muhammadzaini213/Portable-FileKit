@@ -194,7 +194,7 @@ wait=60 check "WebM" media "$music/clip (converted).webm" "vp9,1280,720 opus" 4
 tool 3 2; keys Down Down Down Down; shot 06s-gif # clip (audio).m4a, clip (converted).webm, clip (trimmed).mp4, clip.mp4
 keys Return; wait=30 check "GIF" film "$music/clip (converted).gif" "gif,480,270"
 shot 06t-media-results
-tool 4 3; shot 06u-metadata # clip (audio).m4a, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4
+tool 4 4; shot 06u-metadata # clip (audio).m4a, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4
 keys Return; check "remove metadata" media "$music/clip (clean).mp4" "h264,1280,720 aac" 4
 [[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (clean).mp4") != *Secret* ]] || fail "the title is still in the clean file"
 keys BackSpace; sleep 1
@@ -208,6 +208,17 @@ keys F5; sleep 1; tool 5 2; shot 06v-folder-tools
 keys Tab Tab Return; sleep 2; shot 06w-folder-compress
 keys Return; check "compress in a folder" smaller "$HOME/Trip/photo (compressed).jpg" "$HOME/photo.jpg"
 check "compress in a subfolder" smaller "$HOME/Trip/Day 1/photo (compressed).jpg" "$HOME/photo.jpg"
+
+# Different kinds selected together: Compress takes all of them, and says what it skips.
+mv "$HOME/Trip/Day 1" "$work/day"; rm "$HOME/Trip/photo (compressed).jpg"
+cp "$music/song.wav" "$HOME/Trip/"; echo note > "$HOME/Trip/note.txt"
+click 500 160; keys Home Down Down Down Down Down Return; sleep 1 # note.txt, photo.jpg, scans.pdf, song.wav
+click 500 160; keys ctrl+a; click 500 198 3; shot 06x-mixed-menu
+keys Escape; tool 1 1; shot 06y-mixed-compress
+keys Return; check "compress a photo with others" smaller "$HOME/Trip/photo (compressed).jpg" "$HOME/photo.jpg"
+check "compress audio with others" media "$HOME/Trip/song (compressed).m4a" "aac" 3
+shot 06z-mixed-results
+keys BackSpace; sleep 1
 mv "$HOME/Trip" "$work/trip"; keys F5; sleep 1
 
 click 500 260 3; shot 06-menu

@@ -2,28 +2,29 @@
 // fit each kind, with the number of files they will use.
 import { invoke } from "@tauri-apps/api/core";
 import { archiveTools, isArchive } from "./archives.js";
+import { compressTools } from "./compress.js";
 import { sheet, toggle } from "./forms.js";
 import { icon } from "./icons.js";
 import { errorText, t } from "./i18n.js";
-import { COMPRESSIBLE, IMAGE, imageTools } from "./images.js";
-import { AUDIO, VIDEO, mediaTools } from "./media.js";
+import { imageTools } from "./images.js";
+import { isAudio, isCompressible, isImage, isOffice, isPdf, isVideo } from "./kinds.js";
+import { mediaTools } from "./media.js";
 import { isCleanable, metadataTools } from "./metadata.js";
-import { OFFICE, officeTools } from "./office.js";
-import { PDF, pdfTools } from "./pdf.js";
+import { officeTools } from "./office.js";
+import { pdfTools } from "./pdf.js";
 import { el } from "./ui.js";
 
-const named = (pattern) => (file) => pattern.test(file.name);
-
 /** Every kind, which files belong to it, and its tools. A file may fit two rows, such as a photo
- * that can be edited and also compressed. */
+ * that can be edited and also be compressed together with the PDFs. */
 const KINDS = [
-  ["images", named(IMAGE), (files) => [...imageTools(files), ...pdfTools(files)]],
-  // Not every image can be compressed; the row above has the tool if all of them can.
-  ["compressible", named(COMPRESSIBLE), (files, all) => (all.filter(named(IMAGE)).length > files.length ? imageTools(files).filter(([id]) => id === "tool_compress") : [])],
-  ["pdfs", named(PDF), pdfTools],
-  ["audio", named(AUDIO), mediaTools],
-  ["videos", named(VIDEO), mediaTools],
-  ["office", named(OFFICE), officeTools],
+  ["images", isImage, (files) => [...imageTools(files), ...pdfTools(files)]],
+  ["pdfs", isPdf, pdfTools],
+  ["audio", isAudio, (files) => [...mediaTools(files), ...compressTools(files)]],
+  ["videos", isVideo, (files) => [...mediaTools(files), ...compressTools(files)]],
+  // Everything in one job, if there is more than one kind; else the row of the kind has the tool.
+  ["compressible", isCompressible, (files) =>
+    ([isImage, isPdf, isAudio, isVideo].some((is) => files.every(is)) ? [] : compressTools(files))],
+  ["office", isOffice, officeTools],
   ["archives", isArchive, (files) => archiveTools(files).filter(([id]) => id !== "tool_archive")],
   ["metadata", isCleanable, metadataTools],
 ];
@@ -57,7 +58,7 @@ function foldersDialog(items) {
     const used = new Set();
     const rows = KINDS.map(([kind, fits, tools]) => {
       const mine = files.filter(fits);
-      const list = mine.length ? tools(mine, files) : [];
+      const list = mine.length ? tools(mine) : [];
       if (!list.length) return null;
       mine.forEach((f) => used.add(f.path));
       return el("section", {}, el("h3", { class: "label" }, t(`folders_${kind}`, mine.length)),

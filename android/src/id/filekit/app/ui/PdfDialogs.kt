@@ -68,9 +68,9 @@ class PdfToImagesDialog(
         val pdfs = files.filter { it.isFile && isPdf(activity, it) }
         val skipped = files.size - pdfs.size
         if (pdfs.isEmpty()) return pdfToast(activity, activity.getString(R.string.pdf_only_none))
-        if (skipped > 0) pdfToast(activity, activity.resources.getQuantityString(R.plurals.pdf_only_skipped, skipped, skipped))
         var dpi = 150
         val body = pdfBody(activity)
+        activity.skippedNote(skipped, R.plurals.pdf_only_skipped)?.let(body::addView)
         body.addView(pdfMuted(activity, activity.getString(R.string.pdf_dpi_note)))
         body.addView(activity.sectionLabel(activity.getString(R.string.pdf_dpi)))
         body.addView(activity.chipGroup(listOf("72", "150", "300"), 1) { dpi = listOf(72, 150, 300)[it] })
@@ -92,8 +92,8 @@ class MergePdfDialog(
         val pdfs = files.filter { it.isFile && isPdf(activity, it) }
         val skipped = files.size - pdfs.size
         if (pdfs.size < 2) return pdfToast(activity, activity.getString(R.string.pdf_merge_none))
-        if (skipped > 0) pdfToast(activity, activity.resources.getQuantityString(R.plurals.pdf_only_skipped, skipped, skipped))
         val body = pdfBody(activity)
+        activity.skippedNote(skipped, R.plurals.pdf_only_skipped)?.let(body::addView)
         body.addView(pdfMuted(activity, activity.getString(R.string.pdf_merge_order)))
         val nameOf = FolderFiles.names(pdfs)
         pdfs.forEachIndexed { i, f ->
@@ -130,6 +130,7 @@ class SplitPdfDialog(
         if (count <= 0) return pdfToast(activity, activity.getString(R.string.job_error_pdf_unreadable))
         var mode = SplitPdfTask.Mode.EACH
         val body = pdfBody(activity)
+        activity.skippedNote(files.size - 1, R.plurals.pdf_only_skipped)?.let(body::addView)
         body.addView(pdfMuted(activity, activity.resources.getQuantityString(R.plurals.pdf_page_count, count, count)))
         body.addView(activity.sectionLabel(activity.getString(R.string.pdf_split_mode)))
         val everyInput = pdfNumber(activity, activity.getString(R.string.pdf_split_n)).apply {
@@ -296,14 +297,12 @@ class PdfCompressDialog(
     private val activity: Activity,
     private val onCompress: (files: List<File>, options: CompressOptions) -> Unit,
 ) {
-    fun start(files: List<File>) {
-        val pdfs = files.filter { it.isFile && isPdf(activity, it) }
-        val skipped = files.size - pdfs.size
-        if (pdfs.isEmpty()) return pdfToast(activity, activity.getString(R.string.pdf_only_none))
-        if (skipped > 0) pdfToast(activity, activity.resources.getQuantityString(R.plurals.pdf_only_skipped, skipped, skipped))
+    /** [skipped] files were selected too, but cannot be compressed. */
+    fun start(pdfs: List<File>, skipped: Int) {
         val ctx = activity
         var level = Level.MEDIUM
         val body = pdfBody(ctx)
+        ctx.skippedNote(skipped, R.plurals.compress_skipped)?.let(body::addView)
         body.addView(pdfMuted(ctx, ctx.getString(R.string.pdf_compress_note)))
         body.addView(ctx.sectionLabel(ctx.getString(R.string.compress_level)))
         val cards = mutableMapOf<Level, LinearLayout>()

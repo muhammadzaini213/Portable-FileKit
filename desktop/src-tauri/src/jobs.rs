@@ -99,6 +99,11 @@ impl<'a> JobContext<'a> {
         Self { workspace, cancelled, report }
     }
 
+    /// The same job with its own progress, for a task that runs other tasks.
+    pub fn part<'b>(&'b self, report: &'b dyn Fn(Progress)) -> JobContext<'b> {
+        JobContext { workspace: self.workspace, cancelled: self.cancelled, report }
+    }
+
     /// Call often: for every file and every chunk.
     pub fn check_cancelled(&self) -> Result<(), Cancelled> {
         if self.cancelled.load(Ordering::Relaxed) {

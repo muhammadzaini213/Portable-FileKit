@@ -26,11 +26,10 @@ class ImageToolsDialog(
         val images = files.filter { it.isFile && registry.formatOf(it)?.kind == "image" }
         val others = files.size - images.size
         if (images.isEmpty()) return toast(activity.getString(R.string.image_tools_none))
-        if (others > 0) toast(activity.resources.getQuantityString(R.plurals.image_tools_skipped, others, others))
-        show(images, images.any { registry.formatOf(it)?.id == "gif" })
+        show(images, others, images.any { registry.formatOf(it)?.id == "gif" })
     }
 
-    private fun show(images: List<File>, hasGif: Boolean) {
+    private fun show(images: List<File>, skipped: Int, hasGif: Boolean) {
         val ctx = activity
         var resize = ImageEdit.Resize.NONE
         var aspect = 0
@@ -42,6 +41,8 @@ class ImageToolsDialog(
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(20), ctx.dp(4), ctx.dp(20), ctx.dp(8))
         }
+
+        ctx.skippedNote(skipped, R.plurals.image_tools_skipped)?.let(body::addView)
 
         // Resize
         val sizeInput = EditText(ctx).apply {

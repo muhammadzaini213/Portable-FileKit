@@ -1,6 +1,7 @@
 // The archive dialogs: make an archive, extract archives, and convert them to another kind.
 import { passwords, radio, sheet, start } from "./forms.js";
 import { t } from "./i18n.js";
+import { fitting } from "./kinds.js";
 import { el } from "./ui.js";
 
 const ARCHIVE = /\.(zip|7z|tar|tgz|txz|gz|xz|bz2)$/i;
@@ -10,12 +11,13 @@ const EXTENSIONS = { zip: /\.zip$/i, "7z": /\.7z$/i, tar: /\.tar$/i, "tar.gz": /
 /** A lone XZ file (not a TAR) is not supported. */
 export const isArchive = (file) => !file.is_dir && ARCHIVE.test(file.name) && (!/\.xz$/i.test(file.name) || EXTENSIONS["tar.xz"].test(file.name));
 
-/** The tools that fit all of `files`, as menu items. */
+/** The tools for the archives among `files`, and Archive for all of them, as menu items. */
 export function archiveTools(files) {
   if (!files.length) return [];
+  const [archives, note] = fitting(files, isArchive, "archives");
   return [
-    ...(files.every(isArchive)
-      ? [["tool_unarchive", t("tool_extract"), () => extractDialog(files)], ["tool_convert", t("tool_convert"), () => convertDialog(files)]]
+    ...(archives.length
+      ? [["tool_unarchive", t("tool_extract"), () => extractDialog(archives, note)], ["tool_convert", t("tool_convert_archives"), () => convertDialog(archives, note)]]
       : []),
     ["tool_archive", t("tool_zip"), () => createDialog(files)],
   ];
@@ -54,19 +56,21 @@ function createDialog(files) {
   });
 }
 
-function extractDialog(files) {
+function extractDialog(files, note) {
   sheet({
     title: t("extract_title", files.length),
+    note,
     body: [el("p", { class: "note" }, t("extract_note")), passwordField(t("extract_password"))],
     yes: t("tool_extract"),
     submit: (form) => { start("extract_archives", { sources: paths(files), password: form.get("password") }); },
   });
 }
 
-function convertDialog(files) {
+function convertDialog(files, note) {
   const ids = Object.keys(NAMES).filter((id) => !files.every((f) => EXTENSIONS[id].test(f.name)));
   sheet({
     title: t("convert_to"),
+    note,
     body: [options("to", ids, (id) => NAMES[id]), el("p", { class: "note" }, t("archive_convert_note"))],
     yes: t("tool_convert"),
     submit: (form) => { start("convert_archives", { sources: paths(files), to: form.get("to") }); },

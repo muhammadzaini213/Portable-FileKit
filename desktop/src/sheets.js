@@ -16,7 +16,7 @@ const GAP = 5;
 
 const stem = (name) => name.replace(/\.[^.]+$/, "");
 
-export async function sheetsDialog(files) {
+export async function sheetsDialog(files, note) {
   const sizes = await invoke("image_sizes", { paths: files.map((f) => f.path) });
   // One that cannot be read stays in the list; the job names it.
   const images = files.map((file, i) => ({ file, size: sizes[i] ?? [1, 1], turns: 0 }));
@@ -134,6 +134,7 @@ export async function sheetsDialog(files) {
   countChanged();
   const dialog = sheet({
     title: t("pdf_images_title", files.length),
+    note,
     body: el("div", { class: "columns" },
       el("div", { class: "settings" },
         el("div", { class: "fields" }, perSheet, el("div", { class: "chips" }, chips), paper),

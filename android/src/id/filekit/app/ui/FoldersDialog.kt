@@ -11,7 +11,7 @@ import id.filekit.app.R
 import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.Tools
 import id.filekit.app.core.archive.ArchiveOps
-import id.filekit.app.core.compress.ImageCompression
+import id.filekit.app.core.compress.CompressAllTask
 import id.filekit.app.core.convert.Format
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.meta.Metadata
@@ -99,17 +99,19 @@ class FoldersDialog(private val activity: Activity, private val onTool: (id: Str
         val formats = files.associateWith(registry::formatOf)
         fun those(fits: (Format) -> Boolean) = files.filter { formats[it]?.let(fits) == true }
         val images = those { it.kind == "image" }
-        val compressible = those { it.id in ImageCompression.SUPPORTED }
         val pdfs = those { it.id == "pdf" }
-        val all = compressible.size == images.size
+        val audio = those { it.kind == "audio" }
+        val videos = those { it.kind == "video" }
+        val compressible = files.filterTo(LinkedHashSet()) { CompressAllTask.partOf(registry, it) != null }
+        // Everything in one job, if there is more than one kind; else the row of the kind has the tool.
+        val mixed = listOf(images, pdfs, audio, videos).none { it.toSet().containsAll(compressible) }
         return listOf(
-            Kind(R.plurals.folders_images, images, listOfNotNull("convert", "compress".takeIf { all }, "images", "images_to_pdf")),
-            // Not every image can be compressed; the row above has the tool if all of them can.
-            Kind(R.plurals.folders_compressible, if (all) emptyList() else compressible, listOf("compress")),
+            Kind(R.plurals.folders_images, images, listOfNotNull("convert", "compress".takeIf { images.any(compressible::contains) }, "images", "images_to_pdf")),
             Kind(R.plurals.folders_pdfs, pdfs, (if (pdfs.size == 1) listOf("split_pdf", "pdf_pages") else listOf("merge_pdf")) +
                 listOf("pdf_to_images", "compress", "protect_pdf", "unlock_pdf")),
-            Kind(R.plurals.folders_audio, those { it.kind == "audio" }, listOf("audio")),
-            Kind(R.plurals.folders_videos, those { it.kind == "video" }, listOf("video")),
+            Kind(R.plurals.folders_audio, audio, listOf("audio", "compress")),
+            Kind(R.plurals.folders_videos, videos, listOf("video", "compress")),
+            Kind(R.plurals.folders_compressible, if (mixed) compressible.toList() else emptyList(), listOf("compress")),
             Kind(R.plurals.folders_archives, those { it.kind == "archive" && ArchiveOps.formatOf(it.id) != null }, listOf("extract", "convert")),
             Kind(R.plurals.folders_metadata, those { Metadata.supports(it.id) }, listOf("metadata")),
         ).filter { it.files.isNotEmpty() }

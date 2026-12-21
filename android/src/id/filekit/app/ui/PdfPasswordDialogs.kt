@@ -85,6 +85,7 @@ class ProtectPdfDialog(
             allowed = p
             ownerPart.visibility = if (p == PdfPermissions()) View.GONE else View.VISIBLE
         }
+        a.skippedNote(files.size - pdfs.size, R.plurals.pdf_only_skipped)?.let(body::addView)
         body.addView(open)
         body.addView(a.sectionLabel(a.getString(R.string.pdf_password_allow)))
         body.addView(check(a, R.string.pdf_allow_print, true) { limit(allowed.copy(print = it)) })
@@ -127,6 +128,7 @@ class UnlockPdfDialog(
         if (pdfs.isEmpty()) return toast(a, R.string.pdf_password_none)
         val body = body(a)
         val password = input(a, R.string.pdf_password_current)
+        a.skippedNote(files.size - pdfs.size, R.plurals.pdf_only_skipped)?.let(body::addView)
         body.addView(password)
         body.addView(showPasswords(a, password))
         body.addView(note(a, R.string.pdf_unlock_note))

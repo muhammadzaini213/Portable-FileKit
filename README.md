@@ -38,6 +38,8 @@
 
 **One version everywhere:** `VERSION` holds `MAJOR.MINOR.PATCH+BUILD_COUNT` — `scripts/version.py` writes it into every manifest.
 
+**Mixed selections:** a tool is offered as soon as one selected file fits it, and says how many it skips and why. Compress takes images, PDFs, audio and video in one job at one High / Medium / Low level.
+
 **Whole folders:** select folders and FileKit counts what is inside, subfolders included, then offers the tools for each kind of file. Results are saved next to the originals, so the folders stay as they are.
 
 **PDF:** make a PDF from images, with 1 to 30 on a sheet (A4, F4/Folio, Letter, Legal, A3, A5 or as large as the image; layout, margins and a live preview), turn PDF pages into PNG images (72 / 150 / 300 dpi; on desktop also JPG and WebP), merge PDFs, split or extract pages, and reorder, rotate or delete pages with thumbnails. Compress PDFs at High / Medium / Low: images are resampled and recompressed, text and vectors stay as they are.

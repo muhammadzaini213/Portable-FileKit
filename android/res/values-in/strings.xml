@@ -132,6 +132,7 @@
     <string name="convert">Konversi</string>
     <string name="convert_to">Konversi ke…</string>
     <string name="convert_pick_files">Pilih file di sini, lalu ketuk Konversi.</string>
+    <string name="convert_which">Konversi file yang mana?</string>
     <string name="convert_none">File ini belum bisa dikonversi ke format apa pun.</string>
     <string name="convert_unknown">Tidak didukung: %1$s</string>
     <string name="convert_lossy_tag">kualitas sedikit turun</string>
@@ -185,10 +186,12 @@
     <!-- Kompres -->
     <string name="compress">Kompres</string>
     <string name="compress_pick_files">Pilih gambar, PDF, audio, atau video di sini, lalu ketuk ⋮ › Kompres.</string>
-    <string name="compress_none">Untuk sekarang hanya gambar, PDF, audio, dan video yang bisa dikompres.</string>
+    <string name="compress_none">Hanya JPG, PNG, WebP, PDF, audio, dan video yang bisa dikompres.</string>
     <plurals name="compress_skipped">
-        <item quantity="other">%1$d file dilewati: untuk sekarang hanya gambar, PDF, audio, dan video.</item>
+        <item quantity="other">%1$d file dilewati: hanya JPG, PNG, WebP, PDF, audio, dan video yang bisa dikompres.</item>
     </plurals>
+    <string name="compress_media_note">Audio menjadi M4A dan video menjadi MP4, tanpa metadatanya.</string>
+    <string name="compress_strip_hint">Untuk gambar dan PDF: lokasi, kamera, pembuat, dan komentar</string>
     <plurals name="compress_title">
         <item quantity="other">Kompres %1$d file</item>
     </plurals>
@@ -612,7 +615,7 @@
         <item quantity="other">%1$d gambar</item>
     </plurals>
     <plurals name="folders_compressible">
-        <item quantity="other">%1$d JPG, PNG, dan WebP</item>
+        <item quantity="other">%1$d file untuk dikompres sekaligus</item>
     </plurals>
     <plurals name="folders_pdfs">
         <item quantity="other">%1$d PDF</item>

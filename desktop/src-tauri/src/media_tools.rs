@@ -28,6 +28,8 @@ pub struct MediaTask {
     /// What the sources are.
     pub kind: Kind,
     pub settings: Settings,
+    /// Compress: a result that is not smaller is not kept.
+    pub shrink: bool,
     /// Without it the original stays; with it, the original goes there and the result takes its name.
     pub trash: Option<Arc<Mutex<Trash>>>,
 }
@@ -113,14 +115,14 @@ impl MediaTask {
         let suffix = match () {
             () if from_video => "audio",
             () if self.settings.trims() => "trimmed",
-            () if same_format => "compressed",
+            () if self.shrink || same_format => "compressed",
             () => "converted",
         };
         let result = format!("{} ({suffix}).{}", outputs::stem(source), to.extension());
         let mut made = Made::Whole;
         let output = outputs::create_at(source, &result, |target| {
             made = media::convert(source, target, &info, &self.settings, from_video, workspace, tick)?;
-            if same && !matches!(to, Target::Wav | Target::Flac) {
+            if self.shrink || same && !matches!(to, Target::Wav | Target::Flac) {
                 let size = |path| fs::metadata(path).map(|m| m.len());
                 if made == Made::Whole && size(target)? >= size(source)? {
                     return Err(Stop::code("not_smaller"));
@@ -148,7 +150,13 @@ mod tests {
 
     fn task(sources: &[&PathBuf], kind: Kind, to: Target) -> MediaTask {
         let settings = Settings { to, level: Level::Medium, mono: false, start: 0.0, end: 0.0 };
-        MediaTask { sources: sources.iter().map(|p| p.to_path_buf()).collect(), kind, settings, trash: None }
+        MediaTask {
+            sources: sources.iter().map(|p| p.to_path_buf()).collect(),
+            kind,
+            settings,
+            shrink: false,
+            trash: None,
+        }
     }
 
     fn run(mut task: MediaTask) -> JobResult {

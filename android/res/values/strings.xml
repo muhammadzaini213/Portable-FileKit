@@ -138,6 +138,7 @@
     <string name="convert">Convert</string>
     <string name="convert_to">Convert to…</string>
     <string name="convert_pick_files">Select files here, then tap Convert.</string>
+    <string name="convert_which">Convert which files?</string>
     <string name="convert_none">These files cannot be converted to anything yet.</string>
     <string name="convert_unknown">Not supported: %1$s</string>
     <string name="convert_lossy_tag">some quality lost</string>
@@ -196,11 +197,13 @@
     <!-- Compress -->
     <string name="compress">Compress</string>
     <string name="compress_pick_files">Select images, PDFs, audio or video here, then tap ⋮ › Compress.</string>
-    <string name="compress_none">Only images, PDFs, audio and video can be compressed for now.</string>
+    <string name="compress_none">Only JPG, PNG, WebP, PDF, audio and video can be compressed.</string>
     <plurals name="compress_skipped">
-        <item quantity="one">%1$d file is skipped: only images, PDFs, audio and video for now.</item>
-        <item quantity="other">%1$d files are skipped: only images, PDFs, audio and video for now.</item>
+        <item quantity="one">%1$d file is skipped: only JPG, PNG, WebP, PDF, audio and video can be compressed.</item>
+        <item quantity="other">%1$d files are skipped: only JPG, PNG, WebP, PDF, audio and video can be compressed.</item>
     </plurals>
+    <string name="compress_media_note">Audio becomes M4A and video becomes MP4, without their metadata.</string>
+    <string name="compress_strip_hint">For images and PDFs: location, camera, author and comments</string>
     <plurals name="compress_title">
         <item quantity="one">Compress %1$d file</item>
         <item quantity="other">Compress %1$d files</item>
@@ -660,8 +663,8 @@
         <item quantity="other">%1$d images</item>
     </plurals>
     <plurals name="folders_compressible">
-        <item quantity="one">%1$d JPG, PNG or WebP</item>
-        <item quantity="other">%1$d JPG, PNG and WebP</item>
+        <item quantity="one">%1$d file to compress</item>
+        <item quantity="other">%1$d files to compress together</item>
     </plurals>
     <plurals name="folders_pdfs">
         <item quantity="one">%1$d PDF</item>

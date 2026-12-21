@@ -13,6 +13,9 @@ import android.widget.TextView
 import id.filekit.app.R
 import id.filekit.app.core.FileEntry
 import id.filekit.app.core.FileRepository
+import id.filekit.app.core.archive.ArchiveOps
+import id.filekit.app.core.compress.CompressAllTask
+import id.filekit.app.core.meta.Metadata
 import id.filekit.app.core.convert.Registry
 import java.io.File
 
@@ -210,32 +213,35 @@ class FilesView(
         val files = selectedFiles()
         val single = files.singleOrNull()
         val registry = Registry.get(context)
-        val formats = files.map { registry.formatOf(it)?.id }
-        val pdfCount = formats.count { it == "pdf" }
-        val hasImage = files.any { registry.formatOf(it)?.kind == "image" }
-        val hasArchive = files.any { registry.formatOf(it)?.kind == "archive" }
-        val hasAudio = files.any { registry.formatOf(it)?.kind == "audio" }
-        val hasVideo = files.any { registry.formatOf(it)?.kind == "video" }
+        // A tool is offered if at least one file fits it; its dialog says what it skips.
+        val formats = files.mapNotNull { registry.formatOf(it) }
+        val pdfCount = formats.count { it.id == "pdf" }
+        val hasImage = formats.any { it.kind == "image" }
+        val hasArchive = formats.any { it.kind == "archive" && ArchiveOps.formatOf(it.id) != null }
+        val hasAudio = formats.any { it.kind == "audio" }
+        val hasVideo = formats.any { it.kind == "video" }
         PopupMenu(context, moreButton).apply {
             menu.add(0, 1, 0, R.string.select_all)
             if (files.any { it.isDirectory }) menu.add(0, 18, 1, R.string.tool_folders)
             else {
-                menu.add(0, 5, 1, R.string.tool_compress)
-                menu.add(0, 4, 1, R.string.tool_images)
-                if (hasImage) menu.add(0, 6, 1, R.string.tool_images_to_pdf)
+                if (files.any { CompressAllTask.partOf(registry, it) != null }) menu.add(0, 5, 1, R.string.tool_compress)
+                if (hasImage) {
+                    menu.add(0, 4, 1, R.string.tool_images)
+                    menu.add(0, 6, 1, R.string.tool_images_to_pdf)
+                }
                 if (pdfCount >= 2) menu.add(0, 7, 1, R.string.tool_merge_pdf)
-                if (single != null && formats.firstOrNull() == "pdf") {
+                if (pdfCount == 1) {
                     menu.add(0, 8, 1, R.string.tool_split_pdf)
                     menu.add(0, 9, 1, R.string.tool_pdf_pages)
-                    menu.add(0, 10, 1, R.string.tool_pdf_to_images)
                 }
                 if (pdfCount >= 1) {
+                    menu.add(0, 10, 1, R.string.tool_pdf_to_images)
                     menu.add(0, 16, 1, R.string.tool_protect_pdf)
                     menu.add(0, 17, 1, R.string.tool_unlock_pdf)
                 }
                 if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
                 if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
-                menu.add(0, 15, 2, R.string.tool_metadata)
+                if (formats.any { Metadata.supports(it.id) }) menu.add(0, 15, 2, R.string.tool_metadata)
             }
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)

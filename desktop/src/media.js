@@ -2,10 +2,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { radio, sheet, start, toggle } from "./forms.js";
 import { has, t } from "./i18n.js";
+import { fitting, isAudio, isVideo } from "./kinds.js";
 import { el } from "./ui.js";
 
-export const AUDIO = /\.(m4a|aac|mp3|ogg|oga|opus|flac|wav|amr|wma|aiff?)$/i;
-export const VIDEO = /\.(mp4|m4v|mkv|mov|webm|3gp|avi|flv)$/i;
 const NAMES = { m4a: "M4A (AAC)", mp3: "MP3", opus: "Opus", ogg: "Ogg Vorbis", flac: "FLAC", wav: "WAV" };
 const LOSSLESS = ["flac", "wav"];
 /** kbps for High, Medium and Low. */
@@ -13,19 +12,20 @@ const BITRATES = { opus: [160, 96, 48] };
 const LEVELS = ["high", "medium", "low"];
 const FILMS = ["mp4", "mkv", "mov", "webm", "gif"];
 
-/** The tools that fit all of `files`, as menu items. */
+/** The tools for the audio and video files among `files`, as menu items. */
 export function mediaTools(files) {
-  const all = (pattern) => files.length > 0 && files.every((f) => !f.is_dir && pattern.test(f.name));
+  const [audio, notAudio] = fitting(files, isAudio, "audio");
+  const [videos, notVideo] = fitting(files, isVideo, "videos");
   return [
-    all(AUDIO) && ["tool_audio", t("tool_audio"), () => audioDialog(files)],
-    all(VIDEO) && ["tool_video", t("tool_video"), () => videoDialog(files)],
+    audio.length > 0 && ["tool_audio", t("tool_audio"), () => audioDialog(audio, notAudio)],
+    videos.length > 0 && ["tool_video", t("tool_video"), () => videoDialog(videos, notVideo)],
   ].filter(Boolean);
 }
 
 const paths = (files) => files.map((f) => f.path);
 const keepSwitch = () => el("div", { class: "options" }, toggle("keep", t("compress_keep"), t("compress_keep_hint")));
 
-function audioDialog(files) {
+function audioDialog(files, note) {
   const hint = (id, i) => `${BITRATES[id]?.[i] ?? [256, 128, 64][i]} kbps · ${t(`audio_${LEVELS[i]}_hint`)}`;
   const levels = el("div", { class: "options" });
   const mono = el("div", { class: "options", hidden: true }, toggle("mono", t("audio_mono"), t("audio_mono_hint"), false));
@@ -46,6 +46,7 @@ function audioDialog(files) {
   update();
   sheet({
     title: t("audio_title", files.length),
+    note,
     body: [formats, quality, keepSwitch()],
     yes: t("tool_convert"),
     submit: (form) => {
@@ -70,7 +71,7 @@ export function formatLength(seconds) {
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-function videoDialog(files) {
+function videoDialog(files, note) {
   let length = 0; // of the only file, once it is known
   const time = (name) => el("label", { class: "field" }, t(`video_trim_${name}`),
     el("input", { class: "input", name, autocomplete: "off", spellcheck: "false" }));
@@ -100,6 +101,7 @@ function videoDialog(files) {
   }
   sheet({
     title: t("video_title", files.length),
+    note,
     body: [outputs, quality,
       el("h3", { class: "label" }, t("video_trim")),
       el("div", { class: "fields" }, known, time("start"), time("end")),
