@@ -78,6 +78,21 @@ around `+18`.
 - Android only. The desktop app gets the same tools in later releases; its open issues stay in
   their milestones.
 
+## Desktop catches up
+
+After `v1.0.0` the desktop app gets what Android already has, one group per `MINOR` release and
+with the same options. New tools for both platforms come after that.
+
+| Version | Desktop gets | Issues |
+|---|---|---|
+| `v1.1.0` | home, languages, themes, file manager, jobs | #3 #4 #5 #6 #7 #45 |
+| `v1.2.0` | images: convert, edit, compress, batch | #9 #10 #11 #12 #13 #14 |
+| `v1.3.0` | PDF: images to PDF and back, merge, split, pages, compress | #15 #16 #17 #18 |
+| `v1.4.0` | archives | #19 #20 #21 |
+| `v1.5.0` | audio and video | #22 #23 #24 |
+| `v1.6.0` | plugins and installed tools | #26 #27 #28 |
+| `v1.7.0` | PDF passwords, metadata, clear data, fuzz tests | #29 #30 #31 #32 |
+
 ## After v1.0
 
 In rough order of value:

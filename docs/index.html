@@ -210,7 +210,7 @@
     <div class="wrap">
       <div class="label">Features</div>
       <h2 class="title">Fifteen tools, one app</h2>
-      <p class="lead">FileKit does the file jobs you would normally need several apps or an upload site for. All of these work on Android today; the desktop app only browses folders so far.</p>
+      <p class="lead">FileKit does the file jobs you would normally need several apps or an upload site for. All of these work on Android today; the desktop app is a file manager so far, and gets the tools next.</p>
       <div class="grid3">
         <div class="card feature">
           <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
@@ -330,7 +330,7 @@
         <div class="card dl">
           <h3>Windows, macOS, Linux</h3>
           <p class="req">Early preview, 64-bit</p>
-          <p class="what">Only browses folders so far; the tools follow. Not signed, so Windows and macOS warn before the first start.</p>
+          <p class="what">A file manager so far; the tools follow. Not signed, so Windows and macOS warn before the first start.</p>
           <div class="files" data-files="desktop"></div>
         </div>
       </div>
@@ -342,16 +342,16 @@
     <div class="wrap">
       <div class="label">Platforms</div>
       <h2 class="title">What works where</h2>
-      <p class="lead">Android comes first. The desktop app gets the same tools later.</p>
+      <p class="lead">Every tool works on Android. The desktop app is catching up, one group of tools per release.</p>
       <div class="card table">
         <table>
           <thead><tr><th>Feature</th><th>Android</th><th>Desktop</th></tr></thead>
           <tbody>
-            <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes, from source</td></tr>
-            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
-            <tr><td>Copy, move, rename, delete</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
-            <tr><td>Trash with restore</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
-            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
+            <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Copy, move, rename, delete</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Trash with restore</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Convert images</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
             <tr><td>Image tools: resize, crop, rotate, remove metadata</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
             <tr><td>Show and remove metadata: PDF, photos, audio, video</td><td class="y">Yes</td><td class="n">Not yet</td></tr>
@@ -395,7 +395,7 @@
           <div class="label">Build it yourself</div>
           <ul>
             <li><b>Android, no Gradle:</b> <code class="k">cd android && ./build.sh</code> (needs the Android SDK, a JDK and <code class="k">kotlinc</code>).</li>
-            <li><b>Desktop:</b> <code class="k">cd desktop && npm install && npm run tauri dev</code> (needs Node and Rust).</li>
+            <li><b>Desktop:</b> <code class="k">cd desktop && npm ci && npm run tauri dev</code> (needs Node and Rust).</li>
             <li><b>Details:</b> see the <a href="https://github.com/muhammadzaini213/Portable-FileKit#readme">README</a>.</li>
           </ul>
         </div>
