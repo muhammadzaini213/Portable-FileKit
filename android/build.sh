@@ -38,6 +38,8 @@ APK_ALIGNED="$OUT/$APP_NAME-aligned.apk"
 APK="$OUT/$APP_NAME-debug.apk"
 # Outside build/ so "clean" keeps it: every update must be signed with the same key.
 KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
+export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-android}"
+KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -147,13 +149,14 @@ build() {
     if [[ ! -f "$KEYSTORE" ]]; then
         log "keytool: create debug keystore ($KEYSTORE)"
         mkdir -p "$(dirname "$KEYSTORE")"
-        keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+        keytool -genkeypair -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
+            -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US" >/dev/null
     fi
 
     log "apksigner: sign"
-    "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+    "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
+        --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
         --out "$APK" "$APK_ALIGNED"
 
     log "done: $APK"

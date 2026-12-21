@@ -105,6 +105,8 @@ tests/perf/run.sh             # 7. optional: time and peak memory of one heavy j
 
 Needs the Android SDK with `build-tools;34.0.0` and `platforms;android-34` in `ANDROID_HOME` (default `~/SDKs/android`).
 
+GitHub Actions ([android.yml](.github/workflows/android.yml)) builds the app and runs `tests/jvm` for every pull request that touches it, and attaches `FileKit.apk` to the release for every `v*` tag.
+
 > The debug key lives in `~/.android/debug.keystore` — keep it, or updates will not install over the old APK.
 
 ### Desktop
