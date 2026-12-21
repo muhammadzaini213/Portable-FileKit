@@ -149,26 +149,51 @@ jobs:
       - name: Build
         run: npm run tauri -- build --ci --target ${{ matrix.target }} -- --locked
 
-      - name: Start the app
+      # Linux gets a full run through the app below; here at least the window must show up.
+      - name: Start the app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          case "$RUNNER_OS" in
-            Linux)   xvfb-run -a src-tauri/target/${{ matrix.target }}/release/filekit & ;;
-            Windows) src-tauri/target/${{ matrix.target }}/release/filekit.exe & ;;
-            macOS)   "$BUNDLE/macos/FileKit.app/Contents/MacOS/filekit" & ;;
-          esac
-          app=$!
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $app = Start-Process "src-tauri/target/${{ matrix.target }}/release/filekit.exe" -PassThru
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$PWD/shots/windows.png")
+          $app.Refresh()
+          if ($app.HasExited) { throw "the app stopped" }
+          if ($app.MainWindowTitle -ne "FileKit") { throw "no window, title: '$($app.MainWindowTitle)'" }
+          Stop-Process $app
+
+      - name: Start the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p shots
+          open "$BUNDLE/macos/FileKit.app"
           sleep 15
-          kill -0 "$app" # still running: it did not crash at start
-          kill "$app" || true
+          screencapture -x shots/macos.png || echo "no screenshot"
+          cat > "$RUNNER_TEMP/windows.swift" <<'SWIFT'
+          import CoreGraphics
+          let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          for w in all {
+              let size = w["kCGWindowBounds"] as? [String: Any] ?? [:]
+              print(w["kCGWindowOwnerName"] ?? "", w["kCGWindowLayer"] ?? "", size["Width"] ?? "", size["Height"] ?? "")
+          }
+          SWIFT
+          swift "$RUNNER_TEMP/windows.swift" | tee windows.txt
+          grep -iE '^filekit 0 [0-9]{3,} [0-9]{3,}' windows.txt
+          pkill -x filekit
 
       - name: Use the app and take screenshots
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1000x700x24" tests/ui.sh src-tauri/target/${{ matrix.target }}/release/filekit shots
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux' && !cancelled()
+        if: ${{ !cancelled() }}
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.name }}
           path: desktop/shots
           retention-days: 7
 

@@ -97,7 +97,7 @@ button.row:hover { background: var(--accent-bg); }
 .sub { display: block; overflow: hidden; text-overflow: ellipsis; }
 
 /* Files */
-.files { display: flex; height: 100%; }
+.files-page { display: flex; height: 100%; }
 .places { width: 190px; flex-shrink: 0; overflow: auto; padding: 14px 8px; border-right: 1px solid var(--border); }
 .places .label { display: block; padding: 14px 10px 4px; }
 .place { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; background: none; border: 0; border-radius: 10px; text-align: left; }
@@ -156,7 +156,11 @@ button.row:hover { background: var(--accent-bg); }
 .choices, .about { margin: 0; padding: 14px 18px; }
 .choices legend { float: left; width: 100%; margin-bottom: 6px; }
 .choices label { clear: both; display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
-.choices input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.choices input {
+  appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0;
+  border: 2px solid var(--muted); border-radius: 50%; background: var(--panel);
+}
+.choices input:checked { border-color: var(--accent-text); background: radial-gradient(circle, var(--accent-text) 45%, transparent 50%); }
 .about p { margin: 6px 0 0; }
 .about dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 20px; margin: 8px 0 0; }
 .about dt { font-family: var(--mono); font-size: 12px; color: var(--accent-text); }
