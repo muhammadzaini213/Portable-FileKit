@@ -120,11 +120,11 @@ function applyTheme() {
 function engines(libreOffice) {
   const row = (name, text, ...more) =>
     el("div", { class: "row" }, el("span", { class: "name" }, name, el("span", { class: "meta sub" }, text)), more);
-  return el("section", {}, el("h2", { class: "label" }, t("plugins")),
+  return [el("h2", { class: "label" }, t("plugins")),
     el("div", { class: "card rows" },
       row("FFmpeg", t("plugin_ffmpeg")),
       row("LibreOffice", libreOffice ? t("plugin_office", libreOffice) : t("plugin_office_missing"),
-        !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))])));
+        !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))]))];
 }
 
 async function settingsView() {

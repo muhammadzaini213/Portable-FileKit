@@ -22,8 +22,8 @@ async function toPdf(files) {
   if (await findLibreOffice()) return go();
   sheet({
     title: t("office_needs"),
-    body: [el("p", {}, t("office_needs_text")), el("p", { class: "note" }, t("office_needs_note")),
-      el("div", { class: "actions" }, button(t("download_in_browser"), getLibreOffice))],
+    body: el("div", { class: "fields" }, el("p", {}, t("office_needs_text")), el("p", { class: "note" }, t("office_needs_note")),
+      el("div", { class: "actions" }, button(t("download_in_browser"), getLibreOffice))),
     yes: t("office_go_on"),
     submit: async () => {
       if (!(await findLibreOffice())) return t("office_not_found");

@@ -163,7 +163,7 @@ fn separator(csv: &Path) -> Result<u8, Stop> {
     BufReader::new(File::open(csv)?).read_until(b'\n', &mut line)?;
     let count = |c: u8| line.iter().filter(|b| **b == c).count();
     // The last of equal ones wins, so a comma if there is none.
-    Ok([b'\t', b';', b','].into_iter().max_by_key(|c| count(*c)).unwrap_or(b','))
+    Ok(b"\t;,".iter().copied().max_by_key(|c| count(*c)).unwrap_or(b','))
 }
 
 /// "file:///home/a%20b" for a full path.
