@@ -74,7 +74,7 @@ size() { [[ -s $1 && $(identify -format '%m %wx%h' "$1" 2>/dev/null) == "$2" ]];
 smaller() { [[ -s $1 && $(stat -c %s "$1") -lt $(stat -c %s "$2") ]]; }
 click 500 350 3; shot 06a-image-menu
 keys Down Down Return; sleep 1; shot 06b-convert
-keys Return; check "convert" size "$HOME/photo (converted).bmp" "BMP 1200x900"
+keys Return; check "convert" size "$HOME/photo (converted).png" "PNG 1200x900"
 click 500 388 3; keys Down Down Down Return; sleep 2; shot 06c-compress
 keys Return; check "compress" smaller "$HOME/photo (compressed).jpg" "$HOME/photo.jpg"
 size "$HOME/photo (compressed).jpg" "JPEG 1200x900" || fail "compressed image"

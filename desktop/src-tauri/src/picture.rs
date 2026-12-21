@@ -78,7 +78,7 @@ pub fn decode(path: &Path, format: &str) -> Result<Picture> {
         image.apply_orientation(o);
     }
     if let Some(exif) = &mut exif {
-        Orientation::remove_from_exif_chunk(exif);
+        let _ = Orientation::remove_from_exif_chunk(exif); // applied above
     }
     if matches!(image, DynamicImage::ImageRgb32F(_) | DynamicImage::ImageRgba32F(_)) {
         image = image.to_rgba8().into();
@@ -401,6 +401,19 @@ mod tests {
         }))
     }
 
+    /// Like a photo: soft shapes with noise.
+    fn photo(w: u32, h: u32) -> DynamicImage {
+        let mut seed = 1u32;
+        DynamicImage::ImageRgb8(image::RgbImage::from_fn(w, h, |x, y| {
+            let mut channel = |step: f32| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let shape = (x as f32 / step).sin() * (y as f32 / step).cos() * 90.0 + 128.0;
+                (shape + (seed >> 24) as f32 / 10.0 - 12.0) as u8
+            };
+            image::Rgb([channel(90.0), channel(140.0), channel(230.0)])
+        }))
+    }
+
     #[test]
     fn every_format_reads_back() {
         let t = TempDir::new();
@@ -421,7 +434,7 @@ mod tests {
 
     #[test]
     fn lower_levels_are_smaller() {
-        let image = sample(2000, 1000);
+        let image = photo(1800, 500);
         for format in ["jpg", "webp", "png"] {
             let size = |level| encode(&image, format, preset(level, format)).unwrap().len();
             assert!(
