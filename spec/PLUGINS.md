@@ -3,11 +3,13 @@
 Heavy engines are optional plugins, so the core app stays small and people install only
 what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIONS.md)).
 
+There is no Office plugin: Office files are converted only on desktop, with the LibreOffice that is
+installed there ([Desktop](#desktop)). Building LibreOffice for Android is too heavy.
+
 | Plugin | Package id | Size (arm64) | Adds | When |
 |---|---|---|---|---|
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~9 MB (arm64 + x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
-| Office | `id.filekit.app.plugin.office` | ~140 MB | LibreOfficeKit + fonts: Office → PDF, Office ↔ Office | after v1.0 |
 | OCR | `id.filekit.app.plugin.ocr` | ~5 MB (arm64) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
 
 ## Android
@@ -34,17 +36,17 @@ Plugins must not appear in the app drawer:
 - files reach the plugin as `content://` URIs with temporary read/write grants from FileKit, so it
   needs no storage permission.
 
-The plugin still shows in system Settings → Apps, labelled "FileKit Office (plugin)" with the
+The plugin still shows in system Settings → Apps, labelled "FileKit Media (plugin)" with the
 FileKit icon.
 
 ### Manifest
 
 ```xml
-<manifest package="id.filekit.app.plugin.office">
+<manifest package="id.filekit.app.plugin.media">
     <permission android:name="id.filekit.permission.PLUGIN"
         android:protectionLevel="signature" />
     <application android:label="@string/plugin_label" android:icon="@drawable/ic_plugin">
-        <service android:name=".OfficeService"
+        <service android:name=".MediaService"
             android:exported="true"
             android:permission="id.filekit.permission.PLUGIN">
             <intent-filter>
@@ -87,11 +89,11 @@ can bind. All of them, and CI, sign with the shared debug key.
   | `DONE` / `ERROR` | plugin → FileKit | `ERROR`: `code` (`unsupported`, `unreadable`, `failed`, `cancelled`, `busy`) and `detail` |
 
 - A route that contains a plugin edge runs **whole** in the plugin: the plugin gets the source file
-  and writes the target format, because its engine (ffmpeg, LibreOffice) reads the source itself.
+  and writes the target format, because its engine (ffmpeg) reads the source itself.
 - `input` is a read-only `content://` URI of the source; `output` is a file in FileKit's job
   workspace with a temporary write grant. Both grants are revoked when the job ends. FileKit then
   moves the result next to the source, as with any other conversion.
-- The plugin runs in its own process: a crash or out-of-memory in ffmpeg or LibreOffice does not take
+- The plugin runs in its own process: a crash or out-of-memory in ffmpeg does not take
   FileKit down; the job fails with "the plugin stopped unexpectedly" and leaves no partial file.
 
 ### Discovery and versions
@@ -108,7 +110,7 @@ can bind. All of them, and CI, sign with the shared debug key.
 
 ### User flow
 
-1. The user picks a target that needs a plugin; it shows a lock and "Needs the Office plugin · 140 MB".
+1. The user picks a target that needs a plugin; it shows a lock and "Needs the Media plugin · 9 MB".
 2. Tapping it opens a sheet: what the plugin does, its size, "Works offline, no internet permission",
    and the three buttons above.
 3. Android installs the APK. Its **Open** button is disabled (nothing to open), so the sheet says:
@@ -192,8 +194,13 @@ plugin is still built and uploaded by hand.
 LAME, as the separate program `filekit-ffmpeg`. [`desktop/ffmpeg/build.sh`](../desktop/ffmpeg/build.sh) builds
 it from pinned sources in GitHub Actions. The list below is for the other engines.
 
-**Office to PDF uses the LibreOffice on the computer** (since v1.6.0,
-[`office.rs`](../desktop/src-tauri/src/office.rs)):
+**Office files use the LibreOffice on the computer** (to PDF since v1.6.0, between formats of the
+same kind since v1.17.0, [`office.rs`](../desktop/src-tauri/src/office.rs)):
+
+- DOCX, DOC, ODT, RTF to each other; XLSX, XLS, ODS, CSV to each other; PPTX, PPT, ODP to each
+  other; all of them to PDF. A batch takes files of one kind and goes on after a file that fails.
+  CSV is written as UTF-8 with commas, from the first sheet only.
+- Files are only opened and saved in the other format, never edited.
 
 - Found on `PATH` or in `/opt/libreoffice*` on Linux, in `Applications` on macOS and in
   `Program Files` on Windows. The Flatpak and Snap versions do not work yet: they cannot read
@@ -232,7 +239,7 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
 | Asset | Platform |
 |---|---|
 | `FileKit.apk` | Android core |
-| `FileKit-Media.apk`, `FileKit-Office.apk`, `FileKit-OCR.apk` | Android plugins |
+| `FileKit-Media.apk`, `FileKit-OCR.apk` | Android plugins |
 | `FileKit-Media-<os>-<arch>.fkplugin`, … | desktop plugins |
 
 The website's download cards list the plugins under each platform.

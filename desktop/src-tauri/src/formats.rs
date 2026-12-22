@@ -10,7 +10,7 @@ use std::{
 
 /// Engines this build can run. Grows with each version; converters of other engines are left out,
 /// except those of a plugin, which are shown locked.
-const ENGINES: &[&str] = &["image", "svg-raster"];
+const ENGINES: &[&str] = &["image", "svg-raster", "libreoffice"];
 
 static REGISTRY: LazyLock<Registry> = LazyLock::new(|| {
     Registry::parse(include_str!("../../../spec/formats.json"), ENGINES).expect("a valid formats.json")

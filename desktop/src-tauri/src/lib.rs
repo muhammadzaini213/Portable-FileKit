@@ -407,7 +407,17 @@ fn get_libreoffice() -> Result<(), OpError> {
 
 #[tauri::command(async)]
 fn office_to_pdf(app: State<App>, sources: Vec<PathBuf>) -> String {
-    app.jobs.submit(Box::new(OfficeTask { sources }))
+    app.jobs.submit(Box::new(OfficeTask { sources, to: "pdf".into() }))
+}
+
+#[tauri::command(async)]
+fn office_targets(paths: Vec<PathBuf>) -> Vec<office::Target> {
+    office::targets(&paths)
+}
+
+#[tauri::command(async)]
+fn office_convert(app: State<App>, sources: Vec<PathBuf>, to: String) -> String {
+    app.jobs.submit(Box::new(OfficeTask { sources, to }))
 }
 
 #[tauri::command(async)]
@@ -564,6 +574,8 @@ pub fn run() {
             find_libreoffice,
             get_libreoffice,
             office_to_pdf,
+            office_targets,
+            office_convert,
             ocr_available,
             ocr_files,
             active_jobs,

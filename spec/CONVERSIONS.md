@@ -53,7 +53,7 @@ either yet (#78).
 | video | audio | extract the audio track |
 | video | GIF, images | Media plugin; frames after v1.0 |
 | GIF | video | Media plugin |
-| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | Office plugin, after v1.0; to PDF on desktop with the LibreOffice that is installed |
+| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | desktop only, with the LibreOffice that is installed (to PDF since v1.6, within the family since v1.17); no Office on Android |
 
 **Not supported on purpose:** PDF → DOCX / XLSX / PPTX, and anything RAR.
 
@@ -63,7 +63,7 @@ either yet (#78).
 2. For each target, find the best path with Dijkstra over edge weights:
    `weight = 1000 × lossy + cost`. A path with fewer lossy edges always wins; speed breaks ties.
 3. A path through a locked edge is shown with a lock and the plugin name
-   ("Needs the Office plugin · 140 MB"). Picking it opens the plugin sheet ([PLUGINS.md](PLUGINS.md)).
+   ("Needs the Media plugin · 9 MB"). Picking it opens the plugin sheet ([PLUGINS.md](PLUGINS.md)).
 4. Same-format "conversion" is not offered; use Compress instead.
 
 ### Warnings

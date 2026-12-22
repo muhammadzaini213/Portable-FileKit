@@ -50,7 +50,7 @@
 
 **Audio and video:** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. On Android this uses the built-in MediaCodec — no bundled codecs. The desktop app brings its own ffmpeg (with x264, libvpx and LAME, built by `desktop/ffmpeg/build.sh`) and also makes MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM (VP9) and animated GIF.
 
-**Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
+**Office files (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF, or into another format of the same kind — DOCX ↔ DOC ↔ ODT ↔ RTF, XLSX ↔ XLS ↔ ODS ↔ CSV, PPTX ↔ PPT ↔ ODP — many at once, with the LibreOffice installed on the computer: on a copy, with macros off, and without fetching linked pictures. Office files are only converted, never edited; there is no Office on Android.
 
 **Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a text watermark across them (size, opacity, diagonal or flat, five colours, all pages or a range). Links, bookmarks and form fields stay.
 
@@ -87,7 +87,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 |---|---|
 | [CONVERSIONS.md](spec/CONVERSIONS.md) | format graph, path planning, jobs |
 | [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
-| [PLUGINS.md](spec/PLUGINS.md) | Media, Office, OCR as separate packages |
+| [PLUGINS.md](spec/PLUGINS.md) | Media and OCR as separate Android packages; the engines of the desktop app |
 | [formats.json](spec/formats.json) | draft format and converter registry |
 
 > PDF → Office and RAR are out of scope on purpose.

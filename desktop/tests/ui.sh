@@ -186,6 +186,11 @@ gone "$docs/a letter (converted).pdf" || fail "a PDF without LibreOffice"
 ln -s "$office" "$work/bin/soffice"
 keys Return; wait=60 check "Office to PDF" has_text "$docs/a letter (converted).pdf" Hello
 shot 06pb-office-result
+# Between Office formats: the letter becomes OpenDocument text, the first format on offer.
+in_zip() { [[ -s $1 ]] && 7z x -so "$1" "$2" 2>/dev/null | grep -q "$3"; }
+keys F5; sleep 1.5; tool 2 3; shot 06pba-office-convert # report, a letter (converted).pdf, a letter.docx
+keys Return; wait=60 check "Word to OpenDocument" in_zip "$docs/a letter (converted).odt" content.xml Hello
+keys F5; sleep 1.5; shot 06pbb-office-converted
 keys BackSpace; sleep 1
 
 # OCR in a folder of its own: a picture of words becomes a PDF that pdftotext can read, and a TXT.
@@ -279,6 +284,9 @@ keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
 click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+keys Escape; keys ctrl+l; typed "$docs"; keys Return; sleep 1.5; keys Escape
+# report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
+click 500 160; tool 4 3; shot 13d-office-convert-dark-id
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Everything FileKit remembers goes, the files stay.

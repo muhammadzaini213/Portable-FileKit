@@ -57,8 +57,7 @@
       "desktop": "printpdf"
     },
     "libreoffice": {
-      "android": "Office plugin (LibreOfficeKit)",
-      "desktop": "installed LibreOffice (soffice --headless) or Office .fkplugin"
+      "desktop": "installed LibreOffice (soffice --headless)"
     }
   },
   "plugins": {
@@ -67,11 +66,6 @@
       "sizeMB": 9,
       "version": "v0.7",
       "apk": "FileKit-Media.apk"
-    },
-    "office": {
-      "android": "id.filekit.app.plugin.office",
-      "sizeMB": 140,
-      "version": "after v1.0"
     },
     "ocr": {
       "android": "id.filekit.app.plugin.ocr",
@@ -1135,10 +1129,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "docx",
@@ -1147,10 +1139,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "docx",
@@ -1159,10 +1149,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "docx",
@@ -1171,10 +1159,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "doc",
@@ -1183,10 +1169,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "doc",
@@ -1195,10 +1179,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "doc",
@@ -1207,10 +1189,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "doc",
@@ -1219,10 +1199,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odt",
@@ -1231,10 +1209,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odt",
@@ -1243,10 +1219,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odt",
@@ -1255,10 +1229,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odt",
@@ -1267,10 +1239,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "rtf",
@@ -1279,10 +1249,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "rtf",
@@ -1291,10 +1259,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "rtf",
@@ -1303,10 +1269,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "rtf",
@@ -1315,10 +1279,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xlsx",
@@ -1327,10 +1289,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xlsx",
@@ -1339,10 +1299,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xlsx",
@@ -1351,10 +1309,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xlsx",
@@ -1363,10 +1319,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xls",
@@ -1375,10 +1329,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xls",
@@ -1387,10 +1339,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xls",
@@ -1399,10 +1349,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "xls",
@@ -1411,10 +1359,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ods",
@@ -1423,10 +1369,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ods",
@@ -1435,10 +1379,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ods",
@@ -1447,10 +1389,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ods",
@@ -1459,10 +1399,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "csv",
@@ -1471,10 +1409,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "csv",
@@ -1483,10 +1419,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "csv",
@@ -1495,10 +1429,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "csv",
@@ -1507,10 +1439,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "pptx",
@@ -1519,10 +1449,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "pptx",
@@ -1531,10 +1459,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "pptx",
@@ -1543,10 +1469,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ppt",
@@ -1555,10 +1479,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ppt",
@@ -1567,10 +1489,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "ppt",
@@ -1579,10 +1499,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odp",
@@ -1591,10 +1509,8 @@
       "lossy": false,
       "cost": 20,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odp",
@@ -1603,10 +1519,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "odp",
@@ -1615,10 +1529,8 @@
       "lossy": false,
       "cost": 15,
       "platforms": [
-        "android",
         "desktop"
-      ],
-      "plugin": "office"
+      ]
     },
     {
       "from": "hub:bitmap",

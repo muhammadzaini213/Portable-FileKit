@@ -105,13 +105,15 @@ tools come to both platforms together:
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 | `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
+| `v1.17.0` | desktop only: Office files between formats of the same kind, with the installed LibreOffice | #37 |
 
 ## After v1.0
 
 In rough order of value:
 
-1. **Office between formats (desktop, #37):** DOCX ↔ ODT ↔ RTF, XLSX ↔ ODS ↔ CSV, PPTX ↔ ODP
-   with the installed LibreOffice. There is no Office plugin for Android.
+1. ~~**Office between formats**~~: done in `v1.17.0` (#37) on desktop: DOCX ↔ DOC ↔ ODT ↔ RTF,
+   XLSX ↔ XLS ↔ ODS ↔ CSV, PPTX ↔ PPT ↔ ODP with the installed LibreOffice. There is no Office
+   plugin for Android.
 2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. Document scanner with the camera (four-corner crop and perspective fix).
@@ -125,8 +127,8 @@ In rough order of value:
   document, and results are poor everywhere. PDF → TXT (text extraction) is in.
 - **RAR.** The unrar licence is not compatible with GPL-3.0.
 - **Editing Office documents.** Office files are only converted, never opened for editing.
-- **Office on Android.** Building LibreOffice for Android is too heavy; Office → PDF stays a
-  desktop tool that uses the installed LibreOffice.
+- **Office on Android.** Building LibreOffice for Android is too heavy; Office → PDF and Office ↔
+  Office stay desktop tools that use the installed LibreOffice.
 - **Cloud, accounts, sync, ads, analytics.**
 - **Any place other than GitHub Releases:** no Google Play, F-Droid or Obtainium listing.
 
