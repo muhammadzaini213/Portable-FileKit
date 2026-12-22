@@ -1245,7 +1245,7 @@ mod tests {
         let redaction = Redaction { boxes: vec![], words: vec!["nowhere".into()] };
         let result = run(&[&source], Tool::Redact(redaction));
         assert!(result.outputs.is_empty());
-        assert_eq!(result.errors[0].1.code, "redact_nothing");
+        assert_eq!(result.errors[0].code, "redact_nothing");
     }
 
     #[test]
