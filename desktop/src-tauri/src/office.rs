@@ -451,25 +451,31 @@ mod tests {
 <office:automatic-styles><style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape"/></style:page-layout></office:automatic-styles>
 <office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles>
 <office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document>"#);
-        let mut own = OsString::from("-env:UserInstallation=");
-        own.push(file_url(&t.dir("flat-profile")));
-        let said = Command::new(program().unwrap())
-            .arg(own)
-            .args(["--headless", "--norestore", "--convert-to", "odp:impress8", "--outdir"])
-            .arg(t.path())
-            .arg(&flat)
-            .stdin(Stdio::null())
-            .output()
-            .unwrap();
+        let pack = |flat: &Path, out: &Path| {
+            let mut own = OsString::from("-env:UserInstallation=");
+            own.push(file_url(&t.dir("flat-profile")));
+            let said = Command::new(program().unwrap())
+                .arg(own)
+                .args(["--headless", "--norestore", "--convert-to", "odp:impress8", "--outdir"])
+                .arg(out)
+                .arg(flat)
+                .stdin(Stdio::null())
+                .output()
+                .unwrap();
+            let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+            format!("{:?}, {}, {}", said.status, text(&said.stdout), text(&said.stderr))
+        };
+        let said = pack(&flat, t.path());
         let path = t.path().join("slides.odp");
-        let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
-        assert!(
-            said.status.success() && path.is_file(),
-            "LibreOffice could not make the presentation: {:?}, {}, {}",
-            said.status,
-            text(&said.stdout),
-            text(&said.stderr)
-        );
+        if !path.is_file() {
+            // The same without anything on the page: does this LibreOffice open presentations at all?
+            let empty = t.file("empty/empty.fodp", r#"<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.presentation">
+<office:body><office:presentation><draw:page draw:name="One"/></office:presentation></office:body></office:document>"#);
+            let also = pack(&empty, &t.path().join("empty"));
+            let made = t.path().join("empty/empty.odp").is_file();
+            panic!("LibreOffice could not make the presentation: {said}\nAn empty one: made {made}, {also}");
+        }
         let _ = fs::remove_dir_all(t.path().join("flat-profile"));
         path
     }
