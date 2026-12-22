@@ -22,8 +22,9 @@ OUT="$HERE/../src-tauri/binaries"
 WORK="${FFMPEG_WORK:-$(mktemp -d)}"
 JOBS="$(getconf _NPROCESSORS_ONLN)"
 
-FFMPEG=ffmpeg-8.0.4
-FFMPEG_SHA256=4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
+# 8.1: the first version whose ffmpeg puts the tiles of a HEIC photo together (xstack).
+FFMPEG=ffmpeg-8.1.4
+FFMPEG_SHA256=8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac
 LAME=lame-3.100
 LAME_SHA256=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
 X264_COMMIT=b35605ace3ddf7c1a5d67a2eb553f034aef41d55 # branch "stable"
