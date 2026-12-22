@@ -441,33 +441,28 @@ mod tests {
         io::read_to_string(zip.by_name(name).unwrap()).unwrap()
     }
 
-    /// A small presentation, the way LibreOffice writes one: the type first and uncompressed.
+    /// A small presentation. LibreOffice packs it from flat XML itself: older versions (7.3) do
+    /// not open an ODP that another program zipped.
     fn presentation(t: &TempDir) -> PathBuf {
-        use std::io::Write;
-        use zip::write::SimpleFileOptions;
-        let path = t.path().join("slides.odp");
-        let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
-        let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-        zip.start_file("mimetype", stored).unwrap();
-        zip.write_all(b"application/vnd.oasis.opendocument.presentation").unwrap();
-        zip.start_file("META-INF/manifest.xml", SimpleFileOptions::default()).unwrap();
-        zip.write_all(br#"<?xml version="1.0" encoding="UTF-8"?>
-<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
-<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.presentation"/>
-<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
-<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
-</manifest:manifest>"#).unwrap();
-        // Older versions (7.3) open no presentation without a master page.
-        zip.start_file("styles.xml", SimpleFileOptions::default()).unwrap();
-        zip.write_all(br#"<?xml version="1.0" encoding="UTF-8"?>
-<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">
+        let flat = t.file("flat/slides.fodp", r#"<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.presentation">
 <office:automatic-styles><style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape"/></style:page-layout></office:automatic-styles>
-<office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles></office:document-styles>"#).unwrap();
-        zip.start_file("content.xml", SimpleFileOptions::default()).unwrap();
-        zip.write_all(br#"<?xml version="1.0" encoding="UTF-8"?>
-<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2">
-<office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document-content>"#).unwrap();
-        zip.finish().unwrap();
+<office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles>
+<office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document>"#);
+        let mut own = OsString::from("-env:UserInstallation=");
+        own.push(file_url(&t.dir("flat-profile")));
+        let status = Command::new(program().unwrap())
+            .arg(own)
+            .args(["--headless", "--norestore", "--convert-to", "odp:impress8", "--outdir"])
+            .arg(t.path())
+            .arg(&flat)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .status()
+            .unwrap();
+        let path = t.path().join("slides.odp");
+        assert!(status.success() && path.is_file(), "LibreOffice could not make the presentation");
+        let _ = fs::remove_dir_all(t.path().join("flat-profile"));
         path
     }
 
