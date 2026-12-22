@@ -11,13 +11,14 @@ import java.io.File
  *
  * - job history (file names of past jobs),
  * - recent files on Home,
+ * - scanned QR codes and barcodes,
  * - the trash (deleted files, kept until emptied),
  * - temporary files: job workspaces and plugin installs in the app cache.
  */
 object AppData {
 
-    data class Usage(val historyEntries: Int, val recentFiles: Int, val trashItems: Int, val trashBytes: Long, val tempBytes: Long) {
-        val empty get() = historyEntries == 0 && recentFiles == 0 && trashItems == 0 && tempBytes == 0L
+    data class Usage(val historyEntries: Int, val recentFiles: Int, val trashItems: Int, val trashBytes: Long, val tempBytes: Long, val scannedCodes: Int = 0) {
+        val empty get() = historyEntries == 0 && recentFiles == 0 && trashItems == 0 && tempBytes == 0L && scannedCodes == 0
     }
 
     fun usage(context: Context): Usage {
@@ -29,6 +30,7 @@ object AppData {
             trashItems = items.size,
             trashBytes = items.sumOf { size(it.stored(trash)) },
             tempBytes = context.cacheDir.listFiles().orEmpty().sumOf(::size),
+            scannedCodes = id.filekit.app.core.codes.CodeHistory(context).list().size,
         )
     }
 
@@ -37,6 +39,7 @@ object AppData {
         if (JobEngine.snapshot().isNotEmpty()) return false
         JobEngine.history.clearFinished()
         Recents(context).clear()
+        id.filekit.app.core.codes.CodeHistory(context).clear()
         val trash = Trash(Environment.getExternalStorageDirectory())
         trash.empty()
         FileOps.deleteTree(trash.dir)

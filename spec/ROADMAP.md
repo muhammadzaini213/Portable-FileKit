@@ -108,6 +108,7 @@ tools come to both platforms together:
 | `v1.15.0` | desktop only: ffmpeg, Tesseract and LibreOffice installed on the computer are found and shown in Settings, and used if FileKit's own copy is missing | #28 |
 | `v1.16.0` | document scanner: four corners, perspective fix, one PDF ([SCANNER.md](SCANNER.md); camera on Android) | #39 |
 | `v1.17.0` | export frames from videos, and a slideshow video from pictures | #41 |
+| `v1.18.0` | QR codes and barcodes: read (camera on Android, pictures on both) and make, one or many ([CODES.md](CODES.md)) | #67 |
 
 ## After v1.0
 

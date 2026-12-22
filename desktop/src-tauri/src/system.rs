@@ -95,7 +95,7 @@ pub fn reveal(path: &Path) -> io::Result<()> {
 }
 
 /// Opens a page in the browser. The address is part of FileKit, never of a file.
-pub fn open_page(address: &'static str) -> io::Result<()> {
+pub fn open_page(address: &str) -> io::Result<()> {
     #[cfg(windows)]
     let command = with_args("explorer.exe", &[address.as_ref()]);
     #[cfg(target_os = "macos")]

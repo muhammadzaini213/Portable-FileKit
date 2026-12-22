@@ -1,4 +1,5 @@
-// The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick.
+// The home grid, in the order of android/…/core/Tools.kt. `hint` says which files to pick;
+// `run` names what a tile does after it opens Files (main.js).
 export const TOOLS = [
   { id: "convert", icon: "tool_convert", hint: "images_pick" },
   { id: "compress", icon: "tool_compress", hint: "files_pick" },
@@ -21,5 +22,7 @@ export const TOOLS = [
   { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
   { id: "ocr", icon: "tool_ocr", hint: "ocr_pick" },
   { id: "scan", icon: "tool_scan", hint: "scan_pick" },
+  { id: "scan_code", icon: "tool_qr", hint: "codes_pick", run: "history" },
+  { id: "create_code", icon: "tool_qr", run: "create" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];
