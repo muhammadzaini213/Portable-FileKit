@@ -140,8 +140,8 @@ tool 0 7; typed "secret"; keys Return; check "unlock" pages "$merged (protected)
 # Page numbers and a watermark, checked with Poppler. The unlocked PDF is the first one.
 unlocked="$merged (protected) (unlocked)"
 page_text() { [[ -s $1 ]] && pdftotext -f "$2" -l "$2" "$1" - 2>/dev/null | grep -qx "$3"; }
-# Text across the page may come out in pieces.
-page_has() { [[ -s $1 ]] && pdftotext -f "$2" -l "$2" "$1" - 2>/dev/null | tr -d ' \n\f' | grep -q "$3"; }
+# Text across the page comes out in order only with -raw.
+page_has() { [[ -s $1 ]] && pdftotext -raw -f "$2" -l "$2" "$1" - 2>/dev/null | tr -d ' \n\f' | grep -q "$3"; }
 tool 0 8; shot 06lc-page-numbers
 keys Return; check "page numbers" page_text "$unlocked (numbered).pdf" 5 5
 page_text "$unlocked (numbered).pdf" 1 1 || fail "the first page number"
