@@ -308,8 +308,8 @@ keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
 click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
 keys Escape; keys ctrl+l; typed "$docs"; keys Return; sleep 1.5; keys Escape
-# report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
-click 500 160; tool 4 3; shot 13d-office-convert-dark-id
+# Pages, report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
+click 500 160; tool 5 3; shot 13e-office-convert-dark-id
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
 click 500 160; tool 2 7; sleep 2; shot 13d-scan-dark-id # table (scan) (2).pdf, table (scan).pdf, table.jpg
