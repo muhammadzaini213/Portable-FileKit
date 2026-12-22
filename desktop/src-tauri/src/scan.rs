@@ -35,13 +35,13 @@ pub const WHOLE: Quad = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Colour {
+pub enum Tone {
     Colour,
     Grey,
     Bw,
 }
 
-impl Colour {
+impl Tone {
     fn code(self) -> &'static str {
         match self {
             Self::Colour => "colour",
@@ -334,14 +334,14 @@ pub fn black_white(grey: &mut [u8], width: u32, height: u32) {
 }
 
 /// The page as a JPEG, coloured as asked.
-pub fn jpeg(page: RgbImage, colour: Colour) -> Result<Vec<u8>, Stop> {
+pub fn jpeg(page: RgbImage, colour: Tone) -> Result<Vec<u8>, Stop> {
     use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
     let (w, h) = page.dimensions();
     let (data, kind) = match colour {
-        Colour::Colour => (page.into_raw(), ColorType::Rgb),
-        Colour::Grey | Colour::Bw => {
+        Tone::Colour => (page.into_raw(), ColorType::Rgb),
+        Tone::Grey | Tone::Bw => {
             let mut grey: Vec<u8> = page.pixels().map(|p| grey(p[0], p[1], p[2])).collect();
-            if colour == Colour::Bw {
+            if colour == Tone::Bw {
                 black_white(&mut grey, w, h);
             }
             (grey, ColorType::Luma)
@@ -379,7 +379,7 @@ pub fn find(path: &Path) -> Result<Found, Stop> {
     let corners = corners(&image);
     let (width, height) = image.dimensions();
     let small = DynamicImage::ImageRgb8(image).thumbnail(PREVIEW_SIDE, PREVIEW_SIDE).to_rgb8();
-    let jpeg = jpeg(small, Colour::Colour)?;
+    let jpeg = jpeg(small, Tone::Colour)?;
     Ok(Found {
         image: format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(jpeg)),
         width,
@@ -393,7 +393,7 @@ pub fn find(path: &Path) -> Result<Found, Stop> {
 pub struct ScanTask {
     pub sources: Vec<PathBuf>,
     pub corners: Vec<Option<Quad>>,
-    pub colour: Colour,
+    pub colour: Tone,
     pub paper: Paper,
 }
 
@@ -670,7 +670,7 @@ mod tests {
         let mut task = ScanTask {
             sources: vec![first.clone(), second],
             corners: vec![Some(wanted()), None],
-            colour: Colour::Bw,
+            colour: Tone::Bw,
             paper: Paper::A4,
         };
         let cancelled = AtomicBool::new(false);
@@ -681,7 +681,7 @@ mod tests {
         let doc = lopdf::Document::load(&result.outputs[0]).unwrap();
         assert_eq!(doc.get_pages().len(), 2);
         let bad = ScanTask {
-            corners: vec![[wanted()[0], wanted()[2], wanted()[1], wanted()[3]]],
+            corners: vec![Some([wanted()[0], wanted()[2], wanted()[1], wanted()[3]])],
             sources: vec![first],
             ..task
         }
