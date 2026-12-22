@@ -227,33 +227,16 @@ fn program() -> Result<PathBuf, Stop> {
 /// The first picture of a HEIC or AVIF file as PAM (no zlib needed), upright and with its tiles put together. The
 /// `image` crate reads neither, and the bundled ffmpeg does (AVIF with dav1d).
 pub fn still(path: &Path) -> Result<Vec<u8>, String> {
-    let run = |grid: bool| -> Result<Vec<u8>, String> {
-        let mut command = command().map_err(|_| "no ffmpeg".to_string())?;
-        command.args(["-v", "error", "-i"]).arg(url(path));
-        if grid {
-            // Phone photos are a grid of tiles; ffmpeg shows the whole picture as a stream group.
-            command.args(["-map", "0:g:0"]);
-        }
-        command.args(["-frames:v", "1", "-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "pipe:1"]);
-        let said =
-            command.stderr(Stdio::piped()).stdout(Stdio::piped()).output().map_err(|e| e.to_string())?;
-        match said.status.success() && !said.stdout.is_empty() {
-            true => Ok(said.stdout),
-            false => Err(String::from_utf8_lossy(&said.stderr).trim().to_string()),
-        }
-    };
-    match run(true) {
-        // A picture without tiles has no stream group; anything else is a real error.
-        Err(e) if e.contains("matches no streams") || e.contains("no stream group") => run(false),
-        done => done,
+    let mut command = command().map_err(|_| "no ffmpeg".to_string())?;
+    // Without -map ffmpeg (8.1 or newer) takes the whole picture of a phone photo, which is a grid
+    // of tiles, and puts the tiles together; a plain picture is its only stream.
+    command.args(["-v", "error", "-i"]).arg(url(path));
+    command.args(["-frames:v", "1", "-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "pipe:1"]);
+    let said = command.stderr(Stdio::piped()).stdout(Stdio::piped()).output().map_err(|e| e.to_string())?;
+    match said.status.success() && !said.stdout.is_empty() {
+        true => Ok(said.stdout),
+        false => Err(String::from_utf8_lossy(&said.stderr).trim().to_string()),
     }
-}
-
-/// What ffmpeg reads in a file, for a failed test.
-#[cfg(test)]
-pub fn probe(path: &Path) -> String {
-    let said = command().unwrap().args(["-v", "debug", "-i"]).arg(url(path)).output().unwrap();
-    String::from_utf8_lossy(&said.stderr).into_owned()
 }
 
 fn command() -> Result<Command, Stop> {

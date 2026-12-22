@@ -641,9 +641,6 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pictures");
         for (name, format) in [("plain.heic", "heic"), ("grid.heic", "heic"), ("picture.avif", "avif")] {
             let path = dir.join(name);
-            if size(&path, format).ok() != Some((128, 96)) {
-                eprintln!("{}", crate::media::probe(&path)); // what ffmpeg made of it
-            }
             assert_eq!(size(&path, format).unwrap(), (128, 96), "{name}");
             let image = decode(&path, format).unwrap().image.to_rgb8();
             assert_eq!(image.dimensions(), (128, 96), "{name}");
