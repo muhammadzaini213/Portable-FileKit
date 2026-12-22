@@ -453,17 +453,23 @@ mod tests {
 <office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document>"#);
         let mut own = OsString::from("-env:UserInstallation=");
         own.push(file_url(&t.dir("flat-profile")));
-        let status = Command::new(program().unwrap())
+        let said = Command::new(program().unwrap())
             .arg(own)
             .args(["--headless", "--norestore", "--convert-to", "odp:impress8", "--outdir"])
             .arg(t.path())
             .arg(&flat)
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .status()
+            .output()
             .unwrap();
         let path = t.path().join("slides.odp");
-        assert!(status.success() && path.is_file(), "LibreOffice could not make the presentation");
+        let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+        assert!(
+            said.status.success() && path.is_file(),
+            "LibreOffice could not make the presentation: {:?}, {}, {}",
+            said.status,
+            text(&said.stdout),
+            text(&said.stderr)
+        );
         let _ = fs::remove_dir_all(t.path().join("flat-profile"));
         path
     }
