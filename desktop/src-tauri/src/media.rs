@@ -9,7 +9,7 @@ use std::{
     fs::File,
     io::{BufRead, BufReader, Read},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{ChildStdin, Command, Stdio},
     sync::mpsc::{self, RecvTimeoutError},
     thread,
     time::Duration,
@@ -112,7 +112,7 @@ pub struct Info {
 #[derive(Debug, Default, PartialEq)]
 pub struct Video {
     pub codec: String,
-    fps: f64,
+    pub(crate) fps: f64,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -252,7 +252,7 @@ pub fn still(path: &Path) -> Result<Vec<u8>, String> {
     }
 }
 
-fn command() -> Result<Command, Stop> {
+pub(crate) fn command() -> Result<Command, Stop> {
     let mut command = Command::new(program()?);
     command.args(["-hide_banner", "-nostdin"]).stdin(Stdio::null());
     #[cfg(windows)]
@@ -264,7 +264,7 @@ fn command() -> Result<Command, Stop> {
 }
 
 /// With "file:" in front, no name is taken for an option or another protocol.
-fn url(path: &Path) -> OsString {
+pub(crate) fn url(path: &Path) -> OsString {
     let mut url = OsString::from("file:");
     url.push(path);
     url
@@ -471,12 +471,23 @@ pub fn copy_without_tags(
 
 /// Runs ffmpeg to its end. Returns how many seconds and pictures it wrote.
 fn run(
-    mut command: Command,
+    command: Command,
     length: f64,
     tick: &dyn Fn(Option<f64>) -> Result<(), Cancelled>,
 ) -> Result<(f64, u64), Stop> {
+    run_fed(command, length, tick, |_| ()).map(|(time, frames, ())| (time, frames))
+}
+
+/// Like `run`; `feed` gets what ffmpeg reads, if the command takes it from a pipe, and runs at the
+/// same time. Its pipe breaks when ffmpeg stops or the job is cancelled.
+pub(crate) fn run_fed<T: Send>(
+    mut command: Command,
+    length: f64,
+    tick: &dyn Fn(Option<f64>) -> Result<(), Cancelled>,
+    feed: impl FnOnce(Option<ChildStdin>) -> T + Send,
+) -> Result<(f64, u64, T), Stop> {
     let mut child = command.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
+    let (stdin, stdout, stderr) = (child.stdin.take(), child.stdout.take(), child.stderr.take());
     let (send, lines) = mpsc::channel();
     // Both are read all the time, or ffmpeg would wait once a pipe is full.
     thread::spawn(move || {
@@ -488,41 +499,46 @@ fn run(
     });
     let said = thread::spawn(move || last_words(stderr.expect("a pipe")));
 
-    let (mut time, mut frames) = (0.0_f64, 0);
-    let stopped = loop {
-        let mut progress = None;
-        match lines.recv_timeout(Duration::from_millis(100)) {
-            Ok(line) => {
-                if let Some(n) = line.strip_prefix("frame=") {
-                    frames = n.trim().parse().unwrap_or(frames);
-                } else if let Some(us) = line.strip_prefix("out_time_us=") {
-                    time = us.trim().parse::<f64>().map_or(time, |us| time.max(us / 1e6));
-                    progress = (length > 0.0).then(|| (time / length).clamp(0.0, 1.0));
+    let (time, frames, stopped, fed) = thread::scope(|scope| {
+        let fed = scope.spawn(move || feed(stdin));
+        let (mut time, mut frames) = (0.0_f64, 0);
+        let stopped = loop {
+            let mut progress = None;
+            match lines.recv_timeout(Duration::from_millis(100)) {
+                Ok(line) => {
+                    if let Some(n) = line.strip_prefix("frame=") {
+                        frames = n.trim().parse().unwrap_or(frames);
+                    } else if let Some(us) = line.strip_prefix("out_time_us=") {
+                        time = us.trim().parse::<f64>().map_or(time, |us| time.max(us / 1e6));
+                        progress = (length > 0.0).then(|| (time / length).clamp(0.0, 1.0));
+                    }
                 }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break None,
             }
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => break None,
+            if let Err(cancelled) = tick(progress) {
+                break Some(cancelled);
+            }
+        };
+        if stopped.is_some() {
+            let _ = child.kill();
         }
-        if let Err(cancelled) = tick(progress) {
-            break Some(cancelled);
-        }
-    };
-    if stopped.is_some() {
-        let _ = child.kill();
-    }
+        (time, frames, stopped, fed.join())
+    });
     let status = child.wait()?;
     let said = said.join().unwrap_or_default();
     if let Some(cancelled) = stopped {
         return Err(cancelled.into());
     }
+    let fed = fed.map_err(|_| Stop::Problem("failed", "internal error".into()))?;
     if !status.success() {
         return Err(problem(&said));
     }
-    Ok((time, frames))
+    Ok((time, frames, fed))
 }
 
 /// The end of what ffmpeg says; a damaged file can make it say a lot.
-fn last_words(mut from: impl Read) -> String {
+pub(crate) fn last_words(mut from: impl Read) -> String {
     let (mut kept, mut buffer) = (Vec::new(), [0; 4096]);
     while let Ok(n @ 1..) = from.read(&mut buffer) {
         kept.extend_from_slice(&buffer[..n]);
@@ -531,7 +547,7 @@ fn last_words(mut from: impl Read) -> String {
     String::from_utf8_lossy(&kept).into_owned()
 }
 
-fn problem(said: &str) -> Stop {
+pub(crate) fn problem(said: &str) -> Stop {
     let has = |words: &[&str]| words.iter().any(|w| said.contains(w));
     if has(&["No space left on device"]) {
         Stop::code("disk_full")
