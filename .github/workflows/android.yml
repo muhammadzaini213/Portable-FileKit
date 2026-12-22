@@ -141,7 +141,7 @@ jobs:
       - name: OCR from a picture to a searchable page
         timeout-minutes: 15
         run: |
-          .github/apt-install.sh --no-install-recommends tesseract-ocr poppler-utils imagemagick fonts-dejavu-core
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends tesseract-ocr poppler-utils imagemagick fonts-dejavu-core
           android/tests/ocr/run.sh "$PWD/plugins/ocr/native/out/assets/tessdata" "$PWD/android/out-ocr"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

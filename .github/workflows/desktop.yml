@@ -71,8 +71,8 @@ jobs:
         timeout-minutes: 15
         run: |
           case ${{ matrix.name }} in
-            Linux) .github/apt-install.sh nasm pkg-config meson ninja-build ;;
-            Windows) .github/apt-install.sh nasm pkg-config meson ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ;;
+            Linux) "$GITHUB_WORKSPACE"/.github/apt-install.sh nasm pkg-config meson ninja-build ;;
+            Windows) "$GITHUB_WORKSPACE"/.github/apt-install.sh nasm pkg-config meson ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ;;
             macOS) brew install nasm pkgconf meson ninja ;;
           esac
       - name: Build
@@ -116,8 +116,8 @@ jobs:
         timeout-minutes: 15
         run: |
           case ${{ matrix.name }} in
-            Linux) .github/apt-install.sh cmake ninja-build zlib1g-dev ;;
-            Windows) .github/apt-install.sh cmake ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 libz-mingw-w64-dev ;;
+            Linux) "$GITHUB_WORKSPACE"/.github/apt-install.sh cmake ninja-build zlib1g-dev ;;
+            Windows) "$GITHUB_WORKSPACE"/.github/apt-install.sh cmake ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 libz-mingw-w64-dev ;;
             macOS) brew install ninja ;;
           esac
       - name: Build
@@ -151,7 +151,7 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 15
         run: |
-          .github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core
           echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
       - name: LibreOffice
         timeout-minutes: 30
@@ -234,7 +234,7 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 20
         run: |
-          .github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
             gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core
           sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui
           sudo rm -f /usr/bin/soffice /usr/bin/libreoffice # the UI test starts without it
