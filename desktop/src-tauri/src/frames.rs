@@ -12,7 +12,7 @@ use image::{imageops, imageops::FilterType, DynamicImage, RgbImage, Rgba, RgbaIm
 use serde::Deserialize;
 use std::{
     fs,
-    io::{self, BufRead, BufReader, Read, Write},
+    io::{self, BufRead, BufReader, Write},
     path::{Path, PathBuf},
     process::{ChildStdin, Command, Stdio},
     sync::mpsc::{self, RecvTimeoutError},
@@ -370,7 +370,7 @@ pub struct ShowSettings {
 impl ShowSettings {
     /// Even sides, as H.264 in 4:2:0 needs, up to 4K.
     fn wrong(&self) -> bool {
-        let side = |n: u32| (16..=3840).contains(&n) && n % 2 == 0;
+        let side = |n: u32| (16..=3840).contains(&n) && n.is_multiple_of(2);
         !(self.seconds.is_finite()
             && (0.1..=3600.0).contains(&self.seconds)
             && side(self.width)
