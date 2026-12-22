@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileKit OCR plugin (spec/PLUGINS.md). No launcher activity and no <uses-permission> at all,
+  so Android shows no app-drawer icon and the plugin cannot go online. Only apps signed with
+  FileKit's key can bind the service.
+  extractNativeLibs: tesseract (lib/<abi>/libtesseract.so) is run as a program, so it must exist
+  as a real file in the native library folder.
+  OCR is a tool, not a conversion, so the service lists no converter edges.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.filekit.app.plugin.ocr">
+
+    <permission
+        android:name="id.filekit.permission.PLUGIN"
+        android:protectionLevel="signature" />
+
+    <application
+        android:label="@string/plugin_label"
+        android:icon="@drawable/ic_plugin"
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        android:hasCode="true">
+
+        <service
+            android:name=".OcrPluginService"
+            android:exported="true"
+            android:permission="id.filekit.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="id.filekit.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="id.filekit.plugin.api" android:value="1" />
+        </service>
+    </application>
+</manifest>

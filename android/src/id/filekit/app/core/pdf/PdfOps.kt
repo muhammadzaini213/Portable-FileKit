@@ -10,8 +10,12 @@ import id.filekit.app.core.compress.Level
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** One source page in the output, with extra rotation in degrees (clockwise). */
-data class PagePick(val doc: PdfDoc, val index: Int, val rotation: Int = 0)
+/**
+ * One source page in the output, with extra rotation in degrees (clockwise). [overlay] is a page
+ * drawn over it, stretched to the part of the page that shows, as it shows (the OCR text layer:
+ * a page of [TextLayer] made from a picture of this page).
+ */
+data class PagePick(val doc: PdfDoc, val index: Int, val rotation: Int = 0, val overlay: PdfDoc.Page? = null)
 
 /** Classic xref table output, no object streams. */
 object PdfOps {
@@ -84,9 +88,10 @@ object PdfOps {
                 dict["MediaBox"] = copyValue(src, media)
                 (src.resolve(page.dict["CropBox"]) as? P.Arr)?.let { dict["CropBox"] = copyValue(src, it) }
                 val resources = page.dict["Resources"]
-                if (resources != null) dict["Resources"] = copyValue(src, resources)
+                if (resources != null && pick.overlay == null) dict["Resources"] = copyValue(src, resources)
                 val contents = page.dict["Contents"]
                 if (contents != null) dict["Contents"] = copyValue(src, contents)
+                pick.overlay?.let { overlay(src, page, it, dict) }
                 page.dict["Group"]?.let { dict["Group"] = copyValue(src, it) }
                 copyAnnots(src, page, pageIds[i])?.let { dict["Annots"] = it }
                 val baseRot = (src.resolve(page.dict["Rotate"]) as? P.Num)?.int ?: 0
@@ -110,6 +115,48 @@ object PdfOps {
             val catalogId = reserve()
             set(catalogId, P.Dict(catalog))
             file.finish(catalogId)
+        }
+
+        /**
+         * Draws [over] on top of [page] as a form XObject. The page's own drawing is wrapped in
+         * q/Q, so whatever state it leaves behind cannot move the overlay.
+         */
+        private fun overlay(src: PdfDoc, page: PdfDoc.Page, over: PdfDoc.Page, dict: LinkedHashMap<String, P>) {
+            val od = over.doc
+            val obox = TextLayer.box(od, over.dict)
+            val data = TextLayer.contents(od, over.dict)
+            val form = LinkedHashMap<String, P>()
+            form["Type"] = P.Name("XObject")
+            form["Subtype"] = P.Name("Form")
+            form["BBox"] = P.Arr(obox.map { P.Num(TextLayer.num(it)) })
+            form["Matrix"] = P.Arr(listOf(1.0, 0.0, 0.0, 1.0, -obox[0], -obox[1]).map { P.Num(TextLayer.num(it)) })
+            over.dict["Resources"]?.let { form["Resources"] = copyValue(od, it) }
+            form["Filter"] = P.Name("FlateDecode")
+            val formId = file.add(P.Stream(P.Dict(form), TextLayer.deflate(data)))
+
+            // The page's resources with one more XObject, as a dictionary of this page alone: the
+            // original may be shared with other pages.
+            val base = LinkedHashMap<String, P>()
+            src.dict(page.dict["Resources"])?.map?.forEach { (k, v) -> if (k != "XObject") base[k] = copyValue(src, v) }
+            val xobjects = LinkedHashMap<String, P>()
+            src.dict(src.dict(page.dict["Resources"])?.get("XObject"))?.map?.forEach { (k, v) -> xobjects[k] = copyValue(src, v) }
+            var name = "FkText"
+            while (name in xobjects) name += "x"
+            xobjects[name] = P.Ref(formId)
+            base["XObject"] = P.Dict(xobjects)
+            dict["Resources"] = P.Dict(base)
+
+            val rotation = ((((src.resolve(page.dict["Rotate"]) as? P.Num)?.int ?: 0) % 360) + 360) % 360
+            val m = TextLayer.matrix(TextLayer.box(src, page.dict), rotation, obox[2] - obox[0], obox[3] - obox[1])
+            val before = file.add(P.Stream(P.Dict(emptyMap()), "q\n".toByteArray()))
+            val after = file.add(P.Stream(P.Dict(emptyMap()),
+                "\nQ\nq ${m.joinToString(" ") { TextLayer.num(it) }} cm /$name Do Q\n".toByteArray()))
+            val own = when (val c = dict["Contents"]) {
+                null -> emptyList()
+                is P.Arr -> c.items
+                else -> listOf(c)
+            }
+            dict["Contents"] = P.Arr(listOf(P.Ref(before)) + own + P.Ref(after))
         }
 
         /** Links, comments and form fields of one page, as new objects that belong to page [pageId]. */

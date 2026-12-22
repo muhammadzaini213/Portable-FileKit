@@ -8,7 +8,7 @@ what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIO
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~9 MB (arm64 + x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
 | Office | `id.filekit.app.plugin.office` | ~140 MB | LibreOfficeKit + fonts: Office → PDF, Office ↔ Office | after v1.0 |
-| OCR | `id.filekit.app.plugin.ocr` | ~25 MB | Tesseract + English and Indonesian models | after v1.0 |
+| OCR | `id.filekit.app.plugin.ocr` | ~5 MB (arm64) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
 
 ## Android
 
@@ -141,16 +141,50 @@ can bind. All of them, and CI, sign with the shared debug key.
 - **Animated GIF:** palette per clip (`palettegen` + `paletteuse`), 8–15 fps, up to 320–640 px wide
   by quality.
 
+### OCR plugin: how it reads
+
+OCR is a tool, not a conversion, so the plugin lists no converter edges. Without the plugin, the
+OCR tool opens the same "get the plugin" sheet as a locked format, and the picked files wait until
+the plugin is installed.
+
+- FileKit draws each page with its own page renderer (`PdfRender`, 300 dpi for a PDF; a picture is
+  first made into a one-page PDF as in Images → PDF and drawn at its own size), and sends it as a
+  grey **PGM**: `RUN` with `input_format` `pgm`, `output_format` `pdf` (or `zip` for page.pdf +
+  page.txt when a TXT is wanted), `options` `languages` (`eng`, `ind`, `eng+ind`) and `dpi`.
+- The plugin runs the bundled `tesseract` (`lib/arm64-v8a/libtesseract.so`) with `--oem 1` and
+  `textonly_pdf`: the answer is a PDF page of invisible text only, the size of the picture.
+- FileKit lays that page over the original one as a form XObject, stretched to the page's visible
+  box and turned back by its `/Rotate` ([`TextLayer.kt`](../android/src/id/filekit/app/core/pdf/TextLayer.kt)).
+  The page itself is copied as it is: no picture is encoded again, vector text stays vector.
+  The result is "name (OCR).pdf" next to the source, and "name (OCR).txt" if asked.
+- One `RUN` per page, so progress moves page by page and cancel stops at once (the plugin kills
+  tesseract). The models are unpacked from the APK's assets once per plugin version.
+- [`plugins/ocr/native/build-tesseract.sh`](../plugins/ocr/native/build-tesseract.sh) builds
+  Tesseract 5.5.5 and Leptonica 1.87.0 with the NDK, from sources pinned by SHA-256, with the
+  models also pinned. Leptonica has no image library (PGM needs none); the only library is the
+  phone's own zlib, which Tesseract's PDF writer needs. The C++ runtime is linked in.
+- GitHub Actions builds the plugin, checks it holds tesseract and both models and asks for no
+  permission, and runs [`android/tests/ocr/run.sh`](../android/tests/ocr/run.sh): a picture of known
+  English and Indonesian words goes through tesseract with the plugin's arguments and models, and
+  `pdftotext` must find the words on the page FileKit made. (The phone binary itself cannot run on
+  the CI machine.)
+
 ### Building a plugin
 
 ```bash
 plugins/build-plugin.sh plugins/media            # plugins/media/build/FileKit-Media.apk
 plugins/build-plugin.sh plugins/media install    # adb install
+plugins/build-plugin.sh plugins/ocr              # plugins/ocr/build/FileKit-OCR.apk
 ```
 
 Each plugin folder has its own `VERSION`, `AndroidManifest.xml`, `res/` and `src/`. The script signs
-with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` when present: run
-`plugins/media/native/build-ffmpeg.sh` first (needs the Android NDK in `~/SDKs/android/ndk`).
+with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` and
+`native/out/assets/` when present: run `plugins/media/native/build-ffmpeg.sh` or
+`plugins/ocr/native/build-tesseract.sh` first (needs the Android NDK in `~/SDKs/android/ndk`).
+
+GitHub Actions (`.github/workflows/android.yml`) builds the OCR plugin on every change, signs it with
+the release key on `main` and tags, and attaches `FileKit-OCR.apk` to the release. The Media
+plugin is still built and uploaded by hand.
 
 ## Desktop
 
@@ -171,8 +205,8 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
 
 **Planned**, once there is a plugin to import:
 
-1. `tesseract` is looked for in the same way. If found, the edges unlock with no download.
-2. Otherwise the same sheet offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
+1. (OCR no longer needs this: `tesseract` ships inside the desktop app from v1.14, like ffmpeg.)
+2. A plugin that is not bundled gets the same sheet, which offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
 3. A `.fkplugin` is a ZIP with `plugin.json` (id, version, `plugin.api`, platform, converters), the
    binaries, and `plugin.sig`: an ed25519 signature over the other files. FileKit checks it against
    the public key built into the app, then unpacks it into its data folder.

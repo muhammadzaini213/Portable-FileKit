@@ -75,8 +75,9 @@
     },
     "ocr": {
       "android": "id.filekit.app.plugin.ocr",
-      "sizeMB": 25,
-      "version": "after v1.0"
+      "sizeMB": 5,
+      "version": "v1.14",
+      "apk": "FileKit-OCR.apk"
     }
   },
   "formats": [

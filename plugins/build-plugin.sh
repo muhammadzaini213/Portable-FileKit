@@ -32,7 +32,10 @@ JVM_TARGET=11
 ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/SDKs/android}}"
 BT="$ANDROID_HOME/build-tools/${BUILD_TOOLS_VERSION:-34.0.0}"
 ANDROID_JAR="$ANDROID_HOME/platforms/android-$TARGET_SDK/android.jar"
+# The same key and variables as android/build.sh (CI sets them to the release key).
 KEYSTORE="${KEYSTORE:-$HOME/.android/debug.keystore}"
+export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-android}"
+KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 OUT="build"
 APK="$OUT/$APK_NAME.apk"
 
@@ -63,7 +66,10 @@ build() {
     cp -r res "$OUT/res"
     for d in "$OUT"/res/values-in*; do [[ -d "$d" ]] && cp -r "$d" "${d/values-in/values-id}"; done
     "$BT/aapt2" compile --dir "$OUT/res" -o "$OUT/res.zip"
-    "$BT/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
+    # Data files from the native build (e.g. ocr/native: the tessdata models) go in as assets.
+    local assets=()
+    [[ -d native/out/assets ]] && assets=(-A native/out/assets)
+    "$BT/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml "${assets[@]}" \
         --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
         --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
         --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res.zip"
@@ -89,7 +95,8 @@ build() {
         [[ -d native/out/licenses ]] && (cd native/out && zip -q -r "$PLUGIN_DIR/$OUT/unsigned.apk" licenses)
     fi
     "$BT/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-    "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out "$APK" "$OUT/aligned.apk"
+    "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
+        --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$APK" "$OUT/aligned.apk"
     log "done: $PLUGIN_DIR/$APK"
 }
 

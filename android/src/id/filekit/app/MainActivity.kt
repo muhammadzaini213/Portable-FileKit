@@ -51,6 +51,8 @@ import id.filekit.app.ui.ExtractArchiveDialog
 import id.filekit.app.ui.MergePdfDialog
 import id.filekit.app.ui.PdfEditDialog
 import id.filekit.app.ui.PdfToImagesDialog
+import id.filekit.app.ui.OcrDialog
+import id.filekit.app.core.ocr.OcrTask
 import id.filekit.app.ui.SplitPdfDialog
 import id.filekit.app.ui.ImageToolsDialog
 import id.filekit.app.core.image.ImageEditTask
@@ -140,6 +142,12 @@ class MainActivity : BaseActivity() {
         PdfToImagesDialog(this) { sources, dpi ->
             files?.clearSelection()
             submit(PdfToImagesTask(Registry.get(this), sources, dpi))
+        }
+    }
+    private val ocr by lazy {
+        OcrDialog(this) { sources, language, withText ->
+            files?.clearSelection()
+            submit(OcrTask(applicationContext, Registry.get(this), sources, language, withText))
         }
     }
     private val mergePdf by lazy {
@@ -239,7 +247,8 @@ class MainActivity : BaseActivity() {
         // A plugin may have been installed, updated or removed while FileKit was away.
         Registry.refresh(this)
         convertFlow.resumePending()
-        pluginWatcher = Plugins.watch(this) { Registry.refresh(this); convertFlow.resumePending() }
+        ocr.resumePending()
+        pluginWatcher = Plugins.watch(this) { Registry.refresh(this); convertFlow.resumePending(); ocr.resumePending() }
         // Re-check on every resume: the user may come back from the system settings screen.
         if (!hasStorageAccess()) {
             showPermissionScreen()
@@ -414,6 +423,7 @@ class MainActivity : BaseActivity() {
             "unlock_pdf" -> R.string.pdf_unlock_pick
             "number_pdf" -> R.string.stamp_numbers_pick
             "watermark_pdf" -> R.string.stamp_watermark_pick
+            "ocr" -> R.string.ocr_pick
             else -> null
         }
         if (hint != null && tool.available) {
@@ -444,6 +454,7 @@ class MainActivity : BaseActivity() {
             "unlock_pdf" -> unlockPdf.start(picked)
             "number_pdf" -> pageNumbers.start(picked)
             "watermark_pdf" -> watermark.start(picked)
+            "ocr" -> ocr.start(picked)
             "images_to_pdf" -> imagesToPdf.start(picked)
             "pdf_to_images" -> pdfToImages.start(picked)
             "merge_pdf" -> mergePdf.start(picked)

@@ -724,4 +724,25 @@
     <string name="stamp_bad_number">Isi bilangan bulat dari %1$d sampai %2$d</string>
     <string name="job_error_stamp_bad_pages">isi halaman seperti 1-3,5, atau kosongkan untuk semua</string>
     <string name="job_error_stamp_no_pages">PDF ini tidak punya halaman yang dipilih</string>
+    <!-- OCR (plugin) -->
+    <string name="tool_ocr">OCR (PDF bisa dicari)</string>
+    <string name="ocr_pick">Pilih PDF hasil pindaian atau gambar di File, lalu ketuk ⋮ › OCR (PDF bisa dicari).</string>
+    <string name="ocr_none">Tidak ada PDF atau gambar yang dipilih.</string>
+    <plurals name="ocr_skipped">
+        <item quantity="other">%1$d file dilewati: OCR membaca PDF dan gambar.</item>
+    </plurals>
+    <string name="ocr_note">Teks dibaca di ponsel ini lalu diletakkan tak terlihat di atas tiap halaman, sehingga PDF bisa dicari dan teksnya bisa disalin. Disimpan sebagai “nama (OCR).pdf” di samping file aslinya.</string>
+    <string name="ocr_language">Bahasa teks</string>
+    <string name="ocr_english">Inggris</string>
+    <string name="ocr_indonesian">Indonesia</string>
+    <string name="ocr_both">Keduanya</string>
+    <string name="ocr_txt">Simpan juga teksnya sebagai TXT</string>
+    <plurals name="ocr_title">
+        <item quantity="other">OCR %1$d file</item>
+    </plurals>
+    <string name="ocr_start">Mulai OCR</string>
+    <plurals name="job_ocr">
+        <item quantity="other">OCR pada %1$d file</item>
+    </plurals>
+    <string name="job_error_ocr_not_scannable">bukan PDF atau gambar</string>
 </resources>

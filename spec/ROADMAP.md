@@ -104,6 +104,7 @@ tools come to both platforms together:
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
+| `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; desktop next) | #38 |
 
 ## After v1.0
 
@@ -111,7 +112,8 @@ In rough order of value:
 
 1. **Office between formats (desktop, #37):** DOCX ↔ ODT ↔ RTF, XLSX ↔ ODS ↔ CSV, PPTX ↔ ODP
    with the installed LibreOffice. There is no Office plugin for Android.
-2. **OCR plugin** (Tesseract + English and Indonesian models): searchable PDFs from scans.
+2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
+   models, searchable PDFs from scans and pictures, as a plugin on Android.
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
 5. Video → frames, images → slideshow video.
