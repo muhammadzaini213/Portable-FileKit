@@ -63,13 +63,13 @@
   "plugins": {
     "media": {
       "android": "id.filekit.app.plugin.media",
-      "sizeMB": 9,
+      "sizeMB": 13,
       "version": "v0.7",
       "apk": "FileKit-Media.apk"
     },
     "ocr": {
       "android": "id.filekit.app.plugin.ocr",
-      "sizeMB": 5,
+      "sizeMB": 6,
       "version": "v1.14",
       "apk": "FileKit-OCR.apk"
     }

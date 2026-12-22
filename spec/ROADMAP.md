@@ -111,6 +111,7 @@ tools come to both platforms together:
 | `v1.18.0` | QR codes and barcodes: read (camera on Android, pictures on both) and make, one or many ([CODES.md](CODES.md)) | #67 |
 | `v1.19.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
 | `v1.20.0` | desktop only: Office files between formats of the same kind, with the installed LibreOffice | #37 |
+| `v1.21.0` | Android plugins for 32-bit phones (`armeabi-v7a`); the Media plugin is built in CI too | #117 |
 
 ## After v1.0
 
