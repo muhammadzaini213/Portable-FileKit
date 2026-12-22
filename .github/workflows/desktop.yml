@@ -154,12 +154,13 @@ jobs:
           .github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core
           echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
       - name: LibreOffice
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           case "$RUNNER_OS" in
             Linux) sudo apt-get install -y --no-install-recommends libreoffice-{writer,calc,impress}-nogui ;;
-            Windows) choco install libreoffice-fresh -y --no-progress ;;
-            macOS) brew install --cask libreoffice ;;
+            # The download from The Document Foundation sometimes breaks off: try three times.
+            Windows) for i in 1 2 3; do choco install libreoffice-fresh -y --no-progress && break; [[ $i == 3 ]] && exit 1; sleep 30; done ;;
+            macOS) for i in 1 2 3; do brew install --cask libreoffice && break; [[ $i == 3 ]] && exit 1; sleep 30; done ;;
           esac
           echo FILEKIT_NEEDS_OFFICE=1 >> "$GITHUB_ENV" # the tests fail if they do not find it
           echo FILEKIT_NEEDS_OCR=1 >> "$GITHUB_ENV" # the same for tesseract and its models
