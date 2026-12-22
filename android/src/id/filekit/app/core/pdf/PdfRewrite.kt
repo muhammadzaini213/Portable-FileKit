@@ -14,7 +14,11 @@ internal object PdfRewrite {
     /** Who wrote a comment and when; a form field needs its /T. */
     private val COMMENT_KEYS = setOf("T", "M", "CreationDate", "NM")
 
-    /** [replace] may give another stream for the object with this id, or null to copy it as it is. */
+    /**
+     * [replace] may give another stream for the object with this id, or null to copy it as it is.
+     * [edits] are other values for objects; [added] are new objects, which other values refer to
+     * as P.Ref(-1) for the first, P.Ref(-2) for the second and so on.
+     */
     fun write(
         doc: PdfDoc,
         out: File,
@@ -22,6 +26,8 @@ internal object PdfRewrite {
         dropMetadata: Boolean = false,
         cleanComments: Boolean = dropMetadata,
         replace: (id: Int, stream: P.Stream) -> P.Stream? = { _, _ -> null },
+        edits: Map<Int, P> = emptyMap(),
+        added: List<P> = emptyList(),
         checkCancelled: () -> Unit = {},
     ) {
         val root = doc.rootRef ?: throw PdfUnreadable("no catalog")
@@ -57,7 +63,7 @@ internal object PdfRewrite {
             while (i < order.size) { // grows while objects are read
                 if (i % 64 == 0) checkCancelled()
                 val old = order[i++]
-                val source = doc.obj(old) ?: P.Null
+                val source = if (old < 0) added[-old - 1] else edits[old] ?: doc.obj(old) ?: P.Null
                 var value = map((source as? P.Stream)?.let { replace(old, it) } ?: source)
                 if (old == root.id && encryptor != null) value = withExtension(value)
                 if (encryptor != null) value = encryptor.encrypt(value)

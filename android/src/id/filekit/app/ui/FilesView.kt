@@ -238,11 +238,13 @@ class FilesView(
                     menu.add(0, 10, 1, R.string.tool_pdf_to_images)
                     menu.add(0, 16, 1, R.string.tool_protect_pdf)
                     menu.add(0, 17, 1, R.string.tool_unlock_pdf)
+                    menu.add(0, 19, 1, R.string.tool_number_pdf)
+                    menu.add(0, 20, 1, R.string.tool_watermark_pdf)
                 }
                 if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
                 if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
                 if (formats.any { Metadata.supports(it.id) }) menu.add(0, 15, 2, R.string.tool_metadata)
-                if (pdfCount >= 1 || hasImage) menu.add(0, 19, 2, R.string.tool_ocr)
+                if (pdfCount >= 1 || hasImage) menu.add(0, 21, 2, R.string.tool_ocr)
             }
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
@@ -269,7 +271,9 @@ class FilesView(
                     16 -> onTool("protect_pdf", files)
                     17 -> onTool("unlock_pdf", files)
                     18 -> onTool("folders", files)
-                    19 -> onTool("ocr", files)
+                    19 -> onTool("number_pdf", files)
+                    20 -> onTool("watermark_pdf", files)
+                    21 -> onTool("ocr", files)
                 }
                 true
             }

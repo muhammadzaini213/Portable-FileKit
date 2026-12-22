@@ -25,6 +25,11 @@ import id.filekit.app.core.pdf.SheetCell
 import id.filekit.app.core.pdf.SheetLayout
 import id.filekit.app.core.pdf.SheetQuality
 import id.filekit.app.core.pdf.Size
+import id.filekit.app.core.pdf.PdfStamp
+import id.filekit.app.core.pdf.Stamp
+import id.filekit.app.core.pdf.StampBadPages
+import id.filekit.app.core.pdf.StampHorizontal
+import id.filekit.app.core.pdf.StampVertical
 import id.filekit.app.core.pdf.TextLayer
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
@@ -210,6 +215,99 @@ private fun pdfs() {
         same(text(doc.dict(doc.dict(catalog["Outlines"])!!["First"])!!["Title"]), "(Chapter)")
         same((doc.dict(catalog["AcroForm"])!!["Fields"] as P.Arr).items.size, 1)
         same(doc.destination(P.Str("(second)"))!!.items[0], P.Ref(doc.pages()[1].objId))
+    }
+}
+
+// --- Page numbers and watermarks, with the numbers of stamp.rs in the desktop app ------
+
+/** What each page draws: its content streams one after the other. */
+private fun drawn(doc: PdfDoc): List<String> = doc.pages().map { page ->
+    val contents = when (val c = page.dict["Contents"]) {
+        is P.Arr -> c.items
+        null -> emptyList()
+        else -> listOf(c)
+    }
+    contents.joinToString("") { String((doc.resolve(it) as P.Stream).data, Charsets.ISO_8859_1) }
+}
+
+private fun stamped(stamp: Stamp): Pair<Int, PdfDoc> {
+    val out = File(root, "stamped.pdf")
+    val count = PdfStamp.write(PdfDoc(file("in.pdf", SAMPLE)), out, stamp)
+    return count to PdfDoc(out)
+}
+
+private fun stamps() {
+    check("page numbers on every page, and the rest stays") {
+        val (count, doc) = stamped(Stamp.Numbers(format = "{n} / {total}", size = 10.0, margin = 20.0))
+        same(count, 2)
+        val pages = drawn(doc)
+        same(pages[0], "q\nQ\nq 1 0 0 1 0 0 cm 0 g BT /FKStamp 10 Tf 1 0 0 1 140.27 20 Tm (1 / 2) Tj ET Q\n")
+        same("(2 / 2) Tj" in pages[1], true)
+        same(annots(doc, 0).size, 5)
+        same(annots(doc, 1).size, 1)
+        val catalog = doc.dict(doc.rootRef)!!
+        same((doc.resolve(doc.dict(doc.dict(catalog["Outlines"])!!["First"])!!["Title"]) as P.Str).raw, "(Chapter)")
+        same(doc.destination(P.Str("(second)"))!!.items[0], P.Ref(doc.pages()[1].objId))
+        same((doc.dict(catalog["AcroForm"])!!["Fields"] as P.Arr).items.size, 1)
+        val resources = doc.dict(doc.pages()[0].dict["Resources"])!!
+        same(doc.dict(resources["XObject"])!!.map.keys, setOf("M", "I"))
+        same(doc.name(doc.dict(doc.dict(resources["Font"])!!["FKStamp"])!!["BaseFont"]), "Helvetica")
+        same(mask(doc).data.contentEquals(MASK), true)
+    }
+    check("numbers start later and skip a cover") {
+        val texts = PdfStamp.texts(Stamp.Numbers(start = 5, skipFirst = true, format = "{n} / {total}"), 4)
+        same(texts, listOf(null, "5 / 7", "6 / 7", "7 / 7"))
+        val (count, doc) = stamped(Stamp.Numbers(skipFirst = true, vertical = StampVertical.TOP, horizontal = StampHorizontal.RIGHT))
+        same(count, 1)
+        same(drawn(doc)[0], "")
+        same("(1) Tj" in drawn(doc)[1], true)
+        same(stamped(Stamp.Numbers(skipFirst = true)).let { (n, _) -> n }, 1)
+    }
+    check("six places, as in stamp.rs") {
+        val view = PdfStamp.layoutView(0.0, 0.0, 600.0, 800.0, 0.0)
+        fun at(v: StampVertical, h: StampHorizontal) =
+            PdfStamp.numberPosition(Stamp.Numbers(vertical = v, horizontal = h, size = 10.0, margin = 20.0), 100.0, view)
+        same(at(StampVertical.BOTTOM, StampHorizontal.LEFT), 20.0 to 20.0)
+        same(at(StampVertical.BOTTOM, StampHorizontal.CENTRE), 250.0 to 20.0)
+        same(at(StampVertical.BOTTOM, StampHorizontal.RIGHT), 480.0 to 20.0)
+        same(PdfStamp.num(at(StampVertical.TOP, StampHorizontal.RIGHT).second), "772.82")
+        val turned = PdfStamp.layoutView(0.0, 0.0, 600.0, 800.0, 90.0)
+        same(turned.width to turned.height, 800.0 to 600.0)
+        val (a, b, c, d, e) = turned.matrix.toList()
+        val f = turned.matrix[5]
+        same((a * 0 + c * 600 + e) to (b * 0 + d * 600 + f), 0.0 to 0.0)
+        same(PdfStamp.layoutView(0.0, 0.0, 1.0, 2.0, -90.0).matrix.toList(), PdfStamp.layoutView(0.0, 0.0, 1.0, 2.0, 270.0).matrix.toList())
+    }
+    check("a watermark on the chosen pages only") {
+        val red = PdfStamp.COLOURS.getValue("red")
+        val (count, doc) = stamped(Stamp.Watermark("DRAFT", size = 40.0, opacity = 0.5, angle = 0.0, color = red, pages = "2-9"))
+        same(count, 1)
+        val pages = drawn(doc)
+        same(pages[0], "")
+        same("/FKStamp gs 0.827 0.184 0.184 rg BT /FKStamp 40 Tf 1 0 0 1 150 150 Tm -66.66 -14.36 Td (DRAFT) Tj" in pages[1], true)
+        val states = doc.dict(doc.dict(doc.pages()[1].dict["Resources"])!!["ExtGState"])!!
+        same((doc.dict(states["FKStamp"])!!["ca"] as P.Num).raw, "0.5")
+        same(annots(doc, 1).size, 1)
+        same(stamped(Stamp.Watermark("X", pages = "7")).first, 0)
+        same(runCatching { PdfStamp.texts(Stamp.Watermark("X", pages = "a"), 2) }.exceptionOrNull() is StampBadPages, true)
+    }
+    check("a long watermark gets smaller") {
+        val view = PdfStamp.layoutView(0.0, 0.0, 600.0, 800.0, 0.0)
+        val w = Stamp.Watermark("CONFIDENTIAL", size = 300.0, angle = 0.0)
+        val size = PdfStamp.watermarkSize(w, view)
+        same(PdfStamp.num(PdfStamp.textWidth(w.text, size)), "540")
+        same(PdfStamp.watermarkSize(w.copy(size = 20.0), view), 20.0)
+        same(PdfStamp.watermarkSize(w.copy(angle = 45.0), view) > size, true)
+    }
+    check("page ranges and text, as in stamp.rs") {
+        same(PdfStamp.chosenPages("1-3,5", 10)?.toList(), listOf(0, 1, 2, 4))
+        same(PdfStamp.chosenPages("3-1", 10)?.toList(), listOf(0, 1, 2))
+        same(PdfStamp.chosenPages("2-9", 3)?.toList(), listOf(1, 2))
+        same(PdfStamp.chosenPages("7", 3)?.toList(), emptyList<Int>())
+        same(listOf("0", "a", " , ").map { PdfStamp.chosenPages(it, 3) }, listOf(null, null, null))
+        same(PdfStamp.literal("a(b)\\ é€ 中"), "(a\\(b\\)\\\\ \\351\\200 ?)")
+        same(PdfStamp.textWidth("Page 1", 10.0), 31.69)
+        same(listOf(1.0, -0.0001, 2.5, 1.23456).map(PdfStamp::num), listOf("1", "0", "2.5", "1.235"))
     }
 }
 
@@ -481,6 +579,7 @@ fun main() {
     folders()
     names()
     pdfs()
+    stamps()
     ocr()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)

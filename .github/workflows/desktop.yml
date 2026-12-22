@@ -69,9 +69,9 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           case ${{ matrix.name }} in
-            Linux) sudo apt-get update && sudo apt-get install -y nasm pkg-config ;;
-            Windows) sudo apt-get update && sudo apt-get install -y nasm pkg-config gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ;;
-            macOS) brew install nasm pkgconf ;;
+            Linux) sudo apt-get update && sudo apt-get install -y nasm pkg-config meson ninja-build ;;
+            Windows) sudo apt-get update && sudo apt-get install -y nasm pkg-config meson ninja-build gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 ;;
+            macOS) brew install nasm pkgconf meson ninja ;;
           esac
       - name: Build
         if: steps.cache.outputs.cache-hit != 'true'

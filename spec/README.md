@@ -10,6 +10,7 @@ spec in the same pull request that changes the behaviour.
 | [ROADMAP.md](ROADMAP.md) | Versions from `v0.2.0` to `v1.0.0`, and what comes after |
 | [CONVERSIONS.md](CONVERSIONS.md) | The format graph: which formats convert to which, and how a path is chosen |
 | [COMPRESSION.md](COMPRESSION.md) | Quality levels, target size and custom options for every file kind |
+| [STAMPS.md](STAMPS.md) | Page numbers and watermarks on PDF pages |
 | [PLUGINS.md](PLUGINS.md) | Optional engines (ffmpeg, LibreOffice, Tesseract) as separate packages |
 | [formats.json](formats.json) | Draft registry of formats and converters, shared by Android and desktop |
 
@@ -22,7 +23,7 @@ These hold for every feature. A change that breaks one needs its own discussion 
 3. **Temporary files stay private.** Work happens in the app's private cache and is deleted when the job ends, fails or is cancelled.
 4. **Both platforms, same behaviour.** A feature ships on Android and desktop in the same version, with the same options and the same defaults.
 5. **English and Indonesian, light and dark.** Every screen and message exists in both languages and both themes.
-6. **No Google Play.** Releases go to GitHub Releases; Obtainium or F-Droid may come later.
+6. **No Google Play.** Releases go to GitHub Releases only.
 7. **No Gradle on Android.** `android/build.sh` builds everything, plugins included.
 
 ## Platforms

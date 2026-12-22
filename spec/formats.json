@@ -76,7 +76,7 @@
     "ocr": {
       "android": "id.filekit.app.plugin.ocr",
       "sizeMB": 5,
-      "version": "v1.12",
+      "version": "v1.14",
       "apk": "FileKit-OCR.apk"
     }
   },
@@ -178,7 +178,8 @@
       "decode": {
         "engine": "image",
         "platforms": [
-          "android"
+          "android",
+          "desktop"
         ],
         "androidMinApi": 28
       },
@@ -205,7 +206,8 @@
       "decode": {
         "engine": "image",
         "platforms": [
-          "android"
+          "android",
+          "desktop"
         ],
         "androidMinApi": 31
       },

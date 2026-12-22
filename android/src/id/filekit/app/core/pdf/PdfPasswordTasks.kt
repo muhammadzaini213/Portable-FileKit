@@ -11,7 +11,7 @@ import id.filekit.app.core.jobs.Progress
 import java.io.File
 import java.security.SecureRandom
 
-/** One new PDF per input, next to it. Passwords stay in memory and never reach [options]. */
+/** One new PDF per input, next to it, named "name ([suffix]).pdf". Passwords stay in memory and never reach [options]. */
 abstract class PdfPasswordTask(
     private val registry: Registry,
     sources: List<File>,
@@ -22,6 +22,9 @@ abstract class PdfPasswordTask(
     override val options = emptyMap<String, String>()
 
     protected abstract fun convert(source: File, out: File, ctx: JobContext)
+
+    /** The error for a PDF that has a password. */
+    protected open val encryptedCode = "pdf_already_protected"
 
     override fun run(ctx: JobContext): JobResult {
         val outputs = mutableListOf<File>()
@@ -41,7 +44,9 @@ abstract class PdfPasswordTask(
             } catch (e: NotPdf) {
                 errors += JobError(source.name, "not_pdf")
             } catch (e: PdfEncrypted) {
-                errors += JobError(source.name, "pdf_already_protected")
+                errors += JobError(source.name, encryptedCode)
+            } catch (e: Problem) {
+                errors += JobError(source.name, e.code)
             } catch (e: PdfWrongPassword) {
                 errors += JobError(source.name, "pdf_wrong_password")
             } catch (e: NotProtected) {
@@ -62,6 +67,8 @@ abstract class PdfPasswordTask(
 
     private class NotPdf : RuntimeException()
     protected class NotProtected : RuntimeException()
+    /** A file without a result, for a reason that has a job error [code]. */
+    protected class Problem(val code: String) : RuntimeException(code)
 }
 
 /**
@@ -105,4 +112,29 @@ class UnlockPdfTask(
     }
 
     companion object { const val KIND = "unlock_pdf" }
+}
+
+/** Page numbers or a watermark on each PDF (#40): "name (numbered).pdf" or "name (watermarked).pdf". */
+class StampPdfTask(
+    registry: Registry,
+    sources: List<File>,
+    private val stamp: Stamp,
+) : PdfPasswordTask(registry, sources, stamp.suffix) {
+
+    override val kind = if (stamp is Stamp.Numbers) KIND_NUMBERS else KIND_WATERMARK
+    override val encryptedCode = "pdf_encrypted"
+
+    override fun convert(source: File, out: File, ctx: JobContext) {
+        val stamped = try {
+            PdfStamp.write(PdfDoc(source), out, stamp, ctx::checkCancelled)
+        } catch (e: StampBadPages) {
+            throw Problem("stamp_bad_pages")
+        }
+        if (stamped == 0) throw Problem("stamp_no_pages")
+    }
+
+    companion object {
+        const val KIND_NUMBERS = "number_pdf"
+        const val KIND_WATERMARK = "watermark_pdf"
+    }
 }

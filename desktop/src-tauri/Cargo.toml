@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "1.12.0"
+version = "1.14.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
@@ -25,7 +25,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] } # Z
 flate2 = "1"
 getrandom = "0.4" # keys for protected PDFs
 hayro = "0.10" # draws PDF pages
-image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "tiff", "webp"] } # pnm: HEIC and AVIF come from ffmpeg as PAM
 imagequant = "4" # palettes for smaller PNG files
 img-parts = "0.4" # puts EXIF and colour profiles back
 jpeg-encoder = "0.7" # chroma subsampling, which `image` cannot choose

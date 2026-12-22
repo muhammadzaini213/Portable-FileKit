@@ -18,6 +18,7 @@ mod pdf_tools;
 mod picture;
 mod rename;
 mod sheet;
+mod stamp;
 mod store;
 mod system;
 mod transfer;
@@ -38,6 +39,7 @@ use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
 use serde::Serialize;
 use sheet::Sheet;
+use stamp::{Numbers, Stamp, Watermark};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -316,6 +318,26 @@ fn unlock_pdf(app: State<App>, sources: Vec<PathBuf>, password: String) -> Strin
     app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::Unlock { password } }))
 }
 
+/// Page numbers on every page of each PDF.
+#[tauri::command(async)]
+fn number_pdf(app: State<App>, sources: Vec<PathBuf>, numbers: Numbers) -> String {
+    app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::Stamp(Stamp::Numbers(numbers)) }))
+}
+
+/// A text across the pages of each PDF: all of them, or those in `watermark.pages`.
+#[tauri::command(async)]
+fn watermark_pdf(app: State<App>, sources: Vec<PathBuf>, watermark: Watermark) -> Result<String, OpError> {
+    let pages = watermark.pages.trim();
+    if !pages.is_empty() && stamp::chosen_pages(pages, 0).is_none() {
+        return Err(OpError::new("stamp_bad_pages"));
+    }
+    if watermark.text.trim().is_empty() {
+        return Err(OpError::new("stamp_no_text"));
+    }
+    let tool = pdf_tools::Tool::Stamp(Stamp::Watermark(watermark));
+    Ok(app.jobs.submit(Box::new(PdfTask { sources, tool })))
+}
+
 /// What `clean_metadata` would remove from a file.
 #[tauri::command(async)]
 fn find_metadata(path: PathBuf) -> Result<Vec<Found>, OpError> {
@@ -530,6 +552,8 @@ pub fn run() {
             compress_pdf,
             protect_pdf,
             unlock_pdf,
+            number_pdf,
+            watermark_pdf,
             find_metadata,
             clean_metadata,
             create_archive,

@@ -102,30 +102,33 @@ tools come to both platforms together:
 | `v1.9.0` | tools for whole folders with their subfolders | #93 |
 | `v1.10.0` | tools for a mixed selection, and Compress for images, PDFs, audio and video in one job | #94 |
 | `v1.11.0` | rename many files at once, with a preview and undo | #95 |
-| `v1.12.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
+| `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
+| `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
+| `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
 
 ## After v1.0
 
 In rough order of value:
 
-1. **Office plugin** (LibreOfficeKit, ~140 MB): DOCX/XLSX/PPTX/ODF/RTF → PDF and between Office
-   formats. Desktop uses an installed LibreOffice. Deferred because building LibreOffice for
-   Android is the riskiest piece of work.
-2. ~~**OCR plugin**~~: done in `v1.12.0` (#38): Tesseract 5 with English and Indonesian
+1. **Office between formats (desktop, #37):** DOCX ↔ ODT ↔ RTF, XLSX ↔ ODS ↔ CSV, PPTX ↔ ODP
+   with the installed LibreOffice. There is no Office plugin for Android.
+2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. Document scanner with the camera (four-corner crop and perspective fix).
-4. PDF redaction, watermark, page numbers, drawn signature.
+4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
 5. Video → frames, images → slideshow video.
-6. Obtainium / F-Droid listing.
-7. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
+6. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
 
 ## Out of scope
 
 - **PDF → Office** (DOCX, XLSX, PPTX). PDF is not built to be turned back into an editable
   document, and results are poor everywhere. PDF → TXT (text extraction) is in.
 - **RAR.** The unrar licence is not compatible with GPL-3.0.
+- **Editing Office documents.** Office files are only converted, never opened for editing.
+- **Office on Android.** Building LibreOffice for Android is too heavy; Office → PDF stays a
+  desktop tool that uses the installed LibreOffice.
 - **Cloud, accounts, sync, ads, analytics.**
-- **Google Play.**
+- **Any place other than GitHub Releases:** no Google Play, F-Droid or Obtainium listing.
 
 ## Theme tokens
 
