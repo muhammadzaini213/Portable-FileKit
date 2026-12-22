@@ -26,11 +26,23 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_OCR_TEXT, false)
         set(value) = sp.edit().putBoolean(KEY_OCR_TEXT, value).apply()
 
+    /** Scanner: "colour", "grey" or "bw". */
+    var scanColour: String?
+        get() = sp.getString(KEY_SCAN_COLOUR, null)
+        set(value) = sp.edit().putString(KEY_SCAN_COLOUR, value).apply()
+
+    /** Scanner: the paper's name in [id.filekit.app.core.pdf.Paper]. */
+    var scanPaper: String?
+        get() = sp.getString(KEY_SCAN_PAPER, null)
+        set(value) = sp.edit().putString(KEY_SCAN_PAPER, value).apply()
+
     private companion object {
         const val KEY_LANGUAGE = "language"
         const val KEY_THEME = "theme"
         const val KEY_OCR_LANGUAGE = "ocr_language"
         const val KEY_OCR_TEXT = "ocr_text"
+        const val KEY_SCAN_COLOUR = "scan_colour"
+        const val KEY_SCAN_PAPER = "scan_paper"
     }
 }
 

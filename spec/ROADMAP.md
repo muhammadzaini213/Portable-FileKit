@@ -105,6 +105,7 @@ tools come to both platforms together:
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 | `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
+| `v1.15.0` | document scanner: four corners, perspective fix, one PDF ([SCANNER.md](SCANNER.md); camera on Android) | #39 |
 
 ## After v1.0
 
@@ -114,7 +115,8 @@ In rough order of value:
    with the installed LibreOffice. There is no Office plugin for Android.
 2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
-3. Document scanner with the camera (four-corner crop and perspective fix).
+3. ~~Document scanner~~: done in `v1.15.0` (#39): camera (Android) or photos (both),
+   four-corner crop and perspective fix, colour, grey or black and white.
 4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
 5. Video → frames, images → slideshow video.
 6. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.

@@ -38,6 +38,7 @@ object JobText {
         if (record.kind == CreateArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_create, n, n)
         if (record.kind == ExtractArchiveTask.KIND) return context.resources.getQuantityString(R.plurals.job_archive_extract, n, n)
         if (record.kind == AudioTask.KIND) return context.resources.getQuantityString(R.plurals.job_audio, n, n)
+        if (record.kind == id.filekit.app.core.scan.ScanTask.KIND) return context.resources.getQuantityString(R.plurals.job_scan, n, n)
         if (record.kind == id.filekit.app.core.ocr.OcrTask.KIND) return context.resources.getQuantityString(R.plurals.job_ocr, n, n)
         if (record.kind == VideoTask.KIND) return context.resources.getQuantityString(R.plurals.job_video, n, n)
         val pdfRes = when (record.kind) {

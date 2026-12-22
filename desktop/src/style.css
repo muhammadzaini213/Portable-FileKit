@@ -177,6 +177,21 @@ button.row:hover { background: var(--accent-bg); }
 .input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .sheet { width: min(480px, 92vw); max-height: 92vh; overflow: auto; }
+/* Document scanner: a picture with the four corners of the page on it. */
+.sheet.scan { width: min(620px, 94vw); }
+.scan-name { color: var(--muted); font-size: 13px; margin-bottom: 8px !important; }
+.scan-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; background: var(--bg); border-radius: 8px; line-height: 0; }
+.scan-stage img { display: block; max-width: 100%; max-height: 52vh; min-width: 160px; min-height: 120px; object-fit: contain; }
+.scan-stage.loading img { visibility: hidden; }
+.scan-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scan-stage.loading svg, .scan-stage.loading .scan-handle { display: none; }
+.scan-shade { fill: rgba(0, 0, 0, .5); }
+.scan-outline { fill: none; stroke: var(--accent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.scan-stage.bad .scan-outline { stroke: var(--err); }
+.scan-handle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border-radius: 50%; background: var(--accent); border: 2px solid var(--on-accent); cursor: grab; touch-action: none; }
+.scan-handle:active { cursor: grabbing; }
+.scan-status { margin-top: 8px !important; font-size: 13px; color: var(--muted); }
+.scan-nav { margin-top: 8px; }
 .options { display: flex; flex-direction: column; margin: 8px 0; }
 .option { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; }
 .option:hover { background: var(--panel2); }
