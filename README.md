@@ -28,7 +28,7 @@
 
 **Background jobs (Android):** copies, moves, conversions, edits and compression run with progress in a notification, cancel removes partial output, and a history keeps every result.
 
-**Images:** convert JPG, PNG, WebP, GIF, BMP, ICO and TIFF (on Android also HEIC and AVIF: read, and written on phones that have the encoder — Android 9+ for HEIC, 14+ for AVIF), resize, crop, rotate or flip, and remove metadata. Compress with High / Medium / Low, a target size, or custom quality and resolution, with an estimated output size before you start.
+**Images:** convert JPG, PNG, WebP, GIF, BMP, ICO and TIFF (HEIC and AVIF too: read everywhere — on desktop through the bundled ffmpeg — and written on Android phones that have the encoder, Android 9+ for HEIC, 14+ for AVIF), resize, crop, rotate or flip, and remove metadata. Compress with High / Medium / Low, a target size, or custom quality and resolution, with an estimated output size before you start.
 
 **English and Indonesian, light and dark:** follows the system by default, with an in-app switch in Settings.
 
@@ -71,7 +71,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |
 
-> The desktop app has the same tools as Android, except HEIC and AVIF. It is not signed, so Windows and macOS warn before the first start.
+> The desktop app has the same tools as Android; it reads HEIC and AVIF but does not write them. It is not signed, so Windows and macOS warn before the first start.
 
 **User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
 
