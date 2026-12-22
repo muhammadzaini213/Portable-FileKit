@@ -8,6 +8,7 @@ use crate::{
     outputs::{self, Stop},
     pdf::{self, Allow, Pick, Scale, Source},
     picture::{self, encode, Edit, Level, Settings},
+    redact::{self, Redaction},
     sheet::Sheet,
     stamp::{self, Stamp},
     trash::Trash,
@@ -72,8 +73,10 @@ pub enum Tool {
     Unlock {
         password: String,
     },
-    /// Page numbers or a watermark.
+    /// Page numbers, a watermark or a signature.
     Stamp(Stamp),
+    /// Takes away what is under boxes and found words.
+    Redact(Redaction),
 }
 
 pub struct PdfTask {
@@ -93,7 +96,9 @@ impl Task for PdfTask {
             Tool::Protect { .. } => "protect_pdf",
             Tool::Unlock { .. } => "unlock_pdf",
             Tool::Stamp(Stamp::Numbers(_)) => "number_pdf",
-            Tool::Stamp(Stamp::Watermark(_)) => "watermark_pdf",
+            Tool::Stamp(Stamp::Watermark(_) | Stamp::Picture(_)) => "watermark_pdf",
+            Tool::Stamp(Stamp::Signature(_)) => "sign_pdf",
+            Tool::Redact(_) => "redact_pdf",
         }
     }
 
@@ -265,6 +270,9 @@ impl PdfTask {
                     unlock(source, password).map(|output| result.outputs.push(output))
                 }
                 Tool::Stamp(stamp) => stamp_pdf(source, stamp).map(|output| result.outputs.push(output)),
+                Tool::Redact(redaction) => {
+                    redact_pdf(source, redaction).map(|output| result.outputs.push(output))
+                }
                 Tool::FromImages { .. } | Tool::Merge => unreachable!("these work on all files at once"),
             };
             match done {
@@ -376,6 +384,30 @@ fn stamp_pdf(source: &Path, what: &Stamp) -> Result<PathBuf, Stop> {
     }
     let name = format!("{} ({}).pdf", outputs::stem(source), what.suffix());
     outputs::create(source, &name, |file| pdf::write(&mut doc, file))
+}
+
+fn redact_pdf(source: &Path, redaction: &Redaction) -> Result<PathBuf, Stop> {
+    let mut doc = pdf::load(source)?;
+    if redact::apply_redaction(&mut doc, redaction)? == 0 {
+        return Err(Stop::code("redact_nothing"));
+    }
+    let name = format!("{} (redacted).pdf", outputs::stem(source));
+    outputs::create(source, &name, |file| pdf::write(&mut doc, file))
+}
+
+/// The longest side of the picture of a watermark; a larger one is made smaller.
+const PICTURE_SIDE: u32 = 2000;
+
+/// The picture of a watermark, ready to draw.
+pub fn stamp_picture(path: &Path) -> Result<std::sync::Arc<image::RgbaImage>, Stop> {
+    let format = image_format(path)?;
+    let image = outputs::guarded("unreadable", || Ok(picture::decode(path, format)?.image))?;
+    let image = if image.width().max(image.height()) > PICTURE_SIDE {
+        image.thumbnail(PICTURE_SIDE, PICTURE_SIDE)
+    } else {
+        image
+    };
+    Ok(std::sync::Arc::new(image.to_rgba8()))
 }
 
 // --- For the dialogs ----------------------------------------------------------------
@@ -1062,5 +1094,208 @@ mod tests {
         assert!(preview.page(&a, 2, 64).is_err());
         preview.close();
         assert!(preview.page(&a, 0, 64).is_err());
+    }
+
+    /// A page of 600 × 800 points with text, a picture, a square and a form with text, and
+    /// links over two of them.
+    fn with_secrets(t: &TempDir) -> PathBuf {
+        let mut doc = Document::with_version("1.7");
+        let parent = doc.new_object_id();
+        let page = doc.new_object_id();
+        let font =
+            doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
+        let red: Vec<u8> = (0..100).flat_map(|_| [200u8, 0, 0]).collect();
+        let mut picture = Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Image", "Width" => 10, "Height" => 10,
+                "ColorSpace" => "DeviceRGB", "BitsPerComponent" => 8,
+            },
+            red,
+        );
+        picture.compress().unwrap();
+        let picture = doc.add_object(picture);
+        let form = doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Form", "BBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
+                "Resources" => dictionary! { "Font" => dictionary! { "F1" => font } },
+            },
+            b"BT /F1 12 Tf 50 300 Td (FormSecret) Tj ET".to_vec(),
+        ));
+        let draw = "BT /F1 20 Tf 50 700 Td (Public SECRET words) Tj ET\n\
+            BT /F1 12 Tf 50 650 Td [(Keep) -250 (this)] TJ ET\n\
+            q 100 0 0 100 50 400 cm /Im1 Do Q\n\
+            0 0 1 rg 300 400 100 100 re f\n\
+            q 1 0 0 1 0 0 cm /Fm1 Do Q\n";
+        let content = doc.add_object(Stream::new(dictionary! {}, draw.as_bytes().to_vec()));
+        let link = |rect: [i64; 4]| {
+            dictionary! { "Type" => "Annot", "Subtype" => "Link", "Rect" => rect.map(Object::from).to_vec() }
+        };
+        let over = doc.add_object(link([110, 695, 200, 720]));
+        let away = doc.add_object(link([500, 50, 550, 80]));
+        doc.set_object(
+            page,
+            dictionary! {
+                "Type" => "Page", "Parent" => parent, "Contents" => content, "Annots" => vec![over.into(), away.into()],
+                "Resources" => dictionary! {
+                    "Font" => dictionary! { "F1" => font },
+                    "XObject" => dictionary! { "Im1" => picture, "Fm1" => form },
+                },
+            },
+        );
+        doc.set_object(
+            parent,
+            dictionary! {
+                "Type" => "Pages", "Kids" => vec![page.into()], "Count" => 1,
+                "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
+            },
+        );
+        let root = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => parent });
+        doc.trailer.set("Root", root);
+        let path = t.path().join("secrets.pdf");
+        doc.save(&path).unwrap();
+        path
+    }
+
+    fn letters(path: &Path) -> String {
+        let doc = Document::load(path).unwrap();
+        let page = doc.page_iter().next().unwrap();
+        redact::read_glyphs(&doc, page).unwrap().into_iter().map(|g| g.text).collect()
+    }
+
+    /// Every stream of the file, decoded.
+    fn all_bytes(path: &Path) -> Vec<u8> {
+        let doc = Document::load(path).unwrap();
+        let mut out = Vec::new();
+        for object in doc.objects.values() {
+            if let Object::Stream(s) = object {
+                out.extend(s.decompressed_content().unwrap_or_else(|_| s.content.clone()));
+            }
+        }
+        out
+    }
+
+    fn holds(haystack: &[u8], needle: &[u8]) -> bool {
+        haystack.windows(needle.len()).any(|w| w == needle)
+    }
+
+    #[test]
+    fn redaction_takes_away_text_pictures_and_shapes() {
+        let t = TempDir::new();
+        let source = with_secrets(&t);
+        assert!(letters(&source).contains("SECRET"));
+        // The left half of the picture and all of the square, as parts of the page from its top.
+        let boxes = vec![
+            redact::Area {
+                page: 1,
+                x: 50.0 / 600.0,
+                y: 300.0 / 800.0,
+                width: 50.0 / 600.0,
+                height: 100.0 / 800.0,
+            },
+            redact::Area {
+                page: 0,
+                x: 290.0 / 600.0,
+                y: 290.0 / 800.0,
+                width: 120.0 / 600.0,
+                height: 120.0 / 800.0,
+            },
+        ];
+        let redaction = Redaction { boxes, words: vec!["secret".into(), "formsecret".into()] };
+        let result = run(&[&source], Tool::Redact(redaction));
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        let made = &result.outputs[0];
+        assert_eq!(made, &t.path().join("secrets (redacted).pdf"));
+
+        let text = letters(made);
+        assert_eq!(text, "Public  wordsKeepthis", "only the found words go");
+        let bytes = all_bytes(made);
+        assert!(!holds(&bytes, b"SECRET") && !holds(&bytes, b"FormSecret"), "nothing of the words is left");
+        assert!(!holds(&bytes, b"300 400 100 100 re"), "the square is gone");
+
+        let doc = Document::load(made).unwrap();
+        let page = doc.page_iter().next().unwrap();
+        let annots = doc.get_dictionary(page).unwrap().get(b"Annots").unwrap().as_array().unwrap().clone();
+        assert_eq!(annots.len(), 1, "the link over a word went");
+        // The picture: its left half is black now, the right half still red.
+        let images: Vec<&Stream> = doc
+            .objects
+            .values()
+            .filter_map(|o| o.as_stream().ok())
+            .filter(|s| s.dict.get(b"Subtype").is_ok_and(|v| v.as_name().is_ok_and(|n| n == b"Image")))
+            .collect();
+        assert_eq!(images.len(), 1, "the old picture is not kept");
+        let pixels = images[0].decompressed_content().unwrap_or_else(|_| images[0].content.clone());
+        for y in 0..10 {
+            for x in 0..10 {
+                let p = &pixels[(y * 10 + x) * 3..][..3];
+                assert_eq!(p, if x < 5 { [0, 0, 0] } else { [200, 0, 0] }, "pixel {x},{y}");
+            }
+        }
+        // What is drawn: black boxes where things were.
+        let drawn = &pages(made)[0];
+        assert!(black(drawn, 75, 800 - 450));
+        assert!(near(drawn, 125, 800 - 450, [200, 0, 0]), "the rest of the picture");
+        assert!(black(drawn, 350, 800 - 450));
+    }
+
+    #[test]
+    fn redaction_without_anything_found_makes_no_file() {
+        let t = TempDir::new();
+        let source = with_secrets(&t);
+        let redaction = Redaction { boxes: vec![], words: vec!["nowhere".into()] };
+        let result = run(&[&source], Tool::Redact(redaction));
+        assert!(result.outputs.is_empty());
+        assert_eq!(result.errors[0].code, "redact_nothing");
+    }
+
+    #[test]
+    fn signs_the_last_page() {
+        let t = TempDir::new();
+        let source = with_bookmark(&t, "a.pdf", &[RED, GREEN]);
+        let signature = stamp::Signature {
+            strokes: vec![vec![[0.0, 0.0], [100.0, 50.0]], vec![[0.0, 50.0], [100.0, 0.0]]],
+            vertical: stamp::Vertical::Bottom,
+            horizontal: stamp::Horizontal::Right,
+            width: 40.0,
+            margin: 10.0,
+            color: [0, 0, 0],
+            pages: String::new(),
+        };
+        let result = run(&[&source], Tool::Stamp(Stamp::Signature(signature)));
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.outputs, [t.path().join("a (signed).pdf")]);
+        let after = pages(&result.outputs[0]);
+        let inked = |page: &DynamicImage, xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {
+            ys.clone().any(|y| xs.clone().any(|x| page.get_pixel(x, y).0[..3].iter().all(|&c| c < 140)))
+        };
+        // A cross from (50, 10) to (90, 30) in points, with y going up.
+        assert!(!inked(&after[0], 0..100, 100..200), "the first page has none");
+        assert!(inked(&after[1], 50..91, 170..191), "the cross");
+        assert!(!inked(&after[1], 0..45, 100..200), "at the right");
+        assert!(!inked(&after[1], 0..100, 100..165), "at the bottom");
+        same_structure(&source, &result.outputs[0]);
+    }
+
+    #[test]
+    fn a_picture_watermark_is_in_the_middle() {
+        let t = TempDir::new();
+        let source = sample(&t, "a.pdf", &[RED]);
+        let mut image = image::RgbaImage::from_pixel(20, 10, image::Rgba([0, 0, 255, 255]));
+        image.put_pixel(0, 0, image::Rgba([0, 0, 0, 0]));
+        let picture = stamp::Picture {
+            image: std::sync::Arc::new(image),
+            width: 0.5,
+            opacity: 1.0,
+            angle: 0.0,
+            pages: String::new(),
+        };
+        let result = run(&[&source], Tool::Stamp(Stamp::Picture(picture)));
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.outputs, [t.path().join("a (watermarked).pdf")]);
+        let page = &pages(&result.outputs[0])[0];
+        // 50 × 25 points in the middle of 100 × 200.
+        assert!(near(page, 50, 100, [0, 0, 255]));
+        assert!(near(page, 50, 60, RED), "the page around it");
+        assert!(!near(page, 20, 95, [0, 0, 255]));
     }
 }

@@ -195,7 +195,7 @@ LAME, as the separate program `filekit-ffmpeg`. [`desktop/ffmpeg/build.sh`](../d
 it from pinned sources in GitHub Actions. The list below is for the other engines.
 
 **Office files use the LibreOffice on the computer** (to PDF since v1.6.0, between formats of the
-same kind since vX.Y.0, [`office.rs`](../desktop/src-tauri/src/office.rs)):
+same kind since v1.20.0, [`office.rs`](../desktop/src-tauri/src/office.rs)):
 
 - DOCX, DOC, ODT, RTF to each other; XLSX, XLS, ODS, CSV to each other; PPTX, PPT, ODP to each
   other; all of them to PDF. A batch takes files of one kind and goes on after a file that fails.

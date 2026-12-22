@@ -114,14 +114,18 @@ class UnlockPdfTask(
     companion object { const val KIND = "unlock_pdf" }
 }
 
-/** Page numbers or a watermark on each PDF (#40): "name (numbered).pdf" or "name (watermarked).pdf". */
+/** Page numbers, a watermark or a signature on each PDF (#40): "name (numbered).pdf", "name (watermarked).pdf" or "name (signed).pdf". */
 class StampPdfTask(
     registry: Registry,
     sources: List<File>,
     private val stamp: Stamp,
 ) : PdfPasswordTask(registry, sources, stamp.suffix) {
 
-    override val kind = if (stamp is Stamp.Numbers) KIND_NUMBERS else KIND_WATERMARK
+    override val kind = when (stamp) {
+        is Stamp.Numbers -> KIND_NUMBERS
+        is Stamp.Signature -> KIND_SIGN
+        else -> KIND_WATERMARK
+    }
     override val encryptedCode = "pdf_encrypted"
 
     override fun convert(source: File, out: File, ctx: JobContext) {
@@ -136,5 +140,24 @@ class StampPdfTask(
     companion object {
         const val KIND_NUMBERS = "number_pdf"
         const val KIND_WATERMARK = "watermark_pdf"
+        const val KIND_SIGN = "sign_pdf"
     }
+}
+
+/** Takes away what is under boxes and found words in each PDF (#40): "name (redacted).pdf". */
+class RedactPdfTask(
+    registry: Registry,
+    sources: List<File>,
+    private val redaction: Redaction,
+    private val jpeg: ((ByteArray) -> Raster?)? = null,
+) : PdfPasswordTask(registry, sources, "redacted") {
+
+    override val kind = KIND
+    override val encryptedCode = "pdf_encrypted"
+
+    override fun convert(source: File, out: File, ctx: JobContext) {
+        if (PdfRedact.write(PdfDoc(source), out, redaction, jpeg, ctx::checkCancelled) == 0) throw Problem("redact_nothing")
+    }
+
+    companion object { const val KIND = "redact_pdf" }
 }

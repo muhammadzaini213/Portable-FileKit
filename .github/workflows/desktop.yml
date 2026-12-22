@@ -158,7 +158,7 @@ jobs:
         timeout-minutes: 30
         run: |
           case "$RUNNER_OS" in
-            Linux) sudo apt-get install -y --no-install-recommends libreoffice-{writer,calc,impress}-nogui ;;
+            Linux) sudo apt-get install -y --no-install-recommends libreoffice-{writer,calc,impress} ;; # not -nogui: its Impress 7.3 crashes, and people have the full one
             # The download from The Document Foundation sometimes breaks off: try three times.
             Windows) for i in 1 2 3; do choco install libreoffice-fresh -y --no-progress && break; [[ $i == 3 ]] && exit 1; sleep 30; done ;;
             macOS) for i in 1 2 3; do brew install --cask libreoffice && break; [[ $i == 3 ]] && exit 1; sleep 30; done ;;

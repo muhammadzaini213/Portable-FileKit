@@ -18,7 +18,7 @@ use std::{
     fs::{self, File},
     io::{self, BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Command, ExitStatus, Stdio},
     thread,
     time::Duration,
 };
@@ -212,11 +212,12 @@ fn one(source: &Path, name: &str, to: &str, ctx: &JobContext) -> Result<PathBuf,
             command.arg(format!("--infilter=CSV:{},34,76", separator(&copy)?)); // " and UTF-8
         }
         command.arg("--outdir").arg(&out).arg(&copy);
-        let ended = run(command, ctx)?;
+        let status = run(command, ctx)?;
         // It says "OK" even if it could not open the file.
         let mut made = fs::read_dir(&out)?.flatten().map(|e| e.path());
         let made = made.find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(extension)));
-        let made = made.ok_or(Stop::code(if ended { "office_unreadable" } else { "office_crashed" }))?;
+        let made =
+            made.ok_or(Stop::code(if crashed(status) { "office_crashed" } else { "office_unreadable" }))?;
         let result = format!("{} (converted).{extension}", outputs::stem(source));
         outputs::create_at(source, &result, |target| copy_file(&made, target))
     });
@@ -259,8 +260,17 @@ fn file_url(path: &Path) -> String {
     url
 }
 
-/// Whether LibreOffice ended by itself; `false` if it crashed.
-fn run(mut command: Command, ctx: &JobContext) -> Result<bool, Stop> {
+/// Whether LibreOffice was stopped by an error of its own. For a file it cannot open it ends by
+/// itself, with 0 or 1 depending on the system.
+fn crashed(status: ExitStatus) -> bool {
+    match status.code() {
+        // 128 + the signal, from the `soffice` script; Windows has the exception, a negative number.
+        Some(code) => !(0..128).contains(&code),
+        None => true, // a signal
+    }
+}
+
+fn run(mut command: Command, ctx: &JobContext) -> Result<ExitStatus, Stop> {
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     system::separate(&mut command);
     #[cfg(unix)]
@@ -268,7 +278,7 @@ fn run(mut command: Command, ctx: &JobContext) -> Result<bool, Stop> {
     let mut child = command.spawn()?;
     loop {
         if let Some(status) = child.try_wait()? {
-            return Ok(status.success());
+            return Ok(status);
         }
         if let Err(cancelled) = ctx.check_cancelled() {
             stop(&mut child);
@@ -485,11 +495,14 @@ mod tests {
         path
     }
 
-    /// LibreOffice 7.3 of Ubuntu 22.04 (the -nogui packages) crashes on every presentation, even
-    /// an empty one, when Impress makes its view. Elsewhere presentations must convert.
-    fn crashes_on_presentations() -> bool {
-        cfg!(target_os = "linux")
-            && fs::read_to_string("/etc/os-release").is_ok_and(|s| s.contains("VERSION_ID=\"22.04\""))
+    #[test]
+    #[cfg(unix)]
+    fn tells_a_crash_from_a_file_it_cannot_open() {
+        use std::os::unix::process::ExitStatusExt;
+        assert!(crashed(ExitStatus::from_raw(6))); // SIGABRT
+        assert!(crashed(ExitStatus::from_raw(134 << 8))); // the same, through the script
+        assert!(!crashed(ExitStatus::from_raw(0)));
+        assert!(!crashed(ExitStatus::from_raw(1 << 8)));
     }
 
     #[test]
@@ -513,14 +526,8 @@ mod tests {
         let csv = fs::read_to_string(&result.outputs[0]).unwrap();
         assert_eq!(csv.lines().collect::<Vec<_>>(), ["name,city", "Zoë,Bandung"]);
 
-        // Two presentations: when LibreOffice crashes on the first, the second is still tried.
         let slides = [presentation(&t, "slides.odp"), presentation(&t, "more.odp")];
         let result = convert(&t, &[&slides[0], &slides[1]], "pptx");
-        if crashes_on_presentations() && !result.errors.is_empty() {
-            assert!(result.outputs.is_empty());
-            assert_eq!(codes(&result), [("slides.odp", "office_crashed"), ("more.odp", "office_crashed")]);
-            return;
-        }
         let names = ["slides (converted).pptx", "more (converted).pptx"].map(|n| t.path().join(n));
         assert_eq!(result.outputs, names, "{:?}", codes(&result));
         assert!(part(&result.outputs[0], "ppt/slides/slide1.xml").contains("Slide words"));

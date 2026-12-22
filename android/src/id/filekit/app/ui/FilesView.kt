@@ -240,6 +240,8 @@ class FilesView(
                     menu.add(0, 17, 1, R.string.tool_unlock_pdf)
                     menu.add(0, 19, 1, R.string.tool_number_pdf)
                     menu.add(0, 20, 1, R.string.tool_watermark_pdf)
+                    menu.add(0, 30, 1, R.string.tool_redact_pdf)
+                    menu.add(0, 31, 1, R.string.tool_sign_pdf)
                 }
                 if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
                 if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
@@ -277,6 +279,8 @@ class FilesView(
                     18 -> onTool("folders", files)
                     19 -> onTool("number_pdf", files)
                     20 -> onTool("watermark_pdf", files)
+                    30 -> onTool("redact_pdf", files)
+                    31 -> onTool("sign_pdf", files)
                     21 -> onTool("ocr", files)
                     22 -> onTool("scan", files)
                     23 -> onTool("frames", files)
