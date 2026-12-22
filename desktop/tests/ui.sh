@@ -210,6 +210,27 @@ grep -q "bisa dicari" "$scans/words (OCR).txt" || fail "the TXT does not have th
 shot 06pd-ocr-result
 keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
+# The document scanner: a photo of a page lying askew on a dark table becomes a straight page.
+# The corners of the page are those of scan.rs's tests, three times as large.
+paper="$HOME/Documents/Pages"
+mkdir -p "$paper"
+convert -size 1200x900 xc:'#3c3c3c' -fill white -draw 'polygon 240,120 990,180 930,810 180,750' \
+    -fill black -font DejaVu-Sans -pointsize 44 -annotate +330+420 "A scanned page" -quality 92 "$paper/table.jpg"
+# One picture on its page; how large it is in the PDF says how it was straightened.
+picture_in() { pdfimages -list "$1" 2>/dev/null | awk 'NR == 3 { print $4, $5, $6 }'; }
+straight() { read -r w h colour <<< "$(picture_in "$1")"; ((w >= 740 && w <= 765 && h >= 620 && h <= 645)) && [[ $colour == "$2" ]]; }
+keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
+click 500 160; tool 0 7; sleep 2; shot 06pe-scan # table.jpg: open, show, convert, compress, edit, images to PDF, OCR, scan
+keys Return; check "scan a page" pages "$paper/table (scan).pdf" 1
+straight "$paper/table (scan).pdf" rgb || fail "the page is $(picture_in "$paper/table (scan).pdf"), not straightened to about 752x633"
+pdfinfo "$paper/table (scan).pdf" | grep -Eq 'Page size: *(595 x 842|842 x 595)' || fail "the scan is not on A4"
+# A4 turns to landscape for a wide page. Black and white this time (two steps down from Colour); it comes out grey and as large.
+keys F5; sleep 1; click 500 198; tool 1 7; sleep 2; keys Down Down; shot 06pf-scan-bw # table (scan).pdf, table.jpg
+keys Return; check "scan in black and white" pages "$paper/table (scan) (2).pdf" 1
+straight "$paper/table (scan) (2).pdf" gray || fail "the black and white page is $(picture_in "$paper/table (scan) (2).pdf")"
+shot 06pg-scan-result
+keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
+
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
 music="$HOME/Music"
 # File, codecs, width x height ("" for sound), and length in tenths of a second.
@@ -289,6 +310,9 @@ click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt
 keys Escape; keys ctrl+l; typed "$docs"; keys Return; sleep 1.5; keys Escape
 # report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
 click 500 160; tool 4 3; shot 13d-office-convert-dark-id
+keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
+keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
+click 500 160; tool 2 7; sleep 2; shot 13d-scan-dark-id # table (scan) (2).pdf, table (scan).pdf, table.jpg
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Everything FileKit remembers goes, the files stay.

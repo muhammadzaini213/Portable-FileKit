@@ -18,6 +18,7 @@ mod pdf;
 mod pdf_tools;
 mod picture;
 mod rename;
+mod scan;
 mod sheet;
 mod stamp;
 mod store;
@@ -499,6 +500,27 @@ fn cancel_and_quit(handle: tauri::AppHandle, app: State<App>) {
     }
 }
 
+/// A picture for the scanner's dialog, with the corners of the page found in it.
+#[tauri::command(async)]
+fn scan_find(path: PathBuf) -> Result<scan::Found, OpError> {
+    Ok(scan::find(&path)?)
+}
+
+/// Pictures, each with its four corners, to one straightened PDF.
+#[tauri::command(async)]
+fn scan_pictures(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    corners: Vec<Option<scan::Quad>>,
+    colour: scan::Tone,
+    paper: sheet::Paper,
+) -> Result<String, OpError> {
+    if sources.is_empty() || sources.len() != corners.len() {
+        return Err(OpError::new("invalid"));
+    }
+    Ok(app.jobs.submit(Box::new(scan::ScanTask { sources, corners, colour, paper })))
+}
+
 /// Whether the bundled tesseract and its models are there.
 #[tauri::command(async)]
 fn ocr_available() -> bool {
@@ -592,6 +614,8 @@ pub fn run() {
             office_targets,
             office_convert,
             ocr_available,
+            scan_find,
+            scan_pictures,
             ocr_files,
             active_jobs,
             cancel_job,

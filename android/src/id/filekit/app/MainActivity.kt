@@ -426,6 +426,10 @@ class MainActivity : BaseActivity() {
             "ocr" -> R.string.ocr_pick
             else -> null
         }
+        if (tool.id == "scan") {
+            startActivity(ScanActivity.camera(this, files?.current ?: filesPath))
+            return
+        }
         if (hint != null && tool.available) {
             select(Tab.FILES)
             Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
@@ -455,6 +459,15 @@ class MainActivity : BaseActivity() {
             "number_pdf" -> pageNumbers.start(picked)
             "watermark_pdf" -> watermark.start(picked)
             "ocr" -> ocr.start(picked)
+            "scan" -> {
+                val registry = Registry.get(this)
+                val pictures = picked.filter { it.isFile && registry.formatOf(it)?.kind == "image" }
+                if (pictures.isEmpty()) Toast.makeText(this, R.string.scan_none, Toast.LENGTH_LONG).show()
+                else {
+                    files?.clearSelection()
+                    startActivity(ScanActivity.pictures(this, pictures))
+                }
+            }
             "images_to_pdf" -> imagesToPdf.start(picked)
             "pdf_to_images" -> pdfToImages.start(picked)
             "merge_pdf" -> mergePdf.start(picked)
