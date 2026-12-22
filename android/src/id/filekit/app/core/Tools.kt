@@ -39,6 +39,7 @@ object Tools {
         Tool("sign_pdf", R.string.tool_sign_pdf, R.drawable.ic_tool_sign, "1.19", available = true),
         Tool("metadata", R.string.tool_metadata, R.drawable.ic_tool_metadata, "0.8", available = true),
         Tool("ocr", R.string.tool_ocr, R.drawable.ic_tool_ocr, "1.14", available = true),
+        Tool("scan", R.string.tool_scan, R.drawable.ic_tool_scan, "1.15", available = true),
         Tool("office_to_pdf", R.string.tool_office_to_pdf, R.drawable.ic_tool_office, AFTER_V1),
     )
 }

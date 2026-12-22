@@ -793,4 +793,43 @@
         <item quantity="other">OCR pada %1$d file</item>
     </plurals>
     <string name="job_error_ocr_not_scannable">bukan PDF atau gambar</string>
+    <!-- Pemindai dokumen -->
+    <string name="tool_scan">Pindai dokumen</string>
+    <string name="scan_title">Pindai dokumen</string>
+    <string name="scan_none">Tidak ada gambar yang dipilih.</string>
+    <string name="scan_camera_needed">Memindai butuh kamera. Kamu juga bisa memilih foto halaman di File, lalu ketuk ⋮ › Pindai dokumen.</string>
+    <string name="scan_camera_failed">Kamera tidak bisa dinyalakan: %1$s</string>
+    <string name="scan_shutter">Foto halaman</string>
+    <string name="scan_done">Selesai</string>
+    <plurals name="scan_pages">
+        <item quantity="other">%1$d halaman</item>
+    </plurals>
+    <string name="scan_corners_title">Halaman %1$d: sudut-sudutnya</string>
+    <string name="scan_corners_hint">Geser keempat sudut ke sudut halaman. Halaman diluruskan mengikuti sudut itu.</string>
+    <string name="scan_not_found">Tidak ada halaman yang terlihat jelas, jadi seluruh gambar dipakai. Geser sudut-sudutnya ke halaman.</string>
+    <string name="scan_corners_bad">Sudut-sudutnya bersilangan. Taruh masing-masing di sudut halamannya sendiri.</string>
+    <string name="scan_whole">Seluruh gambar</string>
+    <string name="scan_retake">Foto ulang</string>
+    <string name="scan_skip">Lewati</string>
+    <string name="scan_keep">Simpan halaman</string>
+    <string name="scan_working">Meluruskan halaman…</string>
+    <string name="scan_failed">Halaman ini tidak bisa dipakai: %1$s</string>
+    <plurals name="scan_save_title">
+        <item quantity="other">Simpan %1$d halaman sebagai PDF</item>
+    </plurals>
+    <string name="scan_name">Nama</string>
+    <string name="scan_colour">Warna</string>
+    <string name="scan_colour_colour">Berwarna</string>
+    <string name="scan_colour_grey">Abu-abu</string>
+    <string name="scan_colour_bw">Hitam putih</string>
+    <string name="scan_save">Simpan PDF</string>
+    <string name="scan_more">Pindai lagi</string>
+    <string name="scan_saving">Menyimpan PDF…</string>
+    <plurals name="scan_discard">
+        <item quantity="other">Buang %1$d halaman yang sudah dipindai?</item>
+    </plurals>
+    <string name="scan_discard_yes">Buang</string>
+    <plurals name="job_scan">
+        <item quantity="other">Pindaian %1$d halaman</item>
+    </plurals>
 </resources>

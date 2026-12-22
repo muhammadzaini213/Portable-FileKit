@@ -205,6 +205,25 @@ grep -q "bisa dicari" "$scans/words (OCR).txt" || fail "the TXT does not have th
 shot 06pd-ocr-result
 keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
+# The document scanner: a photo of a page lying askew on a dark table becomes a straight page.
+# The corners of the page are those of scan.rs's tests, three times as large.
+paper="$HOME/Documents/Pages"
+mkdir -p "$paper"
+convert -size 1200x900 xc:'#3c3c3c' -fill white -draw 'polygon 240,120 990,180 930,810 180,750' \
+    -fill black -font DejaVu-Sans -pointsize 44 -annotate +330+420 "A scanned page" -quality 92 "$paper/table.jpg"
+# One picture on its page; how large it is in the PDF says how it was straightened.
+picture_in() { pdfimages -list "$1" 2>/dev/null | awk 'NR == 3 { print $4, $5, $6 }'; }
+straight() { read -r w h colour <<< "$(picture_in "$1")"; ((w >= 740 && w <= 765 && h >= 620 && h <= 645)) && [[ $colour == "$2" ]]; }
+keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
+click 500 160; tool 0 7; sleep 2; shot 06pe-scan # table.jpg: open, show, convert, compress, edit, images to PDF, OCR, scan
+keys Return; check "scan a page" pages "$paper/table (scan).pdf" 1
+straight "$paper/table (scan).pdf" rgb || fail "the page is $(picture_in "$paper/table (scan).pdf"), not straightened to about 752x633"
+pdfinfo "$paper/table (scan).pdf" | grep -Eq 'Page size: *(595 x 842|842 x 595)' || fail "the scan is not on A4"
+# A4 turns to landscape for a wide page. Black and white this time (two steps down from Colour); it comes out grey and as large.
+keys F5; sleep 1; click 500 198; tool 1 7; sleep 2; keys Down Down; shot 06pf-scan-bw # table (scan).pdf, table.jpg
+keys Return; check "scan in black and white" pages "$paper/table (scan) (2).pdf" 1
+straight "$paper/table (scan) (2).pdf" gray || fail "the black and white page is $(picture_in "$paper/table (scan) (2).pdf")"
+shot 06pg-scan-result
 # Redaction, signatures and a picture watermark in a folder of their own. a.pdf has page numbers
 # on its five pages and DRAFT on pages 2 and 3.
 marks="$HOME/Documents/Marks"
@@ -223,33 +242,33 @@ region_differs() {
     awk -v n="${n%% *}" 'BEGIN { exit !(n + 0 > 20) }'
 }
 keys ctrl+l; typed "$marks"; keys Return; sleep 1.5; keys Escape
-click 500 160; tool 0 10; typed "DRAFT"; shot 06pe-redact # a.pdf: open, show, split, pages, to images, compress, protect, unlock, numbers, watermark, redact
+click 500 160; tool 0 10; typed "DRAFT"; shot 06ph-redact # a.pdf: open, show, split, pages, to images, compress, protect, unlock, numbers, watermark, redact
 # A box over the page number at the bottom of page 1.
-drag 420 540 580 607; shot 06pf-redact-box
+drag 420 540 580 607; shot 06pi-redact-box
 keys Return; check "redact words" no_text "$marks/a (redacted).pdf" DRAFT
 page_has "$marks/a (redacted).pdf" 3 3 || fail "a page number that no box covered"
 ! page_text "$marks/a (redacted).pdf" 1 1 || fail "the page number under the box"
 page_text "$marks/a (redacted).pdf" 2 2 || fail "the box was only on page 1"
 keys F5; sleep 1
 click 500 198; tool 1 11 # a (redacted).pdf, a.pdf
-drag 350 190 420 260; drag 420 260 600 210; shot 06pg-sign
+drag 350 190 420 260; drag 420 260 600 210; shot 06pj-sign
 keys Return; check "sign" test -s "$marks/a (signed).pdf"
 region_differs "$marks/a.pdf" "$marks/a (signed).pdf" 5 SouthEast || fail "no signature at the bottom right of the last page"
 ! region_differs "$marks/a.pdf" "$marks/a (signed).pdf" 5 NorthWest || fail "the signature is not at the bottom right"
 ! region_differs "$marks/a.pdf" "$marks/a (signed).pdf" 1 SouthEast || fail "a signature on the first page"
 # The signature was kept: signing again needs no drawing.
 keys F5; sleep 1
-click 500 160; tool 0 11; shot 06ph-sign-saved # a (redacted).pdf, a (signed).pdf, a.pdf
+click 500 160; tool 0 11; shot 06pk-sign-saved # a (redacted).pdf, a (signed).pdf, a.pdf
 keys Return; check "sign with the saved signature" test -s "$marks/a (redacted) (signed).pdf"
 region_differs "$marks/a (redacted).pdf" "$marks/a (redacted) (signed).pdf" 5 SouthEast || fail "the saved signature"
 # A picture chosen with the PDF: a (redacted) (signed).pdf, a (redacted).pdf, a (signed).pdf, a.pdf, logo.png
 keys F5; sleep 1
 click 500 274; xdotool keydown shift; click 500 312; xdotool keyup shift
-tool 4 10; shot 06pi-picture-watermark # convert, compress, edit, images to PDF, split, pages, to images, protect, unlock, numbers, watermark
+tool 4 10; shot 06pl-picture-watermark # convert, compress, edit, images to PDF, split, pages, to images, protect, unlock, numbers, watermark
 keys Return; check "picture watermark" test -s "$marks/a (watermarked).pdf"
 [[ $(pdfimages -list "$marks/a (watermarked).pdf" | grep -c smask) -ge 1 ]] || fail "the picture with its transparency"
 region_differs "$marks/a.pdf" "$marks/a (watermarked).pdf" 1 Center || fail "no picture in the middle"
-keys F5; sleep 1; shot 06pj-marks-results
+keys F5; sleep 1; shot 06pm-marks-results
 keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
@@ -328,6 +347,9 @@ keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
 click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
+keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
+click 500 160; tool 2 7; sleep 2; shot 13d-scan-dark-id # table (scan) (2).pdf, table (scan).pdf, table.jpg
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Everything FileKit remembers goes, the files stay.

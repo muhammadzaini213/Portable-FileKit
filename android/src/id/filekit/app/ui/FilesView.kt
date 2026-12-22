@@ -247,6 +247,7 @@ class FilesView(
                 if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
                 if (formats.any { Metadata.supports(it.id) }) menu.add(0, 15, 2, R.string.tool_metadata)
                 if (pdfCount >= 1 || hasImage) menu.add(0, 21, 2, R.string.tool_ocr)
+                if (hasImage) menu.add(0, 22, 2, R.string.tool_scan)
             }
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
@@ -278,6 +279,7 @@ class FilesView(
                     21 -> onTool("redact_pdf", files)
                     22 -> onTool("sign_pdf", files)
                     21 -> onTool("ocr", files)
+                    22 -> onTool("scan", files)
                 }
                 true
             }
