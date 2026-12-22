@@ -108,7 +108,7 @@ class FoldersDialog(private val activity: Activity, private val onTool: (id: Str
         return listOf(
             Kind(R.plurals.folders_images, images, listOfNotNull("convert", "compress".takeIf { images.any(compressible::contains) }, "images", "images_to_pdf")),
             Kind(R.plurals.folders_pdfs, pdfs, (if (pdfs.size == 1) listOf("split_pdf", "pdf_pages") else listOf("merge_pdf")) +
-                listOf("pdf_to_images", "compress", "protect_pdf", "unlock_pdf", "number_pdf", "watermark_pdf")),
+                listOf("pdf_to_images", "compress", "protect_pdf", "unlock_pdf", "number_pdf", "watermark_pdf", "redact_pdf", "sign_pdf")),
             Kind(R.plurals.folders_audio, audio, listOf("audio", "compress")),
             Kind(R.plurals.folders_videos, videos, listOf("video", "compress")),
             Kind(R.plurals.folders_compressible, if (mixed) compressible.toList() else emptyList(), listOf("compress")),

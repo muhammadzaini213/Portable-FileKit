@@ -120,6 +120,18 @@ class MainActivity : BaseActivity() {
             submit(id.filekit.app.core.pdf.StampPdfTask(Registry.get(this), sources, watermark))
         }
     }
+    private val redact by lazy {
+        id.filekit.app.ui.RedactDialog(this) { sources, redaction ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.RedactPdfTask(Registry.get(this), sources, redaction, ::jpegRaster))
+        }
+    }
+    private val sign by lazy {
+        id.filekit.app.ui.SignDialog(this) { sources, signature ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.pdf.StampPdfTask(Registry.get(this), sources, signature))
+        }
+    }
     private val metadataDialog by lazy {
         id.filekit.app.ui.MetadataDialog(this) { sources ->
             files?.clearSelection()
@@ -423,6 +435,8 @@ class MainActivity : BaseActivity() {
             "unlock_pdf" -> R.string.pdf_unlock_pick
             "number_pdf" -> R.string.stamp_numbers_pick
             "watermark_pdf" -> R.string.stamp_watermark_pick
+            "redact_pdf" -> R.string.redact_pick
+            "sign_pdf" -> R.string.sign_pick
             "ocr" -> R.string.ocr_pick
             else -> null
         }
@@ -454,6 +468,8 @@ class MainActivity : BaseActivity() {
             "unlock_pdf" -> unlockPdf.start(picked)
             "number_pdf" -> pageNumbers.start(picked)
             "watermark_pdf" -> watermark.start(picked)
+            "redact_pdf" -> redact.start(picked)
+            "sign_pdf" -> sign.start(picked)
             "ocr" -> ocr.start(picked)
             "images_to_pdf" -> imagesToPdf.start(picked)
             "pdf_to_images" -> pdfToImages.start(picked)
@@ -564,5 +580,18 @@ class MainActivity : BaseActivity() {
         private const val KEY_PATH = "current_path"
         private const val REQUEST_STORAGE = 1
         private const val REQUEST_NOTIFICATIONS = 2
+    }
+
+    /** A JPEG inside a PDF as pixels, for redaction: grey or RGB, eight bits each. */
+    private fun jpegRaster(bytes: ByteArray): id.filekit.app.core.pdf.Raster? {
+        val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        bitmap.recycle()
+        val data = ByteArray(pixels.size * 3)
+        for ((i, c) in pixels.withIndex()) {
+            data[i * 3] = (c shr 16).toByte(); data[i * 3 + 1] = (c shr 8).toByte(); data[i * 3 + 2] = c.toByte()
+        }
+        return id.filekit.app.core.pdf.Raster(bitmap.width, bitmap.height, 3, data)
     }
 }

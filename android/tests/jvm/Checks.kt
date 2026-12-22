@@ -26,6 +26,10 @@ import id.filekit.app.core.pdf.SheetLayout
 import id.filekit.app.core.pdf.SheetQuality
 import id.filekit.app.core.pdf.Size
 import id.filekit.app.core.pdf.PdfStamp
+import id.filekit.app.core.pdf.PdfRedact
+import id.filekit.app.core.pdf.Raster
+import id.filekit.app.core.pdf.RedactBox
+import id.filekit.app.core.pdf.Redaction
 import id.filekit.app.core.pdf.Stamp
 import id.filekit.app.core.pdf.StampBadPages
 import id.filekit.app.core.pdf.StampHorizontal
@@ -571,6 +575,181 @@ private fun ocr() {
     }
 }
 
+// --- Redaction, with the rules of redact.rs in the desktop app -----------------------
+
+private fun jpegOf(w: Int, h: Int, rgb: Int): ByteArray {
+    val image = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+    for (y in 0 until h) for (x in 0 until w) image.setRGB(x, y, rgb)
+    val out = ByteArrayOutputStream()
+    javax.imageio.ImageIO.write(image, "jpg", out)
+    return out.toByteArray()
+}
+
+/** What Android's BitmapFactory does in the app. */
+private fun decodeJpeg(bytes: ByteArray): Raster? {
+    val image = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(bytes)) ?: return null
+    val data = ByteArray(image.width * image.height * 3)
+    for (y in 0 until image.height) for (x in 0 until image.width) {
+        val c = image.getRGB(x, y)
+        val i = (y * image.width + x) * 3
+        data[i] = (c shr 16).toByte(); data[i + 1] = (c shr 8).toByte(); data[i + 2] = c.toByte()
+    }
+    return Raster(image.width, image.height, 3, data)
+}
+
+private val RED_PIXELS = packed(ByteArray(300) { if (it % 3 == 0) 200.toByte() else 0 }) { DeflaterOutputStream(it) }
+private val FORM = latin("BT /F1 12 Tf 50 300 Td (FormSecret) Tj ET")
+private val SECRETS_CONTENT = latin(
+    "BT /F1 20 Tf 50 700 Td (Public SECRET words) Tj ET\n" +
+        "BT /F1 12 Tf 50 650 Td [(Keep) -250 (this)] TJ ET\n" +
+        "q 100 0 0 100 50 400 cm /Im1 Do Q\n" +
+        "0 0 1 rg 300 400 100 100 re f\n" +
+        "q 1 0 0 1 0 0 cm /Fm1 Do Q\n" +
+        "q 100 0 0 100 400 550 cm /Jp Do Q\n" +
+        "q 40 0 0 10 50 100 cm BI /W 4 /H 1 /CS /G /BPC 8 ID ",
+) + ByteArray(4) { 0xAA.toByte() } + latin("\nEI Q\n")
+
+/** The page of redact.rs's test: text, a picture, a square, a form with text, a photo and an inline picture. */
+private fun secrets(): ByteArray {
+    val jpeg = jpegOf(20, 20, 0x2040E0)
+    return pdf(
+        "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [9 0 R] >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 600 800] >>",
+        "<< /Type /Page /Parent 2 0 R /Contents 7 0 R /Annots [8 0 R 9 0 R] /Resources << /Font << /F1 4 0 R >> /XObject << /Im1 5 0 R /Fm1 6 0 R /Jp 10 0 R >> >> >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        stream("/Type /XObject /Subtype /Image /Width 10 /Height 10 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode", RED_PIXELS),
+        stream("/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >>", FORM),
+        stream("", SECRETS_CONTENT),
+        "<< /Type /Annot /Subtype /Link /Rect [110 695 200 720] >>",
+        "<< /Type /Annot /Subtype /Widget /Rect [500 50 550 80] /T (kept) >>",
+        stream("/Type /XObject /Subtype /Image /Width 20 /Height 20 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode", jpeg),
+    )
+}
+
+/** Every stream in a file, inflated where it can be. */
+private fun allStreams(f: File): List<ByteArray> {
+    val text = String(f.readBytes(), Charsets.ISO_8859_1)
+    val out = ArrayList<ByteArray>()
+    var at = 0
+    while (true) {
+        val start = text.indexOf("stream\n", at).takeIf { it >= 0 } ?: break
+        val end = text.indexOf("\nendstream", start)
+        val data = latin(text.substring(start + 7, end))
+        out += runCatching { java.util.zip.InflaterInputStream(data.inputStream()).readBytes() }.getOrDefault(data)
+        at = end + 10
+    }
+    return out
+}
+
+private fun hex(s: String) = s.toByteArray().joinToString("") { "%02X".format(it) }
+
+private fun redaction() {
+    check("redaction takes away text, pictures and shapes") {
+        val source = PdfDoc(file("secrets.pdf", secrets()))
+        same(PdfRedact.readGlyphs(source, source.pages()[0]).joinToString("") { it.text }, "Public SECRET wordsKeepthisFormSecret")
+        fun box(x0: Double, y0: Double, x1: Double, y1: Double, page: Int = 1) =
+            RedactBox(page, x0 / 600, 1 - y1 / 800, (x1 - x0) / 600, (y1 - y0) / 800)
+        val boxes = listOf(box(50.0, 400.0, 100.0, 500.0), box(290.0, 390.0, 410.0, 510.0, 0), box(400.0, 550.0, 450.0, 650.0), box(40.0, 90.0, 100.0, 120.0))
+        val out = File(root, "redacted.pdf")
+        val count = PdfRedact.write(source, out, Redaction(boxes, listOf("secret", "FORMSECRET")), ::decodeJpeg)
+        same(count > 4, true)
+        val doc = PdfDoc(out)
+        val page = doc.pages()[0]
+        same(PdfRedact.readGlyphs(doc, page).joinToString("") { it.text }, "Public  wordsKeepthis")
+        for (data in allStreams(out)) {
+            val t = String(data, Charsets.ISO_8859_1)
+            for (word in listOf("SECRET", "FormSecret", "Secret")) {
+                if (word in t || hex(word) in t.uppercase()) throw AssertionError("$word is still in the file")
+            }
+            if ("300 400 100 100 re" in t) throw AssertionError("the square is still there")
+        }
+        val objects = doc.dict(doc.dict(page.dict["Resources"])!!["XObject"])!!
+        same(objects.map.keys.any { it in setOf("Im1", "Fm1", "Jp") }, false)
+        val images = objects.map.values.map { doc.resolve(it) as P.Stream }.filter { doc.name(it.dict["Subtype"]) == "Image" }
+        same(images.size, 2)
+        val red = images.first { doc.num(it.dict["Width"]) == 10.0 }
+        val pixels = doc.decodeStream(red)
+        for (y in 0 until 10) for (x in 0 until 10) {
+            val p = (0..2).map { pixels[(y * 10 + x) * 3 + it].toInt() and 0xFF }
+            same(p, if (x < 5) listOf(0, 0, 0) else listOf(200, 0, 0))
+        }
+        val photo = doc.decodeStream(images.first { doc.num(it.dict["Width"]) == 20.0 })
+        same((0..2).map { photo[(5 * 20 + 3) * 3 + it].toInt() and 0xFF }, listOf(0, 0, 0))
+        same((photo[(5 * 20 + 15) * 3 + 2].toInt() and 0xFF) > 150, true)
+        val content = String(TextLayer.contents(doc, page.dict), Charsets.ISO_8859_1)
+        same("ID \u0000\u0000\u0000\u0000\nEI" in content, true)
+        same(annots(doc, 0).map { (it["T"] as? P.Str)?.raw }, listOf("(kept)"))
+        same((doc.dict(doc.dict(doc.rootRef)!!["AcroForm"])!!["Fields"] as P.Arr).items.size, 1)
+    }
+    check("redaction without anything found writes nothing") {
+        val out = File(root, "none.pdf")
+        same(PdfRedact.write(PdfDoc(file("secrets.pdf", secrets())), out, Redaction(words = listOf("nowhere"))), 0)
+        same(out.exists(), false)
+    }
+    check("a photo that cannot be read goes whole") {
+        val out = File(root, "nojpeg.pdf")
+        PdfRedact.write(PdfDoc(file("secrets.pdf", secrets())), out, Redaction(listOf(RedactBox(1, 400.0 / 600, 150.0 / 800, 0.05, 0.05))))
+        val doc = PdfDoc(out)
+        val content = String(TextLayer.contents(doc, doc.pages()[0].dict), Charsets.ISO_8859_1)
+        same("/Jp Do" in content, false)
+        same("/Im1 Do" in content, true)
+    }
+    check("words are found across spaces and lines") {
+        fun glyph(t: String, x: Double, y: Double) =
+            id.filekit.app.core.pdf.Glyph(t, id.filekit.app.core.pdf.Rect(x, y - 2, x + 6, y + 8), x to y, x + 6 to y, 10.0)
+        val glyphs = "Hello".mapIndexed { i, c -> glyph(c.toString(), 6.0 * i, 100.0) } +
+            "World".mapIndexed { i, c -> glyph(c.toString(), 40 + 6.0 * i, 100.0) } +
+            "Again".mapIndexed { i, c -> glyph(c.toString(), 6.0 * i, 80.0) }
+        same(PdfRedact.pageText(glyphs).first, "hello world again")
+        same(PdfRedact.find(glyphs, listOf("o w")).size, 2)
+        same(PdfRedact.find(glyphs, listOf("world again")), listOf(
+            id.filekit.app.core.pdf.Rect(40.0, 98.0, 70.0, 108.0), id.filekit.app.core.pdf.Rect(0.0, 78.0, 30.0, 88.0)))
+        same(PdfRedact.find(glyphs, listOf("helloworld")).isEmpty(), true)
+        same(Redaction(words = listOf("  Two   Words ", "", "two words")).terms(), listOf("two words"))
+    }
+    check("ToUnicode maps and glyph names") {
+        val map = PdfRedact.toUnicode(latin("1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0003> <0020> <0011> <00660069> endbfchar\n" +
+            "1 beginbfrange <0041> <0043> <0061> endbfrange 1 beginbfrange <0050> <0051> [<0058> <D83DDE00>] endbfrange"))
+        same(listOf(map[3], map[0x11], map[0x42], map[0x43], map[0x50], map[0x51]), listOf(" ", "fi", "b", "c", "X", "😀"))
+        same(listOf("uni0041", "u1F600", "a.sc", "seven", "eacute").map { PdfRedact.glyphText(it) }, listOf("A", "😀", "a", "7", null))
+    }
+    check("boxes follow a turned page") {
+        val view = PdfStamp.layoutView(0.0, 0.0, 600.0, 800.0, 90.0)
+        val boxes = listOf(RedactBox(0, 0.0, 0.0, 0.5, 0.25), RedactBox(2, 0.0, 0.0, 1.0, 1.0))
+        same(PdfRedact.boxAreas(boxes, 0, view), listOf(id.filekit.app.core.pdf.Rect(0.0, 0.0, 150.0, 400.0)))
+        same(PdfRedact.boxAreas(boxes, 1, view).size, 2)
+        val row = byteArrayOf(-1, -1)
+        PdfRedact.setSample(row, 0, 1, 1, 0)
+        PdfRedact.setSample(row, 0, 3, 4, 0)
+        same(row.map { it.toInt() and 0xFF }, listOf(0xBF, 0xF0))
+    }
+    check("a signature on the last page, as in stamp.rs") {
+        val cross = listOf(listOf(0.0 to 0.0, 100.0 to 50.0), listOf(0.0 to 50.0, 100.0 to 0.0))
+        val (count, doc) = stamped(Stamp.Signature(cross, width = 40.0, margin = 10.0))
+        same(count, 1)
+        same(drawn(doc)[0], "")
+        same(drawn(doc)[1].endsWith("Q\nq 1 0 0 1 0 0 cm 0 0 0 RG 0.5 w 1 J 1 j\n250 30 m 290 10 l\n250 10 m 290 30 l\nS Q\n"), true)
+        same(annots(doc, 1).size, 1)
+        same(stamped(Stamp.Signature(cross, pages = "1-2")).first, 2)
+        same(PdfStamp.signatureBounds(listOf(listOf(3.0 to 3.0))), null)
+    }
+    check("a picture watermark in the middle") {
+        val pixels = IntArray(200) { 0xFF0000FF.toInt() }
+        val (count, doc) = stamped(Stamp.Picture(pixels, 20, 10, width = 0.5, opacity = 1.0, angle = 0.0))
+        same(count, 2)
+        same("/FKStamp gs 1 0 0 1 150 150 cm 150 0 0 75 -75 -37.5 cm /FKStamp Do Q" in drawn(doc)[0], true)
+        val objects = doc.dict(doc.dict(doc.pages()[0].dict["Resources"])!!["XObject"])!!
+        val image = doc.resolve(objects["FKStamp"]) as P.Stream
+        same(doc.num(image.dict["Width"]), 20.0)
+        same(image.dict["SMask"], null)
+        same(objects.map.keys, setOf("M", "I", "FKStamp"))
+        pixels[0] = 0
+        val (_, clear) = stamped(Stamp.Picture(pixels, 20, 10))
+        val see = clear.resolve(clear.dict(clear.dict(clear.pages()[0].dict["Resources"])!!["XObject"])!!["FKStamp"]) as P.Stream
+        same(clear.resolve(see.dict["SMask"]) is P.Stream, true)
+    }
+}
+
 fun main() {
     renames()
     together()
@@ -580,6 +759,7 @@ fun main() {
     names()
     pdfs()
     stamps()
+    redaction()
     ocr()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)

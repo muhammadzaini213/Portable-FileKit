@@ -724,6 +724,54 @@
     <string name="stamp_bad_number">Isi bilangan bulat dari %1$d sampai %2$d</string>
     <string name="job_error_stamp_bad_pages">isi halaman seperti 1-3,5, atau kosongkan untuk semua</string>
     <string name="job_error_stamp_no_pages">PDF ini tidak punya halaman yang dipilih</string>
+    <!-- Redaction and signatures (#40) -->
+    <string name="tool_redact_pdf">Sensor</string>
+    <string name="tool_sign_pdf">Tanda tangan</string>
+    <string name="redact_pick">Pilih PDF di File, lalu ketuk ⋮ › Sensor.</string>
+    <string name="sign_pick">Pilih PDF di File, lalu ketuk ⋮ › Tanda tangan.</string>
+    <string name="stamp_kind">Watermark berupa</string>
+    <string name="stamp_kind_text">Teks</string>
+    <string name="stamp_kind_picture">Gambar %1$s</string>
+    <string name="stamp_picture_width" formatted="false">Lebar (% halaman)</string>
+    <string name="stamp_picture_note">Gambar ada di tengah setiap halaman, dikecilkan bila tidak muat. Setiap PDF mendapat salinan di sebelahnya, bernama “… (watermarked).pdf”.</string>
+    <string name="stamp_picture_unreadable">Gambar ini tidak bisa dibaca.</string>
+    <string name="redact_words">Kata yang dihapus, satu per baris</string>
+    <string name="redact_words_hint">Contohnya nama atau nomor</string>
+    <string name="redact_boxes">Kotak: seret di atas halaman; ketuk kotak untuk menghapusnya</string>
+    <string name="redact_page_of">Halaman %1$d dari %2$d · %3$s</string>
+    <string name="redact_previous">Halaman sebelumnya</string>
+    <string name="redact_next">Halaman berikutnya</string>
+    <string name="redact_every_page">Kotak yang sama di setiap halaman</string>
+    <string name="redact_every_page_hint">Untuk kepala atau kaki halaman.</string>
+    <string name="redact_note">Isi di bawah kotak dan kata yang ditemukan dihapus dari file, tidak hanya ditutupi: teks, gambar, dan garis. Kotak hitam menandai tempatnya. Hasilnya salinan bernama “… (redacted).pdf”.</string>
+    <string name="redact_note_many">Isi di bawah kotak dan kata yang ditemukan dihapus dari file, tidak hanya ditutupi: teks, gambar, dan garis. Kotak ada di tempat yang sama di setiap PDF. Masing-masing mendapat salinan bernama “… (redacted).pdf”.</string>
+    <string name="redact_go">Sensor</string>
+    <string name="job_error_redact_empty">isi kata atau gambar kotak</string>
+    <string name="job_error_redact_nothing">tidak ada kata yang dicari dan tidak ada kotak di halamannya</string>
+    <string name="sign_draw">Gambar tanda tanganmu</string>
+    <string name="sign_clear">Hapus</string>
+    <string name="sign_remember">Ingat tanda tangan ini</string>
+    <string name="sign_remember_hint">Disimpan di ponsel ini untuk lain kali.</string>
+    <string name="sign_width">Lebar (mm)</string>
+    <string name="sign_pages_last">Terakhir, atau contoh 1-3,5</string>
+    <string name="sign_note">Gambar tanda tanganmu, bukan tanda tangan digital bersertifikat. Setiap PDF mendapat salinan di sebelahnya, bernama “… (signed).pdf”.</string>
+    <string name="sign_go">Tanda tangani</string>
+    <string name="job_error_sign_empty">gambar tanda tangan dulu</string>
+    <plurals name="redact_title">
+        <item quantity="other">Sensor %1$d PDF</item>
+    </plurals>
+    <plurals name="job_redact_pdf">
+        <item quantity="other">Sensor %1$d PDF</item>
+    </plurals>
+    <plurals name="sign_title">
+        <item quantity="other">Tanda tangani %1$d PDF</item>
+    </plurals>
+    <plurals name="job_sign_pdf">
+        <item quantity="other">Tanda tangani %1$d PDF</item>
+    </plurals>
+    <plurals name="redact_box_count">
+        <item quantity="other">%1$d kotak</item>
+    </plurals>
     <!-- OCR (plugin) -->
     <string name="tool_ocr">OCR (PDF bisa dicari)</string>
     <string name="ocr_pick">Pilih PDF hasil pindaian atau gambar di File, lalu ketuk ⋮ › OCR (PDF bisa dicari).</string>

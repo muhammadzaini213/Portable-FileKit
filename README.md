@@ -52,7 +52,9 @@
 
 **Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
-**Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a text watermark across them (size, opacity, diagonal or flat, five colours, all pages or a range). Links, bookmarks and form fields stay.
+**Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a watermark of text (size, opacity, diagonal or flat, five colours, all pages or a range) or of a picture chosen with the PDFs across them. Links, bookmarks and form fields stay.
+
+**Redaction and signatures:** redact PDFs for real: words you type and boxes you drag over a page preview are taken out of the file (the letters, the pixels of pictures and the lines), not only covered, and black boxes show where they were. Draw a signature with the mouse or a finger, keep it for next time, and place it on the last page or chosen pages with a position and a size.
 
 **PDF passwords:** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 

@@ -127,6 +127,7 @@ function privacy(usage) {
     if (!(await confirm({ title: t("clear_data_title"), text: t("clear_data_message"), yes: t("clear_data_confirm"), danger: true }))) return;
     try {
       await invoke("clear_data");
+      localStorage.removeItem("signature");
       toast(t("clear_data_done"));
     } catch (e) {
       toastError(e);
