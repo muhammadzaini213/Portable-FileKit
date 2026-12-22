@@ -19,6 +19,17 @@ export const signatureText = (strokes) => strokes.map((s) => s.map(([x, y]) => `
 export const signatureStrokes = (text) => (text ?? "").split(";").map((s) => s.trim().split(/\s+/).filter(Boolean)
   .map((p) => p.split(",").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite))).filter((s) => s.length);
 
+/** Gives the focus to the dialog's main button without scrolling it (WebKitGTK scrolls even with
+ * preventScroll); `top` scrolls it back to the start instead. */
+function focusInPlace(dialog, top = false) {
+  const boxes = [dialog, ...dialog.querySelectorAll("form")];
+  const at = boxes.map((box) => (top ? 0 : box.scrollTop));
+  dialog.querySelector(".actions .primary").focus({ preventScroll: true });
+  const back = () => boxes.forEach((box, i) => (box.scrollTop = at[i]));
+  back();
+  requestAnimationFrame(back);
+}
+
 export async function redactDialog(files, note) {
   const file = files[0];
   const count = await invoke("pdf_open", { path: file.path }).catch(toastError);
@@ -77,7 +88,7 @@ export async function redactDialog(files, note) {
     drawing.hidden = true;
     if (r.width > 0.005 && r.height > 0.005) boxes.push({ page: page + 1, ...r });
     show();
-    dialog.querySelector(".actions .primary").focus({ preventScroll: true }); // Return redacts, and the page stays in view
+    focusInPlace(dialog); // Return redacts, and the page stays in view
   });
   everyBox.addEventListener("change", show);
   const dialog = sheet({
@@ -154,7 +165,8 @@ function signaturePad(strokes) {
   });
   const end = () => {
     current = null;
-    canvas.closest("form")?.querySelector(".actions .primary")?.focus({ preventScroll: true }); // Return signs
+    const dialog = canvas.closest("dialog");
+    if (dialog) focusInPlace(dialog); // Return signs
   };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
@@ -208,6 +220,6 @@ export function signDialog(files, note) {
     },
   });
   // Return signs, and the pad, which comes first, stays in view.
-  dialog.querySelector(".actions .primary").focus({ preventScroll: true });
+  focusInPlace(dialog, true);
   return dialog;
 }

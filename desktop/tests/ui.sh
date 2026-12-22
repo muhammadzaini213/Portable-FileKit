@@ -250,7 +250,7 @@ page_has "$marks/a (redacted).pdf" 3 3 || fail "a page number that no box covere
 ! page_text "$marks/a (redacted).pdf" 1 1 || fail "the page number under the box"
 page_text "$marks/a (redacted).pdf" 2 2 || fail "the box was only on page 1"
 keys F5; sleep 1
-click 500 198; tool 1 11 # a (redacted).pdf, a.pdf
+click 500 198; tool 1 11; sleep 0.5; shot 06pj-sign-open # a (redacted).pdf, a.pdf
 drag 350 190 420 260; drag 420 260 600 210; shot 06pj-sign
 keys Return; check "sign" test -s "$marks/a (signed).pdf"
 region_differs "$marks/a.pdf" "$marks/a (signed).pdf" 5 SouthEast || fail "no signature at the bottom right of the last page"
