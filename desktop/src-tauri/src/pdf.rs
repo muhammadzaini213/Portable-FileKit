@@ -214,7 +214,7 @@ pub fn parse_pages(text: &str, count: usize) -> Option<Vec<usize>> {
 }
 
 /// A value that a page may take over from the nodes above it.
-fn inherited<'a>(doc: &'a Document, page: ObjectId, key: &[u8]) -> Option<&'a Object> {
+pub(crate) fn inherited<'a>(doc: &'a Document, page: ObjectId, key: &[u8]) -> Option<&'a Object> {
     let mut node = doc.get_dictionary(page).ok()?;
     for _ in 0..64 {
         if let Some(value) = node.get(key).ok().filter(|v| !v.is_null()) {

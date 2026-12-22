@@ -670,6 +670,60 @@
     <plurals name="folders_metadata">
         <item quantity="other">%1$d file yang bisa berisi metadata</item>
     </plurals>
+    <!-- Nomor halaman dan watermark (#40) -->
+    <string name="tool_number_pdf">Nomor halaman</string>
+    <string name="tool_watermark_pdf">Watermark</string>
+    <string name="stamp_numbers_pick">Pilih PDF di File, lalu ketuk ⋮ › Nomor halaman.</string>
+    <string name="stamp_watermark_pick">Pilih PDF di File, lalu ketuk ⋮ › Watermark.</string>
+    <plurals name="stamp_numbers_title">
+        <item quantity="other">Nomor halaman untuk %1$d PDF</item>
+    </plurals>
+    <plurals name="stamp_watermark_title">
+        <item quantity="other">Watermark untuk %1$d PDF</item>
+    </plurals>
+    <plurals name="job_number_pdf">
+        <item quantity="other">Beri nomor halaman %1$d PDF</item>
+    </plurals>
+    <plurals name="job_watermark_pdf">
+        <item quantity="other">Beri watermark %1$d PDF</item>
+    </plurals>
+    <string name="stamp_numbers_go">Tambah nomor</string>
+    <string name="stamp_watermark_go">Tambah watermark</string>
+    <string name="stamp_position">Posisi</string>
+    <string name="stamp_top_left">Kiri atas</string>
+    <string name="stamp_top_centre">Tengah atas</string>
+    <string name="stamp_top_right">Kanan atas</string>
+    <string name="stamp_bottom_left">Kiri bawah</string>
+    <string name="stamp_bottom_centre">Tengah bawah</string>
+    <string name="stamp_bottom_right">Kanan bawah</string>
+    <string name="stamp_format">Format</string>
+    <string name="stamp_format_page">Halaman 1 dari N</string>
+    <string name="stamp_page_template">Halaman {n} dari {total}</string>
+    <string name="stamp_start">Mulai dari</string>
+    <string name="stamp_size">Ukuran teks (pt)</string>
+    <string name="stamp_margin">Margin (mm)</string>
+    <string name="stamp_skip_first">Lewati halaman pertama</string>
+    <string name="stamp_skip_first_hint">Untuk sampul: halaman kedua mendapat nomor pertama.</string>
+    <string name="stamp_note">N adalah nomor terakhir. Setiap PDF mendapat salinan di sebelahnya, bernama “… (numbered).pdf”; tautan dan bookmark tetap ada.</string>
+    <string name="stamp_text">Teks</string>
+    <string name="stamp_text_default">DRAF</string>
+    <string name="stamp_opacity" formatted="false">Kepekatan (%)</string>
+    <string name="stamp_angle">Sudut</string>
+    <string name="stamp_angle_diagonal">Diagonal</string>
+    <string name="stamp_angle_flat">Datar</string>
+    <string name="stamp_colour">Warna</string>
+    <string name="stamp_colour_grey">Abu-abu</string>
+    <string name="stamp_colour_red">Merah</string>
+    <string name="stamp_colour_blue">Biru</string>
+    <string name="stamp_colour_green">Hijau</string>
+    <string name="stamp_colour_black">Hitam</string>
+    <string name="stamp_pages">Halaman</string>
+    <string name="stamp_pages_all">Semua, atau contoh 1-3,5</string>
+    <string name="stamp_watermark_note">Huruf di luar huruf Eropa Barat tampil sebagai “?”. Teks yang panjang dikecilkan agar muat. Setiap PDF mendapat salinan di sebelahnya, bernama “… (watermarked).pdf”.</string>
+    <string name="stamp_text_needed">Isi teks watermark</string>
+    <string name="stamp_bad_number">Isi bilangan bulat dari %1$d sampai %2$d</string>
+    <string name="job_error_stamp_bad_pages">isi halaman seperti 1-3,5, atau kosongkan untuk semua</string>
+    <string name="job_error_stamp_no_pages">PDF ini tidak punya halaman yang dipilih</string>
     <!-- OCR (plugin) -->
     <string name="tool_ocr">OCR (PDF bisa dicari)</string>
     <string name="ocr_pick">Pilih PDF hasil pindaian atau gambar di File, lalu ketuk ⋮ › OCR (PDF bisa dicari).</string>

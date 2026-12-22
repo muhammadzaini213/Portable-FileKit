@@ -4,7 +4,7 @@ import { t } from "./i18n.js";
 
 const named = (pattern) => (file) => !file.is_dir && pattern.test(file.name);
 
-export const isImage = named(/\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg)$/i);
+export const isImage = named(/\.(jpe?g|png|webp|gif|bmp|tiff?|ico|svg|heic|heif|avif)$/i);
 export const isCompressibleImage = named(/\.(jpe?g|png|webp)$/i);
 export const isPdf = named(/\.pdf$/i);
 export const isAudio = named(/\.(m4a|aac|mp3|ogg|oga|opus|flac|wav|amr|wma|aiff?)$/i);
