@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { archiveTools, isArchive } from "./archives.js";
 import { compressTools } from "./compress.js";
 import { sheet, toggle } from "./forms.js";
+import { frameTools } from "./frames.js";
 import { icon } from "./icons.js";
 import { errorText, t } from "./i18n.js";
 import { imageTools } from "./images.js";
@@ -17,10 +18,10 @@ import { el } from "./ui.js";
 /** Every kind, which files belong to it, and its tools. A file may fit two rows, such as a photo
  * that can be edited and also be compressed together with the PDFs. */
 const KINDS = [
-  ["images", isImage, (files) => [...imageTools(files), ...pdfTools(files)]],
+  ["images", isImage, (files) => [...imageTools(files), ...pdfTools(files), ...frameTools(files)]],
   ["pdfs", isPdf, pdfTools],
   ["audio", isAudio, (files) => [...mediaTools(files), ...compressTools(files)]],
-  ["videos", isVideo, (files) => [...mediaTools(files), ...compressTools(files)]],
+  ["videos", isVideo, (files) => [...mediaTools(files), ...frameTools(files), ...compressTools(files)]],
   // Everything in one job, if there is more than one kind; else the row of the kind has the tool.
   ["compressible", isCompressible, (files) =>
     ([isImage, isPdf, isAudio, isVideo].some((is) => files.every(is)) ? [] : compressTools(files))],
