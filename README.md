@@ -62,6 +62,8 @@
 
 **Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 9 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 5 MB) makes scanned PDFs and photos of text searchable. Manage plugins in Settings → Plugins.
 
+**Programs on the computer (desktop):** the desktop app needs no plugins: ffmpeg and Tesseract come with it, and Office files use the installed LibreOffice. Settings → Plugins also shows an `ffmpeg`, `tesseract` or `soffice` found on the PATH or in the usual folders (Homebrew, MacPorts, Program Files, WinGet, Scoop, Chocolatey), and FileKit falls back to an installed one if its own copy is missing.
+
 **OCR (desktop built in; Android with the OCR plugin):** pick many scanned PDFs and pictures, choose English, Indonesian or both, and get "name (OCR).pdf" next to each one: the page stays exactly as it was, with the text Tesseract read laid invisibly over it, so it can be searched and copied. Optionally a TXT file with the text too. Pages are read one by one in a background job with progress and cancel, on the device itself. The desktop app brings its own `tesseract` (built by `desktop/tesseract/build.sh`) with both models.
 
 ## Download

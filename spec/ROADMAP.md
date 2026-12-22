@@ -105,7 +105,8 @@ tools come to both platforms together:
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 | `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
-| `v1.19.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
+| `v1.15.0` | desktop only: ffmpeg, Tesseract and LibreOffice installed on the computer are found and shown in Settings, and used if FileKit's own copy is missing | #28 |
+| `vX.Y.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
 
 ## After v1.0
 
@@ -116,10 +117,11 @@ In rough order of value:
 2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. Document scanner with the camera (four-corner crop and perspective fix).
-4. ~~**PDF redaction and drawn signature**~~: done in `v1.19.0` (#40), with a picture watermark;
+4. ~~**PDF redaction and drawn signature**~~: done in `vX.Y.0` (#40), with a picture watermark;
    page numbers and the text watermark came in `v1.13.0`.
 5. Video → frames, images → slideshow video.
-6. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
+6. Desktop: importing signed `.fkplugin` packs and running plugin binaries as sidecars (#112),
+   once a real desktop plugin needs it. Finding installed programs came in `v1.15.0` (#28).
 
 ## Out of scope
 

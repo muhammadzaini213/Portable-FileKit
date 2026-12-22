@@ -568,6 +568,9 @@ const TEXT = {
   error_ocr_engine: ["the OCR part of FileKit is missing; install it again", "bagian OCR FileKit hilang; pasang ulang aplikasinya"],
   error_ocr_not_scannable: ["not a PDF or a picture", "bukan PDF atau gambar"],
   error_ocr_failed: ["the text could not be read: {0}", "teks tidak bisa dibaca: {0}"],
+  plugin_installed: ["Also installed on this computer: {0}. FileKit uses it only if its own copy is missing.", "Juga terpasang di komputer ini: {0}. FileKit hanya memakainya jika salinannya sendiri hilang."],
+  plugin_using_installed: ["FileKit’s own copy is missing, so it uses the one installed on this computer: {0}", "Salinan milik FileKit hilang, jadi FileKit memakai yang terpasang di komputer ini: {0}"],
+  plugin_missing: ["Missing. Install FileKit again, or install {0} on this computer.", "Tidak ada. Pasang ulang FileKit, atau pasang {0} di komputer ini."],
   plugin_ocr: ["OCR in English and Indonesian. Part of FileKit: Tesseract 5 with Leptonica.", "OCR bahasa Inggris dan Indonesia. Bagian dari FileKit: Tesseract 5 dengan Leptonica."],
 };
 

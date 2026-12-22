@@ -6,7 +6,7 @@ import { filesKey, filesView, reload } from "./files.js";
 import { icon } from "./icons.js";
 import { formatSize, formatTime, lang, langChoice, t } from "./i18n.js";
 import { announce, historyView, showActive } from "./jobs.js";
-import { findLibreOffice, getLibreOffice } from "./office.js";
+import { getLibreOffice } from "./office.js";
 import { TOOLS } from "./tools.js";
 import { button, closeMenu, confirm, el, iconButton, toast, toastError } from "./ui.js";
 
@@ -109,16 +109,22 @@ function applyTheme() {
   getCurrentWindow().setTheme(choice === "system" ? null : choice).catch(() => {});
 }
 
-/** What FileKit works with besides itself. */
-function engines(libreOffice) {
-  const row = (name, text, ...more) =>
-    el("div", { class: "row" }, el("span", { class: "name" }, name, el("span", { class: "meta sub" }, text)), more);
+/** What FileKit works with besides itself: its own programs, and those installed on the computer. */
+function engines({ ffmpeg, tesseract, libreoffice }) {
+  const row = (name, texts, ...more) =>
+    el("div", { class: "row" }, el("span", { class: "name" }, name,
+      texts.filter(Boolean).map((text) => el("span", { class: "meta sub wrap" }, text))), more);
+  // FileKit's own copy first; an installed one is used only without it.
+  const found = (engine, name) => {
+    if (engine.bundled) return engine.installed && t("plugin_installed", engine.installed);
+    return engine.installed ? t("plugin_using_installed", engine.installed) : t("plugin_missing", name);
+  };
   return [el("h2", { class: "label" }, t("plugins")),
     el("div", { class: "card rows" },
-      row("FFmpeg", t("plugin_ffmpeg")),
-      row("Tesseract", t("plugin_ocr")),
-      row("LibreOffice", libreOffice ? t("plugin_office", libreOffice) : t("plugin_office_missing"),
-        !libreOffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))]))];
+      row("FFmpeg", [t("plugin_ffmpeg"), found(ffmpeg, "FFmpeg")]),
+      row("Tesseract", [t("plugin_ocr"), found(tesseract, "Tesseract")]),
+      row("LibreOffice", [libreoffice ? t("plugin_office", libreoffice) : t("plugin_office_missing")],
+        !libreoffice && [button(t("plugin_get"), getLibreOffice), button(t("check_again"), () => show("settings"))]))];
 }
 
 /** What FileKit keeps about the user's files, and a way to clear all of it. */
@@ -143,7 +149,7 @@ function privacy(usage) {
 }
 
 async function settingsView() {
-  const [version, libreOffice, usage] = await Promise.all([getVersion(), findLibreOffice(), invoke("data_usage")]);
+  const [version, found, usage] = await Promise.all([getVersion(), invoke("engines"), invoke("data_usage")]);
   const choices = (key, current, options) =>
     el("fieldset", { class: "card choices" }, el("legend", { class: "label" }, t(key === "lang" ? "language" : "theme")),
       options.map(([value, label]) =>
@@ -162,7 +168,7 @@ async function settingsView() {
     el("h1", {}, t("settings")),
     choices("lang", langChoice(), [["system", t("follow_system")], ["en", "English"], ["id", "Bahasa Indonesia"]]),
     choices("theme", themeChoice(), [["system", t("follow_system")], ["light", t("light")], ["dark", t("dark")]]),
-    engines(libreOffice),
+    engines(found),
     privacy(usage),
     el("section", { class: "card about" }, el("h2", { class: "label" }, t("shortcuts")),
       el("dl", {}, keys.map(([key, what]) => [el("dt", {}, key), el("dd", {}, what)]))),
