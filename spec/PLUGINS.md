@@ -218,7 +218,7 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
   a scanned PDF of it, and checks the words in the TXT and in the PDF's text layer (with pdftotext
   where it is installed). `desktop/tests/ui.sh` does the same through the app.
 
-**Installed programs** (since v1.18.0, [`installed.rs`](../desktop/src-tauri/src/installed.rs)):
+**Installed programs** (since v1.15.0, [`installed.rs`](../desktop/src-tauri/src/installed.rs)):
 FileKit looks for `ffmpeg`, `tesseract` and `soffice` on `PATH` and then in the usual folders
 (`/usr/bin`, `/usr/local/bin`, Linuxbrew and `~/.local/bin` on Linux; Homebrew and MacPorts on
 macOS, because an app started from the Dock gets a short `PATH`; `Program Files`, WinGet, Scoop and
