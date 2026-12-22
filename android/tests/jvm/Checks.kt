@@ -31,6 +31,8 @@ import id.filekit.app.core.pdf.StampBadPages
 import id.filekit.app.core.pdf.StampHorizontal
 import id.filekit.app.core.pdf.StampVertical
 import id.filekit.app.core.pdf.TextLayer
+import id.filekit.app.core.scan.DocScan
+import id.filekit.app.core.scan.Pt
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
@@ -571,6 +573,106 @@ private fun ocr() {
     }
 }
 
+// --- Document scanner (spec/SCANNER.md); scan.rs checks the same pictures and numbers. ---
+
+/** The page of the scanner checks: corners in pixels of a 400 × 300 picture. */
+private val PAGE = listOf(Pt(80.0, 40.0), Pt(330.0, 60.0), Pt(310.0, 270.0), Pt(60.0, 250.0))
+
+/** A grey (60) picture with a white page whose corners are [page] × [scale]. */
+private fun pagePicture(width: Int, height: Int, scale: Double, page: List<Pt> = PAGE): IntArray {
+    val quad = page.map { Pt(it.x * scale, it.y * scale) }
+    fun inside(x: Double, y: Double) = quad.indices.all { i ->
+        val a = quad[i]
+        val b = quad[(i + 1) % 4]
+        (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) >= 0
+    }
+    return IntArray(width * height) { p ->
+        val g = if (inside(p % width + 0.5, p / width + 0.5)) 255 else 60
+        (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+    }
+}
+
+private fun near(got: List<Pt>, want: List<Pt>, within: Double) {
+    for (i in 0 until 4) {
+        if (kotlin.math.abs(got[i].x - want[i].x) > within || kotlin.math.abs(got[i].y - want[i].y) > within) {
+            throw AssertionError("corner $i: got $got, want $want")
+        }
+    }
+}
+
+private fun scanner() {
+    val want = PAGE.map { Pt(it.x / 400, it.y / 300) }
+    check("the scanner finds the corners of a page") {
+        near(DocScan.corners(pagePicture(400, 300, 1.0), 400, 300), want, 0.02)
+    }
+    check("the scanner finds the page in a large picture after making it small") {
+        val big = pagePicture(1600, 1200, 4.0)
+        val (small, w, h) = DocScan.shrink(big, 1600, 1200)
+        same(w to h, 256 to 192)
+        near(DocScan.corners(small, w, h), want, 0.02)
+    }
+    check("the scanner uses the whole picture when no page stands out") {
+        val white = IntArray(200 * 100) { -1 }
+        same(DocScan.corners(white, 200, 100), DocScan.WHOLE)
+        // A page that is too small (under 15 %).
+        val tiny = pagePicture(400, 300, 0.3)
+        same(DocScan.corners(tiny, 400, 300), DocScan.WHOLE)
+    }
+    check("the size of the straightened page") {
+        same(DocScan.pageSize(want, 400, 300), 251 to 211)
+        same(DocScan.pageSize(DocScan.WHOLE, 8000, 6000), 4000 to 3000)
+        same(DocScan.smallSize(100, 50), 100 to 50)
+        same(DocScan.smallSize(1000, 3000), 85 to 256)
+    }
+    check("crossed corners are not a page") {
+        if (!DocScan.convex(want)) throw AssertionError("the page is convex")
+        if (DocScan.convex(listOf(want[0], want[2], want[1], want[3]))) throw AssertionError("a bow tie is not")
+        same(DocScan.area(DocScan.WHOLE), 1.0)
+    }
+    check("Otsu splits two greys between them") {
+        val t = DocScan.otsu(IntArray(100) { if (it < 30) 40 else 200 })
+        if (t < 40 || t >= 200) throw AssertionError("threshold $t")
+    }
+    check("black and white keeps text in a shadow") {
+        // Light falls from the left: 230 on the left to 110 on the right; text is 50 darker.
+        val w = 320
+        val h = 120
+        val grey = IntArray(w * h) { p ->
+            val x = p % w
+            val y = p / w
+            val light = 230 - 120 * x / w
+            if (y in 50..60 && x % 40 in 10..25) light - 50 else light
+        }
+        val bw = DocScan.blackWhite(grey, w, h)
+        same(bw[55 * w + 15], 0) // text in the light
+        same(bw[55 * w + 295], 0) // text in the shadow
+        same(bw[10 * w + 5], 255) // paper in the light
+        same(bw[10 * w + 315], 255) // paper in the shadow, darker than the text in the light
+        same(bw.count { it == 0 }, 8 * 16 * 11)
+    }
+    check("black and white in place gives the same as with sums of rectangles") {
+        val random = java.util.Random(39)
+        val w = 97
+        val h = 61
+        val grey = IntArray(w * h) { random.nextInt(256) }
+        val r = DocScan.radius(w, h)
+        val want = IntArray(w * h) { p ->
+            val x = p % w
+            val y = p / w
+            var sum = 0L
+            var count = 0L
+            for (yy in maxOf(0, y - r) until minOf(h, y + r + 1)) for (xx in maxOf(0, x - r) until minOf(w, x + r + 1)) { sum += grey[yy * w + xx]; count++ }
+            if (grey[p] * count * 10 < sum * 9) 0 else 255
+        }
+        same(DocScan.blackWhite(grey, w, h).toList(), want.toList())
+    }
+    check("names of scans") {
+        val at = java.util.Calendar.getInstance().apply { set(2026, 11, 22, 9, 5) }
+        same(DocScan.cameraName(at), "Scan 2026-12-22 09.05")
+        same(DocScan.picturesName(File("/x/IMG_0001.jpeg")), "IMG_0001 (scan)")
+    }
+}
+
 fun main() {
     renames()
     together()
@@ -581,6 +683,7 @@ fun main() {
     pdfs()
     stamps()
     ocr()
+    scanner()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Document scanner: a page inside a camera frame. 24dp, tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,2h6v2H4v4H2zM16,2h6v6h-2V4h-4zM2,16h2v4h4v2H2zM20,16h2v6h-6v-2h4zM7,6h7l3,3v9H7zM9,8v8h6v-6h-2.5V8zM10,12h4v1.2h-4zM10,14h4v1.2h-4z" />
+</vector>

@@ -54,6 +54,8 @@
 
 **Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a text watermark across them (size, opacity, diagonal or flat, five colours, all pages or a range). Links, bookmarks and form fields stay.
 
+**Document scanner:** photograph pages with the phone's camera (Android), or pick photos of pages (both apps). FileKit finds the four corners of each page, you drag them where they belong, and the page is straightened (perspective fix) and saved with the others as one PDF: in colour, grey, or black and white that keeps text readable in a shadow, on A4, Letter or a page of its own size. The camera is asked for only when a scan starts. Rules in [SCANNER.md](spec/SCANNER.md).
+
 **PDF passwords:** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 
 **Metadata:** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM (on desktop also MKV, Ogg Vorbis and Opus), many files at once.
@@ -90,6 +92,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | [CONVERSIONS.md](spec/CONVERSIONS.md) | format graph, path planning, jobs |
 | [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
 | [PLUGINS.md](spec/PLUGINS.md) | Media, Office, OCR as separate packages |
+| [SCANNER.md](spec/SCANNER.md) | document scanner: finding the page, straightening, colour |
 | [formats.json](spec/formats.json) | draft format and converter registry |
 
 > PDF → Office and RAR are out of scope on purpose.
@@ -192,6 +195,7 @@ Portable-FileKit/
 │       ├── src/transfer.rs          # copy and move
 │       ├── src/media.rs             # audio and video: runs that ffmpeg
 │       ├── src/ocr.rs               # OCR: runs that tesseract, lays the text over the page
+│       ├── src/scan.rs              # document scanner: finds the corners, straightens the page
 │       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
 │       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/
