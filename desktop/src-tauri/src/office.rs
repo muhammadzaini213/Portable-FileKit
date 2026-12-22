@@ -87,7 +87,7 @@ fn filter(id: &str) -> Option<&'static str> {
         "xlsx" => "xlsx:Calc MS Excel 2007 XML",
         "xls" => "xls:MS Excel 97",
         "ods" => "ods:calc8",
-        "csv" => "csv:Text - txt - csv (StarCalc):44,34,76,1",
+        "csv" => "csv:Text - txt - csv (StarCalc):44,34,76",
         "pptx" => "pptx:Impress MS PowerPoint 2007 XML",
         "ppt" => "ppt:MS PowerPoint 97",
         "odp" => "odp:impress8",
