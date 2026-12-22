@@ -1715,6 +1715,47 @@
         "desktop"
       ],
       "plugin": "media"
+    },
+    {
+      "from": "hub:frames",
+      "to": "hub:bitmap",
+      "engine": "mediacodec",
+      "lossy": false,
+      "cost": 5,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "options": "frames",
+      "note": "Export frames (#41): every N seconds, a number spread evenly, or every frame of a part, as PNG or JPG into a folder \"name (frames)\". Android: MediaMetadataRetriever; desktop: bundled ffmpeg"
+    },
+    {
+      "from": "hub:bitmap",
+      "to": "mp4",
+      "engine": "mediacodec",
+      "lossy": true,
+      "cost": 10,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "options": "slideshow",
+      "multipleInputs": true,
+      "note": "Slideshow (#41): pictures in order, seconds each, a size, whole or filled, optional sound; H.264. Android: OpenGL into MediaCodec; desktop: bundled ffmpeg"
+    },
+    {
+      "from": "hub:bitmap",
+      "to": "webm",
+      "engine": "mediacodec",
+      "lossy": true,
+      "cost": 10,
+      "platforms": [
+        "android",
+        "desktop"
+      ],
+      "options": "slideshow",
+      "multipleInputs": true,
+      "note": "Slideshow (#41) as VP9 (VP8 on phones without a VP9 encoder) with Opus sound; Opus needs Android 10"
     }
   ],
   "unsupported": [

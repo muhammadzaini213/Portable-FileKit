@@ -194,7 +194,7 @@ mkdir -p "$scans"
 convert -size 1600x500 xc:white -font DejaVu-Sans -pointsize 64 -fill black \
     -annotate +80+170 "FileKit reads scanned pages" -annotate +80+330 "Dokumen ini bisa dicari" "$scans/words.png"
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
-click 500 160; tool 0 6; shot 06pc-ocr # words.png: open, show, convert, compress, edit, images to PDF, OCR
+click 500 160; tool 0 7; shot 06pc-ocr # words.png: open, show, convert, compress, edit, images to PDF, slideshow, OCR
 keys Tab space shift+Tab Return
 wait=60 check "OCR to a searchable PDF" has_text "$scans/words (OCR).pdf" Dokumen
 has_text "$scans/words (OCR).pdf" FileKit || fail "the English words are not in the PDF"
@@ -228,9 +228,24 @@ wait=60 check "WebM" media "$music/clip (converted).webm" "vp9,1280,720 opus" 4
 tool 3 2; keys Down Down Down Down; shot 06s-gif # clip (audio).m4a, clip (converted).webm, clip (trimmed).mp4, clip.mp4
 keys Return; wait=30 check "GIF" film "$music/clip (converted).gif" "gif,480,270"
 shot 06t-media-results
-tool 4 4; shot 06u-metadata # clip (audio).m4a, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4
+tool 4 5; shot 06u-metadata # clip (audio).m4a, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4: open, show, video, frames, compress, metadata
 keys Return; check "remove metadata" media "$music/clip (clean).mp4" "h264,1280,720 aac" 4
 [[ $(ffprobe -v error -show_entries format_tags -of json "$music/clip (clean).mp4") != *Secret* ]] || fail "the title is still in the clean file"
+# Frames of clip.mp4: one a second as PNG, then three as JPG. Folders come first in the list.
+tool 5 3; shot 06ua-frames # clip (audio).m4a, clip (clean).mp4, clip (converted).gif, clip (converted).webm, clip (trimmed).mp4, clip.mp4
+keys Return; wait=30 check "frames every second" size "$music/clip (frames)/clip 0004.png" "PNG 1280x720"
+[[ $(ls "$music/clip (frames)" | wc -l) == 4 ]] || fail "not one frame a second"
+keys F5; sleep 1.5; tool 6 3; keys Down Tab ctrl+a; typed "3"; keys Tab Down; shot 06ub-frames-count # clip (frames) …
+keys Return; wait=30 check "three frames" size "$music/clip (frames) (2)/clip 0003.jpg" "JPEG 1280x720"
+[[ $(ls "$music/clip (frames) (2)" | wc -l) == 3 ]] || fail "not three frames"
+# A slideshow of those three with the song: 3 seconds each, 1080p, the song cut to the pictures.
+show="$music/clip (frames) (2)"
+cp "$music/song.wav" "$show/"
+keys ctrl+l; typed "$show"; keys Return; sleep 1.5; keys Escape
+keys ctrl+a; tool 0 5; shot 06uc-slideshow # clip 0001.jpg … song.wav: convert, compress, edit, images to PDF, audio, slideshow
+keys Return; wait=60 check "slideshow" media "$show/clip 0001 (slideshow).mp4" "h264,1920,1080 aac" 9
+shot 06ud-slideshow-result
+keys ctrl+l; typed "$music"; keys Return; sleep 1.5; keys Escape
 keys BackSpace; sleep 1
 
 # Tools on a folder and its subfolders: Trip is the last folder at home, after Documents,
@@ -278,7 +293,11 @@ keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
-click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+click 500 160; tool 2 7; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+keys Escape; keys ctrl+l; typed "$music"; keys Return; sleep 1.5; keys Escape
+tool 7 3; shot 13d-frames-dark-id # clip (frames), clip (frames) (2), clip (audio).m4a, clip (clean).mp4, … clip.mp4
+keys Escape; keys ctrl+l; typed "$show"; keys Return; sleep 1.5; keys Escape
+keys ctrl+a; tool 0 7; shot 13e-slideshow-dark-id # clip 0001 (slideshow).mp4, clip 0001.jpg …: … audio, video, frames, slideshow
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Everything FileKit remembers goes, the files stay.

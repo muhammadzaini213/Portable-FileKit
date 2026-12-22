@@ -4,6 +4,8 @@ mod archive;
 mod archive_tools;
 mod compress_tools;
 mod formats;
+mod frame_tools;
+mod frames;
 mod fs;
 mod image_tools;
 mod jobs;
@@ -27,6 +29,7 @@ mod trash;
 use archive::Format;
 use archive_tools::ArchiveTask;
 use compress_tools::CompressTask;
+use frame_tools::{FramesTask, SlideshowTask};
 use fs::{FileEntry, Listing, OpError};
 use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
@@ -393,6 +396,23 @@ fn convert_media(
     app.jobs.submit(Box::new(MediaTask { sources, kind, settings, shrink: false, trash }))
 }
 
+/// Pictures out of videos, each into a folder of its own (#41).
+#[tauri::command(async)]
+fn video_frames(app: State<App>, sources: Vec<PathBuf>, settings: frames::FrameSettings) -> String {
+    app.jobs.submit(Box::new(FramesTask { sources, settings }))
+}
+
+/// One video of `sources` in their order, with the sound of `audio` if there is one.
+#[tauri::command(async)]
+fn slideshow(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    audio: Option<PathBuf>,
+    settings: frames::ShowSettings,
+) -> String {
+    app.jobs.submit(Box::new(SlideshowTask { sources, audio, settings }))
+}
+
 /// Where LibreOffice is; looked up every time, because it may have been installed just now.
 #[tauri::command(async)]
 fn find_libreoffice() -> Option<PathBuf> {
@@ -561,6 +581,8 @@ pub fn run() {
             convert_archives,
             media_length,
             convert_media,
+            video_frames,
+            slideshow,
             find_libreoffice,
             get_libreoffice,
             office_to_pdf,

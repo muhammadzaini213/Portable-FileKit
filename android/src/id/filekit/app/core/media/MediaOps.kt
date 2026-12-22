@@ -99,6 +99,11 @@ object MediaOps {
         startUs: Long = 0L,
         endUs: Long = 0L,
         bitrate: Int = audioBitrate(level),
+        /** Another encoder and container than AAC in MP4, such as Opus in WebM for a slideshow. */
+        mime: String = MediaFormat.MIMETYPE_AUDIO_AAC,
+        container: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+        /** A sample rate the encoder needs (Opus: 48 kHz); 0 keeps the source's. */
+        rate: Int = 0,
         check: () -> Unit,
     ) {
         val wav = if (isWav(source)) parseWav(source) else null
@@ -127,9 +132,13 @@ object MediaOps {
             return
         }
 
-        val dstRate = if (level == Level.LOW && srcRate > 32_000) 32_000 else srcRate
+        val dstRate = when {
+            rate > 0 -> rate
+            level == Level.LOW && srcRate > 32_000 -> 32_000
+            else -> srcRate
+        }
         val dstChannels = if (mono || srcChannels == 1) 1 else 2
-        val sink = AacSink(dest, dstRate, dstChannels, bitrate, check)
+        val sink = AacSink(dest, dstRate, dstChannels, bitrate, check, mime, container)
         try {
             val pipeline = PcmPipeline(srcRate, srcChannels, dstRate, dstChannels, start, end) { s, f -> sink.write(s, f) }
             decodeAudio(source, wav, pipeline, start, end, check)
@@ -573,8 +582,11 @@ object MediaOps {
         }
     }
 
-    /** Put the encoded video and audio tracks of two MP4 files into one MP4, in time order. */
-    private fun mergeVideoAudio(videoFile: File, audioFile: File, dest: File, rotation: Int, videoFormat: MediaFormat, check: () -> Unit) {
+    /** Put the encoded video and audio tracks of two files into one MP4 (or [container]), in time order. */
+    internal fun mergeVideoAudio(
+        videoFile: File, audioFile: File, dest: File, rotation: Int, videoFormat: MediaFormat, check: () -> Unit,
+        container: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+    ) {
         val vEx = MediaExtractor()
         val aEx = MediaExtractor()
         var muxer: MediaMuxer? = null
@@ -603,7 +615,7 @@ object MediaOps {
             }
             if (vTrack < 0 || vFormat == null) throw MediaUnreadable("video track missing")
             vEx.selectTrack(vTrack)
-            val mux = MediaMuxer(dest.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).apply {
+            val mux = MediaMuxer(dest.absolutePath, container).apply {
                 if (rotation != 0) setOrientationHint(rotation)
             }
             muxer = mux
@@ -1054,6 +1066,8 @@ object MediaOps {
         val channels: Int,
         bitrate: Int,
         private val check: () -> Unit,
+        private val mime: String = MediaFormat.MIMETYPE_AUDIO_AAC,
+        container: Int = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
     ) {
         private val codec: MediaCodec
         private val muxer: MediaMuxer
@@ -1074,21 +1088,21 @@ object MediaOps {
             var c: MediaCodec? = null
             var m: MediaMuxer? = null
             try {
-                c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
-                val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels).apply {
-                    setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+                c = MediaCodec.createEncoderByType(mime)
+                val format = MediaFormat.createAudioFormat(mime, sampleRate, channels).apply {
+                    if (mime == MediaFormat.MIMETYPE_AUDIO_AAC) setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
                     setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                     setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 32 * 1024)
                 }
                 c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 c.start()
-                m = MediaMuxer(dest.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+                m = MediaMuxer(dest.absolutePath, container)
                 codec = c
                 muxer = m
             } catch (e: Exception) {
                 try { c?.release() } catch (_: Exception) { }
                 try { m?.release() } catch (_: Exception) { }
-                throw MediaUnsupported("AAC encoder cannot start: ${e.message ?: e.javaClass.simpleName}")
+                throw MediaUnsupported("${mime.substringAfter('/')} encoder cannot start: ${e.message ?: e.javaClass.simpleName}")
             }
         }
 

@@ -105,6 +105,7 @@ tools come to both platforms together:
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 | `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
+| `v1.16.0` | export frames from videos, and a slideshow video from pictures | #41 |
 
 ## After v1.0
 
@@ -116,7 +117,7 @@ In rough order of value:
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
-5. Video → frames, images → slideshow video.
+5. ~~Video → frames, images → slideshow video~~: done in `v1.16.0` (#41).
 6. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
 
 ## Out of scope
