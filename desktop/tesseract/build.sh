@@ -111,7 +111,10 @@ EOF
     macos)
         build aarch64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
         # tesseract uses std::filesystem, which macOS has from 10.15; OCR needs that on Intel Macs.
-        build x86_64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+        # The runner is an ARM Mac: as a cross-build, CMake takes x86_64 as the processor instead of
+        # the runner's, so tesseract leaves out its ARM (NEON) code.
+        build x86_64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
+            -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_SYSTEM_PROCESSOR=x86_64
         strip "$OUT"/filekit-tesseract-{aarch64,x86_64}-apple-darwin
         # A universal app needs all three.
         lipo -create "$OUT"/filekit-tesseract-{aarch64,x86_64}-apple-darwin -output "$OUT/filekit-tesseract-universal-apple-darwin"
