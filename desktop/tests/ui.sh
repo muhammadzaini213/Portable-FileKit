@@ -194,7 +194,7 @@ mkdir -p "$scans"
 convert -size 1600x500 xc:white -font DejaVu-Sans -pointsize 64 -fill black \
     -annotate +80+170 "FileKit reads scanned pages" -annotate +80+330 "Dokumen ini bisa dicari" "$scans/words.png"
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
-click 500 160; tool 0 4; shot 06pc-ocr # words.png: convert, compress, images, images to PDF, OCR
+click 500 160; tool 0 6; shot 06pc-ocr # words.png: open, show, convert, compress, edit, images to PDF, OCR
 keys Tab space shift+Tab Return
 wait=60 check "OCR to a searchable PDF" has_text "$scans/words (OCR).pdf" Dokumen
 has_text "$scans/words (OCR).pdf" FileKit || fail "the English words are not in the PDF"
@@ -278,7 +278,7 @@ keys ctrl+3; click 500 145; shot 11-history-dark-id
 keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
-click 500 160; tool 2 4; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
+click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5
 
 # Everything FileKit remembers goes, the files stay.
