@@ -9,6 +9,7 @@ use crate::{
     pdf::{self, Allow, Pick, Scale, Source},
     picture::{self, encode, Edit, Level, Settings},
     sheet::Sheet,
+    stamp::{self, Stamp},
     trash::Trash,
 };
 use base64::{prelude::BASE64_STANDARD, Engine};
@@ -71,6 +72,8 @@ pub enum Tool {
     Unlock {
         password: String,
     },
+    /// Page numbers or a watermark.
+    Stamp(Stamp),
 }
 
 pub struct PdfTask {
@@ -89,6 +92,8 @@ impl Task for PdfTask {
             Tool::Compress { .. } => "compress_pdf",
             Tool::Protect { .. } => "protect_pdf",
             Tool::Unlock { .. } => "unlock_pdf",
+            Tool::Stamp(Stamp::Numbers(_)) => "number_pdf",
+            Tool::Stamp(Stamp::Watermark(_)) => "watermark_pdf",
         }
     }
 
@@ -259,6 +264,7 @@ impl PdfTask {
                 Tool::Unlock { password } => {
                     unlock(source, password).map(|output| result.outputs.push(output))
                 }
+                Tool::Stamp(stamp) => stamp_pdf(source, stamp).map(|output| result.outputs.push(output)),
                 Tool::FromImages { .. } | Tool::Merge => unreachable!("these work on all files at once"),
             };
             match done {
@@ -361,6 +367,15 @@ fn unlock(source: &Path, password: &str) -> Result<PathBuf, Stop> {
     outputs::create(source, &format!("{} (unlocked).pdf", outputs::stem(source)), |file| {
         pdf::write(&mut doc, file)
     })
+}
+
+fn stamp_pdf(source: &Path, what: &Stamp) -> Result<PathBuf, Stop> {
+    let mut doc = pdf::load(source)?;
+    if stamp::apply(&mut doc, what)? == 0 {
+        return Err(Stop::code("stamp_no_pages"));
+    }
+    let name = format!("{} ({}).pdf", outputs::stem(source), what.suffix());
+    outputs::create(source, &name, |file| pdf::write(&mut doc, file))
 }
 
 // --- For the dialogs ----------------------------------------------------------------
@@ -871,6 +886,170 @@ mod tests {
         let locked = old_lock(&t, &a);
         assert_eq!(unlock(&locked, "wrong").errors[0].code, "pdf_wrong_password");
         assert_eq!(pages(&unlock(&locked, "owner").outputs[0]), pages(&a));
+    }
+
+    /// `sample` with a bookmark to its last page.
+    fn with_bookmark(t: &TempDir, name: &str, colors: &[[u8; 3]]) -> PathBuf {
+        let path = sample(t, name, colors);
+        let mut doc = Document::load(&path).unwrap();
+        let last = doc.page_iter().last().unwrap();
+        let outlines = doc.new_object_id();
+        let item = doc.add_object(dictionary! {
+            "Title" => Object::string_literal("The end"), "Parent" => outlines,
+            "Dest" => vec![last.into(), "Fit".into()],
+        });
+        doc.set_object(
+            outlines,
+            dictionary! { "Type" => "Outlines", "First" => item, "Last" => item, "Count" => 1 },
+        );
+        let root = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+        doc.get_dictionary_mut(root).unwrap().set("Outlines", outlines);
+        doc.save(&path).unwrap();
+        path
+    }
+
+    /// The text that each page shows with Tj.
+    fn shown_text(path: &Path) -> Vec<Vec<String>> {
+        let doc = Document::load(path).unwrap();
+        doc.page_iter()
+            .map(|page| {
+                let content = doc.get_and_decode_page_content(page).unwrap();
+                content
+                    .operations
+                    .iter()
+                    .filter(|op| op.operator == "Tj")
+                    .map(|op| String::from_utf8_lossy(op.operands[0].as_str().unwrap()).into_owned())
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Everything but the drawing stays: each link goes to the last page, and so does the bookmark.
+    fn same_structure(before: &Path, after: &Path) {
+        let (a, b) = (Document::load(before).unwrap(), Document::load(after).unwrap());
+        assert_eq!(a.get_pages().len(), b.get_pages().len());
+        let last = b.page_iter().last().unwrap();
+        for page in b.page_iter() {
+            let annots = b.get_dictionary(page).unwrap().get(b"Annots").unwrap().as_array().unwrap();
+            assert_eq!(annots.len(), 1);
+            let link = b.dereference(&annots[0]).unwrap().1.as_dict().unwrap();
+            let dest = link.get(b"Dest").unwrap().as_array().unwrap();
+            assert_eq!(dest[0].as_reference().unwrap(), last);
+        }
+        let root = b.catalog().unwrap();
+        let outlines = root.get_deref(b"Outlines", &b).unwrap().as_dict().unwrap();
+        let item = outlines.get_deref(b"First", &b).unwrap().as_dict().unwrap();
+        assert_eq!(item.get(b"Dest").unwrap().as_array().unwrap()[0].as_reference().unwrap(), last);
+        assert_eq!(pdf::info(&b).0, [("Title".into(), "Secret title".into())]);
+    }
+
+    fn numbers(format: &str) -> stamp::Numbers {
+        stamp::Numbers {
+            vertical: stamp::Vertical::Bottom,
+            horizontal: stamp::Horizontal::Centre,
+            format: format.into(),
+            start: 1,
+            size: 12.0,
+            margin: 20.0,
+            skip_first: false,
+        }
+    }
+
+    fn black(page: &DynamicImage, x: u32, y: u32) -> bool {
+        page.get_pixel(x, y).0[..3].iter().all(|&c| c < 100)
+    }
+
+    fn dark_below(page: &DynamicImage, from: u32) -> bool {
+        (from..page.height()).any(|y| (0..page.width()).any(|x| black(page, x, y)))
+    }
+
+    #[test]
+    fn numbers_the_pages_and_keeps_the_rest() {
+        let t = TempDir::new();
+        let a = with_bookmark(&t, "a.pdf", &[RED, GREEN, BLUE]);
+        let b = t.path().join("b.pdf");
+        fs::copy(&a, &b).unwrap();
+        let skip = stamp::Numbers { skip_first: true, start: 2, ..numbers("{n} / {total}") };
+        let result = run(&[&a, &b], Tool::Stamp(Stamp::Numbers(skip)));
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.outputs, [t.path().join("a (numbered).pdf"), t.path().join("b (numbered).pdf")]);
+        let made = &result.outputs[0];
+        assert_eq!(shown_text(made), [vec![], vec!["2 / 3".to_string()], vec!["3 / 3".to_string()]]);
+        same_structure(&a, made);
+
+        let (before, after) = (pages(&a), pages(made));
+        for ((old, new), color) in before.iter().zip(&after).zip([RED, GREEN, BLUE]) {
+            assert_eq!(new.dimensions(), old.dimensions());
+            assert!(near(new, 50, 50, color), "the page is still there");
+            assert!(!dark_below(old, 160));
+        }
+        assert!(!dark_below(&after[0], 160), "the first page has no number");
+        assert!(dark_below(&after[1], 160) && dark_below(&after[2], 160));
+
+        let one = sample(&t, "one.pdf", &[RED]);
+        let skipped =
+            run(&[&one], Tool::Stamp(Stamp::Numbers(stamp::Numbers { skip_first: true, ..numbers("{n}") })));
+        assert_eq!(skipped.errors[0].code, "stamp_no_pages");
+        let locked = old_lock(&t, &one);
+        assert_eq!(
+            run(&[&locked], Tool::Stamp(Stamp::Numbers(numbers("{n}")))).errors[0].code,
+            "pdf_encrypted"
+        );
+    }
+
+    #[test]
+    fn numbers_a_turned_page_upright() {
+        let t = TempDir::new();
+        let a = sample(&t, "a.pdf", &[RED]);
+        let mut doc = Document::load(&a).unwrap();
+        let page = doc.page_iter().next().unwrap();
+        doc.get_dictionary_mut(page).unwrap().set("Rotate", 90);
+        doc.save(&a).unwrap();
+        let top = stamp::Numbers { vertical: stamp::Vertical::Top, ..numbers("{n}") };
+        let made = run(&[&a], Tool::Stamp(Stamp::Numbers(top))).outputs.remove(0);
+        let page = pages(&made).remove(0);
+        assert_eq!(page.dimensions(), (200, 100));
+        let dark = |mut ys: std::ops::Range<u32>| ys.any(|y| (90..110).any(|x| black(&page, x, y)));
+        assert!(dark(10..25) && !dark(60..100), "at the top of what is seen");
+    }
+
+    #[test]
+    fn watermarks_the_chosen_pages() {
+        let t = TempDir::new();
+        let a = with_bookmark(&t, "a.pdf", &[GREEN, GREEN, GREEN]);
+        let watermark = stamp::Watermark {
+            text: "DRAFT".into(),
+            size: 40.0,
+            opacity: 1.0,
+            angle: 45.0,
+            color: [255, 0, 0],
+            pages: "2-9".into(),
+        };
+        let result = run(&[&a], Tool::Stamp(Stamp::Watermark(watermark.clone())));
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        let made = &result.outputs[0];
+        assert_eq!(made, &t.path().join("a (watermarked).pdf"));
+        let draft = vec!["DRAFT".to_string()];
+        assert_eq!(shown_text(made), [vec![], draft.clone(), draft]);
+        same_structure(&a, made);
+        let red = |page: &DynamicImage| {
+            (0..page.height()).any(|y| {
+                (0..page.width()).any(|x| {
+                    let p = page.get_pixel(x, y);
+                    p[0] > 200 && p[1] < 80 && p[2] < 80
+                })
+            })
+        };
+        let (before, after) = (pages(&a), pages(made));
+        assert_eq!(after[0], before[0], "the first page is as it was");
+        assert!(red(&after[1]) && red(&after[2]));
+
+        let faint = stamp::Watermark { opacity: 0.2, pages: String::new(), ..watermark.clone() };
+        let page = pages(&run(&[&a], Tool::Stamp(Stamp::Watermark(faint))).outputs[0]).remove(0);
+        assert!(!red(&page), "only a light red");
+        let bad =
+            run(&[&a], Tool::Stamp(Stamp::Watermark(stamp::Watermark { pages: "x".into(), ..watermark })));
+        assert_eq!(bad.errors[0].code, "stamp_bad_pages");
     }
 
     #[test]

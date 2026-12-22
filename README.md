@@ -52,6 +52,8 @@
 
 **Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
+**Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a text watermark across them (size, opacity, diagonal or flat, five colours, all pages or a range). Links, bookmarks and form fields stay.
+
 **PDF passwords:** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 
 **Metadata:** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM (on desktop also MKV, Ogg Vorbis and Opus), many files at once.

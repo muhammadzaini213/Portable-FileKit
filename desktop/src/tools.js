@@ -14,6 +14,8 @@ export const TOOLS = [
   { id: "video", icon: "tool_video", hint: "video_pick" },
   { id: "protect_pdf", icon: "tool_lock", hint: "pdf_pick" },
   { id: "unlock_pdf", icon: "tool_unlock", hint: "pdf_pick" },
+  { id: "number_pdf", icon: "tool_number", hint: "pdf_pick" },
+  { id: "watermark_pdf", icon: "tool_watermark", hint: "pdf_pick" },
   { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];

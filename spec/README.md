@@ -10,6 +10,7 @@ spec in the same pull request that changes the behaviour.
 | [ROADMAP.md](ROADMAP.md) | Versions from `v0.2.0` to `v1.0.0`, and what comes after |
 | [CONVERSIONS.md](CONVERSIONS.md) | The format graph: which formats convert to which, and how a path is chosen |
 | [COMPRESSION.md](COMPRESSION.md) | Quality levels, target size and custom options for every file kind |
+| [STAMPS.md](STAMPS.md) | Page numbers and watermarks on PDF pages |
 | [PLUGINS.md](PLUGINS.md) | Optional engines (ffmpeg, LibreOffice, Tesseract) as separate packages |
 | [formats.json](formats.json) | Draft registry of formats and converters, shared by Android and desktop |
 

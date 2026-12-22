@@ -47,6 +47,8 @@ object JobText {
             SplitPdfTask.KIND -> R.plurals.job_split_pdf
             id.filekit.app.core.pdf.ProtectPdfTask.KIND -> R.plurals.job_protect_pdf
             id.filekit.app.core.pdf.UnlockPdfTask.KIND -> R.plurals.job_unlock_pdf
+            id.filekit.app.core.pdf.StampPdfTask.KIND_NUMBERS -> R.plurals.job_number_pdf
+            id.filekit.app.core.pdf.StampPdfTask.KIND_WATERMARK -> R.plurals.job_watermark_pdf
             CompressPdfTask.KIND -> R.plurals.job_compress_pdf
             else -> 0
         }

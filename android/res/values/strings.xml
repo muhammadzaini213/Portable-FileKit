@@ -729,4 +729,62 @@
         <item quantity="one">%1$d file that can hold metadata</item>
         <item quantity="other">%1$d files that can hold metadata</item>
     </plurals>
+    <!-- Page numbers and watermark (#40) -->
+    <string name="tool_number_pdf">Page numbers</string>
+    <string name="tool_watermark_pdf">Watermark</string>
+    <string name="stamp_numbers_pick">Select PDFs in Files, then tap ⋮ › Page numbers.</string>
+    <string name="stamp_watermark_pick">Select PDFs in Files, then tap ⋮ › Watermark.</string>
+    <plurals name="stamp_numbers_title">
+        <item quantity="one">Page numbers for %1$d PDF</item>
+        <item quantity="other">Page numbers for %1$d PDFs</item>
+    </plurals>
+    <plurals name="stamp_watermark_title">
+        <item quantity="one">Watermark %1$d PDF</item>
+        <item quantity="other">Watermark %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_number_pdf">
+        <item quantity="one">Number the pages of %1$d PDF</item>
+        <item quantity="other">Number the pages of %1$d PDFs</item>
+    </plurals>
+    <plurals name="job_watermark_pdf">
+        <item quantity="one">Watermark %1$d PDF</item>
+        <item quantity="other">Watermark %1$d PDFs</item>
+    </plurals>
+    <string name="stamp_numbers_go">Add numbers</string>
+    <string name="stamp_watermark_go">Add watermark</string>
+    <string name="stamp_position">Position</string>
+    <string name="stamp_top_left">Top left</string>
+    <string name="stamp_top_centre">Top centre</string>
+    <string name="stamp_top_right">Top right</string>
+    <string name="stamp_bottom_left">Bottom left</string>
+    <string name="stamp_bottom_centre">Bottom centre</string>
+    <string name="stamp_bottom_right">Bottom right</string>
+    <string name="stamp_format">Format</string>
+    <string name="stamp_format_page">Page 1 of N</string>
+    <string name="stamp_page_template">Page {n} of {total}</string>
+    <string name="stamp_start">Start at</string>
+    <string name="stamp_size">Text size (pt)</string>
+    <string name="stamp_margin">Margin (mm)</string>
+    <string name="stamp_skip_first">Skip the first page</string>
+    <string name="stamp_skip_first_hint">For a cover: the second page gets the first number.</string>
+    <string name="stamp_note">N is the last number. Each PDF gets a copy next to it, named “… (numbered).pdf”; links and bookmarks stay.</string>
+    <string name="stamp_text">Text</string>
+    <string name="stamp_text_default">DRAFT</string>
+    <string name="stamp_opacity" formatted="false">Opacity (%)</string>
+    <string name="stamp_angle">Angle</string>
+    <string name="stamp_angle_diagonal">Diagonal</string>
+    <string name="stamp_angle_flat">Flat</string>
+    <string name="stamp_colour">Colour</string>
+    <string name="stamp_colour_grey">Grey</string>
+    <string name="stamp_colour_red">Red</string>
+    <string name="stamp_colour_blue">Blue</string>
+    <string name="stamp_colour_green">Green</string>
+    <string name="stamp_colour_black">Black</string>
+    <string name="stamp_pages">Pages</string>
+    <string name="stamp_pages_all">All, or for example 1-3,5</string>
+    <string name="stamp_watermark_note">Letters outside Western European ones show as “?”. A long text gets smaller to fit. Each PDF gets a copy next to it, named “… (watermarked).pdf”.</string>
+    <string name="stamp_text_needed">Type the text of the watermark</string>
+    <string name="stamp_bad_number">Enter a whole number from %1$d to %2$d</string>
+    <string name="job_error_stamp_bad_pages">enter pages like 1-3,5, or leave it empty for all</string>
+    <string name="job_error_stamp_no_pages">this PDF has none of the chosen pages</string>
 </resources>
