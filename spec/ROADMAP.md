@@ -105,6 +105,7 @@ tools come to both platforms together:
 | `v1.12.0` | desktop reads HEIC and AVIF (bundled ffmpeg with dav1d) | #78 |
 | `v1.13.0` | page numbers and a text watermark for PDFs ([STAMPS.md](STAMPS.md)) | #40 |
 | `v1.14.0` | OCR: searchable PDFs from scans and pictures, English and Indonesian (Android plugin; built into desktop) | #38 |
+| `v1.18.0` | desktop only: ffmpeg, Tesseract and LibreOffice installed on the computer are found and shown in Settings, and used if FileKit's own copy is missing | #28 |
 
 ## After v1.0
 
