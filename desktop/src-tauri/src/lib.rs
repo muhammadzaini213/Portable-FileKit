@@ -8,6 +8,7 @@ mod frame_tools;
 mod frames;
 mod fs;
 mod image_tools;
+mod installed;
 mod jobs;
 mod media;
 mod media_tools;
@@ -413,6 +414,19 @@ fn slideshow(
     app.jobs.submit(Box::new(SlideshowTask { sources, audio, settings }))
 }
 
+#[derive(Serialize)]
+struct Engines {
+    ffmpeg: installed::Engine,
+    tesseract: installed::Engine,
+    libreoffice: Option<PathBuf>,
+}
+
+/// What Settings shows about the programs FileKit works with, looked up every time.
+#[tauri::command(async)]
+fn engines() -> Engines {
+    Engines { ffmpeg: media::engine(), tesseract: ocr::engine(), libreoffice: office::program() }
+}
+
 /// Where LibreOffice is; looked up every time, because it may have been installed just now.
 #[tauri::command(async)]
 fn find_libreoffice() -> Option<PathBuf> {
@@ -584,6 +598,7 @@ pub fn run() {
             video_frames,
             slideshow,
             find_libreoffice,
+            engines,
             get_libreoffice,
             office_to_pdf,
             ocr_available,

@@ -1,7 +1,7 @@
 //! Audio and video, with the ffmpeg program that ships next to the app (desktop/ffmpeg/build.sh).
 //! It runs as a process of its own, so a crash in it does not take the app down.
 
-use crate::{jobs::Cancelled, outputs::Stop, picture::Level};
+use crate::{installed, jobs::Cancelled, outputs::Stop, picture::Level};
 use serde::Deserialize;
 use std::{
     env,
@@ -216,12 +216,25 @@ fn number(stream: &str, unit: &str) -> f64 {
     stream.split(", ").find_map(|part| part.strip_suffix(unit)?.parse().ok()).unwrap_or(0.0)
 }
 
-fn program() -> Result<PathBuf, Stop> {
-    let app = env::current_exe()?;
+/// The ffmpeg that comes with FileKit.
+fn bundled() -> Option<PathBuf> {
+    let app = env::current_exe().ok()?;
     let name = format!("filekit-ffmpeg{}", env::consts::EXE_SUFFIX);
     // It is next to the app; tests run some folders deeper, depending on the version of Cargo.
     let folders = app.ancestors().skip(1).take(if cfg!(test) { 6 } else { 1 });
-    folders.map(|dir| dir.join(&name)).find(|p| p.is_file()).ok_or(Stop::code("media_engine"))
+    folders.map(|dir| dir.join(&name)).find(|p| p.is_file())
+}
+
+/// For Settings: FileKit's own ffmpeg, and one installed on the computer.
+pub fn engine() -> installed::Engine {
+    installed::Engine { bundled: bundled().is_some(), installed: installed::find("ffmpeg") }
+}
+
+/// FileKit's own ffmpeg, or else an installed one, which may lack some of the encoders. Tests use
+/// only the bundled one, so that a missing sidecar is not hidden.
+fn program() -> Result<PathBuf, Stop> {
+    let theirs = || if cfg!(test) { None } else { installed::find("ffmpeg") };
+    bundled().or_else(theirs).ok_or(Stop::code("media_engine"))
 }
 
 /// The first picture of a HEIC or AVIF file as PAM (no zlib needed), upright and with its tiles put together. The

@@ -15,6 +15,8 @@ export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/dat
 mkdir -p "$work/bin" "$HOME"/{Documents,Pictures,Music} "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 printf 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_PICTURES_DIR="$HOME/Pictures"\nXDG_MUSIC_DIR="$HOME/Music"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
 ln -s "$HOME/Documents" "$HOME/Linked"
+# An installed tesseract that is never used: Settings lists it next to FileKit's own (10-settings).
+printf '#!/bin/sh\nexit 1\n' > "$work/bin/tesseract"; chmod +x "$work/bin/tesseract"
 convert -size 1200x900 plasma:navy-gold -quality 96 "$HOME/photo.jpg"
 echo "Hello" > "$HOME/report.txt"
 convert -size 1200x900 plasma:red-blue -quality 96 "$HOME/Pictures/scan-1.jpg"
