@@ -832,4 +832,63 @@
     <plurals name="job_scan">
         <item quantity="other">Pindaian %1$d halaman</item>
     </plurals>
+    <!-- Export frames and slideshow (#41) -->
+    <string name="tool_frames">Ekspor frame</string>
+    <string name="tool_slideshow">Video slideshow</string>
+    <string name="frames_pick">Pilih video di File, lalu ketuk ⋮ › Ekspor frame.</string>
+    <string name="slideshow_pick">Pilih gambar di File, dan lagu jika mau, lalu ketuk ⋮ › Video slideshow.</string>
+    <string name="frames_none">Pilih paling sedikit satu video.</string>
+    <string name="frames_which">Gambar yang diambil</string>
+    <string name="frames_every">Setiap beberapa detik</string>
+    <string name="frames_every_hint">Satu gambar setiap kali, dari awal sampai akhir</string>
+    <string name="frames_every_input">Detik antar gambar</string>
+    <string name="frames_count">Sejumlah gambar</string>
+    <string name="frames_count_hint">Tersebar merata di sepanjang video</string>
+    <string name="frames_count_input">Berapa gambar</string>
+    <string name="frames_range">Semua frame dari satu bagian</string>
+    <string name="frames_range_hint">Untuk momen singkat: satu detik berisi 24 sampai 60 frame</string>
+    <string name="frames_format">Simpan sebagai</string>
+    <string name="frames_note">Setiap video mendapat folder “nama (frames)” di sebelahnya.</string>
+    <string name="frames_error_every">Masukkan detik antar gambar, contoh 1 atau 0.5.</string>
+    <string name="frames_error_count">Masukkan jumlah gambar dari 1 sampai 10000.</string>
+    <string name="frames_go">Ekspor</string>
+    <string name="job_error_media_no_video">file ini tidak punya gambar, hanya suara</string>
+    <string name="job_error_media_trim">durasi video lebih pendek dari waktu mulai</string>
+    <string name="job_error_frames_too_many">itu lebih dari 10.000 gambar; pilih lebih sedikit</string>
+    <string name="job_error_frames_length">durasi video tidak diketahui; pilih semua frame dari satu bagian dengan waktu selesai</string>
+    <string name="job_error_not_an_image">bukan gambar yang bisa dibaca FileKit</string>
+    <string name="slideshow_none">Pilih paling sedikit satu gambar.</string>
+    <string name="slideshow_order">Urutan</string>
+    <string name="slideshow_by_date">Urutkan tanggal</string>
+    <string name="slideshow_seconds">Detik per gambar</string>
+    <string name="slideshow_size">Ukuran</string>
+    <string name="slideshow_landscape">1920 × 1080, mendatar</string>
+    <string name="slideshow_hd">1280 × 720, lebih kecil</string>
+    <string name="slideshow_portrait">1080 × 1920, tegak untuk ponsel</string>
+    <string name="slideshow_square">1080 × 1080, persegi</string>
+    <string name="slideshow_fit">Gambar dengan bentuk lain</string>
+    <string name="slideshow_contain">Gambar utuh</string>
+    <string name="slideshow_contain_hint">Bilah hitam di sisi yang kosong</string>
+    <string name="slideshow_cover">Penuhi video</string>
+    <string name="slideshow_cover_hint">Tepinya bisa terpotong</string>
+    <string name="slideshow_format">Video</string>
+    <string name="slideshow_mp4">MP4 (H.264)</string>
+    <string name="slideshow_webm">WebM (VP9)</string>
+    <string name="slideshow_audio">Suara</string>
+    <string name="slideshow_silent">Tanpa suara</string>
+    <string name="slideshow_audio_hint">Untuk menambah musik, pilih lagu bersama gambar-gambarnya. Lagu dipotong sesuai durasi video.</string>
+    <string name="slideshow_error_seconds">Masukkan detik per gambar dari 0.5 sampai 60.</string>
+    <string name="slideshow_go">Buat video</string>
+    <plurals name="frames_title">
+        <item quantity="other">Ekspor frame dari %1$d video</item>
+    </plurals>
+    <plurals name="slideshow_title">
+        <item quantity="other">Slideshow dari %1$d gambar</item>
+    </plurals>
+    <plurals name="job_frames">
+        <item quantity="other">Ekspor frame dari %1$d video</item>
+    </plurals>
+    <plurals name="job_slideshow">
+        <item quantity="other">Slideshow dari %1$d file</item>
+    </plurals>
 </resources>

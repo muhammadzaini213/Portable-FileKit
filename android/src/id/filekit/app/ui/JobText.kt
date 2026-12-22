@@ -41,6 +41,8 @@ object JobText {
         if (record.kind == id.filekit.app.core.scan.ScanTask.KIND) return context.resources.getQuantityString(R.plurals.job_scan, n, n)
         if (record.kind == id.filekit.app.core.ocr.OcrTask.KIND) return context.resources.getQuantityString(R.plurals.job_ocr, n, n)
         if (record.kind == VideoTask.KIND) return context.resources.getQuantityString(R.plurals.job_video, n, n)
+        if (record.kind == id.filekit.app.core.media.FramesTask.KIND) return context.resources.getQuantityString(R.plurals.job_frames, n, n)
+        if (record.kind == id.filekit.app.core.media.SlideshowTask.KIND) return context.resources.getQuantityString(R.plurals.job_slideshow, n, n)
         val pdfRes = when (record.kind) {
             ImagesToPdfTask.KIND -> R.plurals.job_images_to_pdf
             PdfToImagesTask.KIND -> R.plurals.job_pdf_to_images
@@ -134,6 +136,11 @@ object JobText {
             "not_audio" -> context.getString(R.string.job_error_not_audio)
             "not_video" -> context.getString(R.string.job_error_not_video)
             "media_no_audio" -> context.getString(R.string.job_error_media_no_audio)
+            "media_no_video" -> context.getString(R.string.job_error_media_no_video)
+            "media_trim" -> context.getString(R.string.job_error_media_trim)
+            "frames_too_many" -> context.getString(R.string.job_error_frames_too_many)
+            "frames_length" -> context.getString(R.string.job_error_frames_length)
+            "not_an_image" -> context.getString(R.string.job_error_not_an_image)
             "media_unsupported" -> context.getString(R.string.job_error_media_unsupported)
             "media_unreadable" -> context.getString(R.string.job_error_media_unreadable)
             "plugin_missing" -> context.getString(R.string.job_error_plugin_missing)

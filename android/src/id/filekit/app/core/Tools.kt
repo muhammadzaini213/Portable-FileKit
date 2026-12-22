@@ -31,6 +31,8 @@ object Tools {
         Tool("extract", R.string.tool_extract, R.drawable.ic_tool_unarchive, "0.5", available = true),
         Tool("audio", R.string.tool_audio, R.drawable.ic_tool_audio, "0.6", available = true),
         Tool("video", R.string.tool_video, R.drawable.ic_tool_video, "0.6", available = true),
+        Tool("frames", R.string.tool_frames, R.drawable.ic_tool_frames, "1.16", available = true),
+        Tool("slideshow", R.string.tool_slideshow, R.drawable.ic_tool_slideshow, "1.16", available = true),
         Tool("protect_pdf", R.string.tool_protect_pdf, R.drawable.ic_tool_lock, "0.8", available = true),
         Tool("unlock_pdf", R.string.tool_unlock_pdf, R.drawable.ic_tool_unlock, "0.8", available = true),
         Tool("number_pdf", R.string.tool_number_pdf, R.drawable.ic_tool_number, "1.13", available = true),

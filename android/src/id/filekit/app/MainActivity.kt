@@ -204,6 +204,18 @@ class MainActivity : BaseActivity() {
             submit(VideoTask(Registry.get(this), sources, mode, level, startUs, endUs, keep, root))
         }
     }
+    private val framesDialog by lazy {
+        id.filekit.app.ui.FramesDialog(this) { sources, pick, everyUs, count, startUs, endUs, format ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.media.FramesTask(Registry.get(this), sources, pick, everyUs, count, startUs, endUs, format))
+        }
+    }
+    private val slideshowDialog by lazy {
+        id.filekit.app.ui.SlideshowDialog(this) { pictures, audio, seconds, width, height, cover, webm ->
+            files?.clearSelection()
+            submit(id.filekit.app.core.media.SlideshowTask(Registry.get(this), pictures, audio, seconds, width, height, cover, webm))
+        }
+    }
     private val folderTools by lazy { FoldersDialog(this, ::startTool) }
     private var home: HomeView? = null
     private var files: FilesView? = null
@@ -430,6 +442,8 @@ class MainActivity : BaseActivity() {
             "extract" -> R.string.archive_extract_pick
             "audio" -> R.string.audio_pick
             "video" -> R.string.video_pick
+            "frames" -> R.string.frames_pick
+            "slideshow" -> R.string.slideshow_pick
             "metadata" -> R.string.meta_pick
             "protect_pdf" -> R.string.pdf_protect_pick
             "unlock_pdf" -> R.string.pdf_unlock_pick
@@ -467,6 +481,8 @@ class MainActivity : BaseActivity() {
             "compress" -> compressDialog.start(picked)
             "audio" -> audioDialog.start(picked)
             "video" -> videoDialog.start(picked)
+            "frames" -> framesDialog.start(picked)
+            "slideshow" -> slideshowDialog.start(picked)
             "metadata" -> metadataDialog.start(picked)
             "protect_pdf" -> protectPdf.start(picked)
             "unlock_pdf" -> unlockPdf.start(picked)

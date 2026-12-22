@@ -50,6 +50,8 @@
 
 **Audio and video:** convert audio to AAC/M4A or WAV and compress it at High / Medium / Low (bitrate; Low also drops to 32 kHz with optional mono). Convert video to MP4 (H.264 + AAC), compress it to up to 1080p / 720p / 480p, trim from a start and end point, and pull the soundtrack out as M4A or WAV. On Android this uses the built-in MediaCodec — no bundled codecs. The desktop app brings its own ffmpeg (with x264, libvpx and LAME, built by `desktop/ffmpeg/build.sh`) and also makes MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM (VP9) and animated GIF.
 
+**Frames and slideshows:** export frames from many videos at once — one every few seconds, a number spread evenly, or every frame of a part — as PNG or JPG into a folder "name (frames)" next to each video. Or turn pictures into a slideshow video: put them in order (by name, by date, reversed or by hand), choose the seconds per picture, 1920 × 1080, 1280 × 720, upright 1080 × 1920 or square, whole picture or filling the frame, MP4 (H.264) or WebM (VP9), and add a song selected together with the pictures; it is cut to the length of the show. Android uses its own MediaMetadataRetriever and MediaCodec (WebM sound needs Android 10); the desktop uses its bundled ffmpeg.
+
 **Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
 **Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a watermark of text (size, opacity, diagonal or flat, five colours, all pages or a range) or of a picture chosen with the PDFs across them. Links, bookmarks and form fields stay.
@@ -196,6 +198,7 @@ Portable-FileKit/
 │       ├── src/jobs.rs              # job engine: queue, progress, cancel, history
 │       ├── src/transfer.rs          # copy and move
 │       ├── src/media.rs             # audio and video: runs that ffmpeg
+│       ├── src/frames.rs            # frames out of a video, a slideshow out of pictures
 │       ├── src/ocr.rs               # OCR: runs that tesseract, lays the text over the page
 │       ├── src/scan.rs              # document scanner: finds the corners, straightens the page
 │       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
