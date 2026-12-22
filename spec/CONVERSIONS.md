@@ -63,7 +63,7 @@ either yet (#78).
 2. For each target, find the best path with Dijkstra over edge weights:
    `weight = 1000 × lossy + cost`. A path with fewer lossy edges always wins; speed breaks ties.
 3. A path through a locked edge is shown with a lock and the plugin name
-   ("Needs the Media plugin · 9 MB"). Picking it opens the plugin sheet ([PLUGINS.md](PLUGINS.md)).
+   ("Needs the Media plugin · 13 MB"). Picking it opens the plugin sheet ([PLUGINS.md](PLUGINS.md)).
 4. Same-format "conversion" is not offered; use Compress instead.
 
 ### Warnings

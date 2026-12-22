@@ -10,7 +10,7 @@ installed there ([Desktop](#desktop)). Building LibreOffice for Android is too h
 |---|---|---|---|---|
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~13 MB (arm64, 32-bit ARM, x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
-| OCR | `id.filekit.app.plugin.ocr` | ~7 MB (arm64, 32-bit ARM) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
+| OCR | `id.filekit.app.plugin.ocr` | ~6 MB (arm64, 32-bit ARM) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
 
 ## Android
 
@@ -110,7 +110,7 @@ can bind. All of them, and CI, sign with the shared debug key.
 
 ### User flow
 
-1. The user picks a target that needs a plugin; it shows a lock and "Needs the Media plugin · 9 MB".
+1. The user picks a target that needs a plugin; it shows a lock and "Needs the Media plugin · 13 MB".
 2. Tapping it opens a sheet: what the plugin does, its size, "Works offline, no internet permission",
    and the three buttons above.
 3. Android installs the APK. Its **Open** button is disabled (nothing to open), so the sheet says:
