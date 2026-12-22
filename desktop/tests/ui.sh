@@ -201,7 +201,7 @@ has_text "$scans/words (OCR).pdf" FileKit || fail "the English words are not in 
 grep -q "bisa dicari" "$scans/words (OCR).txt" || fail "the TXT does not have the text"
 [[ $(pdfimages -list "$scans/words (OCR).pdf" | tail -n +3 | wc -l) == 1 ]] || fail "the page should still be one picture"
 shot 06pd-ocr-result
-keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5
+keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
 music="$HOME/Music"
