@@ -180,9 +180,34 @@ pub fn modules(content: &str, format: Format, ecc: Ecc) -> Result<Modules, Probl
     let matrix = MultiFormatWriter
         .encode_with_hints(&text, &format.rxing(), 0, i32::from(format.bars()), &hints)
         .map_err(|e| problem("too_long", e.to_string()))?;
-    let w = matrix.width();
-    let h = if format.bars() { ((f64::from(w) * BAR_HEIGHT).round() as u32).max(1) } else { matrix.height() };
-    let dark = (0..w * h).map(|p| matrix.get(p % w, if format.bars() { 0 } else { p / w })).collect();
+    // rxing's barcode writers keep their own quiet zone whatever the hint says: the code is cut
+    // to its dark modules, and the quiet zone is added here.
+    let (mw, mh) = (matrix.width(), if format.bars() { 1 } else { matrix.height() });
+    let (mut x0, mut y0, mut x1, mut y1) = (mw, mh, 0, 0);
+    for y in 0..mh {
+        for x in 0..mw {
+            if matrix.get(x, y) {
+                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+            }
+        }
+    }
+    if x0 >= x1 {
+        return Err(problem("too_long", "empty code"));
+    }
+    let quiet = if format.bars() { QUIET_BARS } else { QUIET_QR };
+    let w = x1 - x0 + 2 * quiet;
+    let h =
+        if format.bars() { ((f64::from(w) * BAR_HEIGHT).round() as u32).max(1) } else { y1 - y0 + 2 * quiet };
+    let dark = (0..w * h)
+        .map(|p| {
+            let (x, y) = (p % w, p / w);
+            let row = if format.bars() { y0 } else { y + y0 };
+            x >= quiet && x < w - quiet && (format.bars() || (y >= quiet && y < h - quiet)) && {
+                let (mx, my) = (x - quiet + x0, if format.bars() { row } else { row - quiet });
+                matrix.get(mx, my)
+            }
+        })
+        .collect();
     Ok(Modules { width: w, height: h, dark })
 }
 
@@ -809,9 +834,9 @@ mod tests {
         let dir = store::testing::TempDir::new();
         let a = Found { format: "qr".into(), text: "a".into() };
         let b = Found { format: "ean13".into(), text: "5901234123457".into() };
-        remember(dir.path(), &[a.clone()]);
-        remember(dir.path(), &[b.clone()]);
-        remember(dir.path(), &[a.clone()]);
+        remember(dir.path(), std::slice::from_ref(&a));
+        remember(dir.path(), std::slice::from_ref(&b));
+        remember(dir.path(), std::slice::from_ref(&a));
         let texts: Vec<String> = history(dir.path()).into_iter().map(|s| s.text).collect();
         assert_eq!(texts, ["a", "5901234123457"]);
         forget(dir.path());
