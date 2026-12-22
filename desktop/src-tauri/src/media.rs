@@ -242,7 +242,11 @@ pub fn still(path: &Path) -> Result<Vec<u8>, String> {
             false => Err(String::from_utf8_lossy(&said.stderr).trim().to_string()),
         }
     };
-    run(true).or_else(|_| run(false))
+    match run(true) {
+        // A picture without tiles has no stream group; anything else is a real error.
+        Err(e) if e.contains("matches no streams") || e.contains("no stream group") => run(false),
+        done => done,
+    }
 }
 
 fn command() -> Result<Command, Stop> {
