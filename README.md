@@ -58,6 +58,8 @@
 
 **Document scanner:** photograph pages with the phone's camera (Android), or pick photos of pages (both apps). FileKit finds the four corners of each page, you drag them where they belong, and the page is straightened (perspective fix) and saved with the others as one PDF: in colour, grey, or black and white that keeps text readable in a shadow, on A4, Letter or a page of its own size. The camera is asked for only when a scan starts. Rules in [SCANNER.md](spec/SCANNER.md).
 
+**QR codes and barcodes:** scan them live with the camera (Android) or read them from pictures (both apps), several in one picture. What a code holds is shown first and nothing opens by itself: a link opens only after you see its whole address; Wi-Fi, contacts, e-mail and phone numbers get their own buttons. Make QR codes (text, link, Wi-Fi, contact, e-mail, phone; four error-correction levels) and EAN-13, EAN-8, UPC-A, Code 128 and Code 39 barcodes as PNG, SVG or PDF, in five colours, one at a time or many from a list or CSV. A wrong check digit or a character a barcode cannot hold is explained before anything is made. Scanned codes are kept in a list that "Clear all FileKit data" empties. Built on ZXing (Android) and rxing, its Rust port (desktop); rules in [CODES.md](spec/CODES.md).
+
 **PDF passwords:** protect PDFs with AES-256, limit printing, copying or editing, and remove a password you know. Links, bookmarks and form fields stay. Passwords are never saved.
 
 **Metadata:** shows what a file gives away — author, camera, GPS, tags, cover art — and writes a clean copy without re-encoding. PDF, JPG, PNG, WebP, MP3, FLAC, WAV, M4A, MP4, MOV, 3GP and WebM (on desktop also MKV, Ogg Vorbis and Opus), many files at once.
@@ -95,6 +97,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
 | [PLUGINS.md](spec/PLUGINS.md) | Media and OCR as separate Android packages; the engines of the desktop app |
 | [SCANNER.md](spec/SCANNER.md) | document scanner: finding the page, straightening, colour |
+| [CODES.md](spec/CODES.md) | QR codes and barcodes: formats, contents, checks, reading |
 | [formats.json](spec/formats.json) | draft format and converter registry |
 
 > PDF → Office and RAR are out of scope on purpose.
@@ -199,6 +202,7 @@ Portable-FileKit/
 │       ├── src/frames.rs            # frames out of a video, a slideshow out of pictures
 │       ├── src/ocr.rs               # OCR: runs that tesseract, lays the text over the page
 │       ├── src/scan.rs              # document scanner: finds the corners, straightens the page
+│       ├── src/codes.rs             # QR codes and barcodes: makes and reads them (rxing)
 │       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
 │       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/

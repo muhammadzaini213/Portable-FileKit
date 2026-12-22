@@ -4,7 +4,9 @@ import { icon } from "./icons.js";
 import { errorText, formatTime, has, t } from "./i18n.js";
 import { button, confirm, el, iconButton, toast, toastError } from "./ui.js";
 
-export const jobTitle = (r) => (has(`job_${r.kind}`) ? t(`job_${r.kind}`, r.inputs.length) : r.kind);
+// Made codes have no input files: their count is an option.
+export const jobTitle = (r) =>
+  (has(`job_${r.kind}`) ? t(`job_${r.kind}`, r.kind === "codes" ? Number(r.options?.count ?? 0) : r.inputs.length) : r.kind);
 
 const jobState = (r) =>
   r.state === "done" && r.errors.length ? t("job_with_errors", r.errors.length) : t(`state_${r.state}`);

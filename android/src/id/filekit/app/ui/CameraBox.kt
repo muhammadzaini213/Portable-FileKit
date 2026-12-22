@@ -29,6 +29,11 @@ class CameraBox(
     context: Context,
     private val view: TextureView,
     private val onError: (String) -> Unit,
+    /**
+     * Gets the grey values of preview frames (width × height bytes) on the camera thread, one at a
+     * time: frames that come while it runs are dropped. Null when frames are not needed.
+     */
+    private val onFrame: ((grey: ByteArray, width: Int, height: Int) -> Unit)? = null,
 ) {
     private val manager = context.getSystemService(CameraManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -37,6 +42,7 @@ class CameraBox(
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var photos: ImageReader? = null
+    private var frames: ImageReader? = null
     private var surface: Surface? = null
     private var preview = Size(1920, 1080)
 
@@ -64,6 +70,8 @@ class CameraBox(
         runCatching { session?.close() }
         runCatching { device?.close() }
         runCatching { photos?.close() }
+        runCatching { frames?.close() }
+        frames = null
         surface?.release()
         session = null
         device = null
@@ -120,6 +128,15 @@ class CameraBox(
                 .sortedWith(compareBy<Size>({ abs(it.width.toDouble() / it.height - ratio) > 0.02 }, { -it.width.toLong() * it.height }))
                 .firstOrNull() ?: Size(1280, 720)
             photos = ImageReader.newInstance(photo.width, photo.height, ImageFormat.JPEG, 2)
+            if (onFrame != null) {
+                // Codes need no more than 720p, and smaller frames are read faster.
+                val size = map.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
+                    .filter { it.width <= 1280 && it.height <= 960 }
+                    .minByOrNull { abs(it.width.toDouble() / it.height - ratio) * 10 - it.width * it.height / 1e7 } ?: Size(640, 480)
+                frames = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2).apply {
+                    setOnImageAvailableListener({ r -> frame(r) }, handler)
+                }
+            }
             manager.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(camera: CameraDevice) {
                     device = camera
@@ -147,13 +164,15 @@ class CameraBox(
         val shown = Surface(texture).also { surface = it }
         val reader = photos ?: return
         main.post(::fit)
-        camera.createCaptureSession(listOf(shown, reader.surface), object : CameraCaptureSession.StateCallback() {
+        val analysed = frames?.surface
+        camera.createCaptureSession(listOfNotNull(shown, reader.surface, analysed), object : CameraCaptureSession.StateCallback() {
             override fun onConfigured(s: CameraCaptureSession) {
                 if (device == null) return s.close()
                 session = s
                 try {
                     val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                         addTarget(shown)
+                        analysed?.let(::addTarget)
                         set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
                     }
                     s.setRepeatingRequest(request.build(), null, handler)
@@ -165,6 +184,31 @@ class CameraBox(
                 main.post { onError("the camera cannot start") }
             }
         }, handler)
+    }
+
+    /** The Y plane of a frame as tightly packed grey values. */
+    private fun frame(reader: ImageReader) {
+        val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return
+        val grey: ByteArray
+        val w = image.width
+        val h = image.height
+        try {
+            val plane = image.planes[0]
+            val buffer = plane.buffer
+            val stride = plane.rowStride
+            grey = ByteArray(w * h)
+            if (stride == w && plane.pixelStride == 1) buffer.get(grey, 0, minOf(grey.size, buffer.remaining()))
+            else for (y in 0 until h) {
+                buffer.position(y * stride)
+                buffer.get(grey, y * w, minOf(w, buffer.remaining()))
+            }
+        } catch (e: Exception) {
+            return
+        } finally {
+            image.close()
+        }
+        // The callback runs on this thread, so frames that come meanwhile wait and the latest wins.
+        onFrame?.invoke(grey, w, h)
     }
 
     /** Shows the whole picture, as large as it fits, without stretching it. */
