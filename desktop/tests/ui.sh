@@ -216,8 +216,8 @@ keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
 click 500 160; tool 0 7; sleep 2; shot 06pe-scan # table.jpg: open, show, convert, compress, edit, images to PDF, OCR, scan
 keys Return; check "scan a page" pages "$paper/table (scan).pdf" 1
 straight "$paper/table (scan).pdf" rgb || fail "the page is $(picture_in "$paper/table (scan).pdf"), not straightened to about 752x633"
-pdfinfo "$paper/table (scan).pdf" | grep -q 'Page size: *595 x 842' || fail "the scan is not on A4"
-# Black and white this time (two steps down from Colour); it comes out grey and as large.
+pdfinfo "$paper/table (scan).pdf" | grep -Eq 'Page size: *(595 x 842|842 x 595)' || fail "the scan is not on A4"
+# A4 turns to landscape for a wide page. Black and white this time (two steps down from Colour); it comes out grey and as large.
 keys F5; sleep 1; click 500 198; tool 1 7; sleep 2; keys Down Down; shot 06pf-scan-bw # table (scan).pdf, table.jpg
 keys Return; check "scan in black and white" pages "$paper/table (scan) (2).pdf" 1
 straight "$paper/table (scan) (2).pdf" gray || fail "the black and white page is $(picture_in "$paper/table (scan) (2).pdf")"

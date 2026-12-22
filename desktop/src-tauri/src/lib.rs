@@ -566,7 +566,7 @@ fn scan_pictures(
     app: State<App>,
     sources: Vec<PathBuf>,
     corners: Vec<Option<scan::Quad>>,
-    colour: scan::Colour,
+    colour: scan::Tone,
     paper: sheet::Paper,
 ) -> Result<String, OpError> {
     if sources.is_empty() || sources.len() != corners.len() {
