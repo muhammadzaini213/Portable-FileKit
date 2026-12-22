@@ -30,7 +30,7 @@
     },
     "ffmpeg": {
       "android": "Media plugin (ffmpeg, LGPL build)",
-      "desktop": "system ffmpeg or Media .fkplugin"
+      "desktop": "bundled filekit-ffmpeg; an installed ffmpeg if it is missing"
     },
     "zip": {
       "android": "java.util.zip + zip4j (AES)",
@@ -58,7 +58,7 @@
     },
     "libreoffice": {
       "android": "Office plugin (LibreOfficeKit)",
-      "desktop": "installed LibreOffice (soffice --headless) or Office .fkplugin"
+      "desktop": "installed LibreOffice (soffice --headless)"
     }
   },
   "plugins": {
