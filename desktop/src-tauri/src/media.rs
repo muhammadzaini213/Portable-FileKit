@@ -249,6 +249,13 @@ pub fn still(path: &Path) -> Result<Vec<u8>, String> {
     }
 }
 
+/// What ffmpeg reads in a file, for a failed test.
+#[cfg(test)]
+pub fn probe(path: &Path) -> String {
+    let said = command().unwrap().args(["-v", "debug", "-i"]).arg(url(path)).output().unwrap();
+    String::from_utf8_lossy(&said.stderr).into_owned()
+}
+
 fn command() -> Result<Command, Stop> {
     let mut command = Command::new(program()?);
     command.args(["-hide_banner", "-nostdin"]).stdin(Stdio::null());
