@@ -2,7 +2,7 @@
 # Build the tesseract command-line program for the OCR plugin, with Leptonica, plus the
 # English and Indonesian models.
 #
-# Usage: plugins/ocr/native/build-tesseract.sh [abi ...]     (default: arm64-v8a)
+# Usage: plugins/ocr/native/build-tesseract.sh [abi ...]     (default: arm64-v8a armeabi-v7a)
 #
 # Output:
 #   plugins/ocr/native/out/lib/<abi>/libtesseract.so  the tesseract program, named like a library so
@@ -28,7 +28,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CACHE="${TESSERACT_CACHE:-/tmp/opencode/tesseract-build}"
 OUT="$HERE/out"
 API=26
-if [[ $# -gt 0 ]]; then ABIS=("$@"); else ABIS=(arm64-v8a); fi
+if [[ $# -gt 0 ]]; then ABIS=("$@"); else ABIS=(arm64-v8a armeabi-v7a); fi
 
 TESSERACT_VERSION=5.5.5
 TESSERACT_SHA256=b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79
@@ -61,8 +61,13 @@ fetch "https://github.com/tesseract-ocr/tessdata_fast/raw/$TESSDATA_VERSION/ind.
 
 build_abi() {
     local abi="$1"
-    # Not 32-bit ARM: it would need cpu_features (see below).
-    case "$abi" in arm64-v8a|x86_64) ;; *) die "unsupported ABI $abi (arm64-v8a, x86_64)" ;; esac
+    local flags=""
+    case "$abi" in
+        arm64-v8a|x86_64) ;;
+        # Tesseract asks the system for NEON with getauxval, which bionic has (see below).
+        armeabi-v7a) flags="-DHAVE_GETAUXVAL" ;;
+        *) die "unsupported ABI $abi (arm64-v8a, armeabi-v7a, x86_64)" ;;
+    esac
     local work="$CACHE/build/$abi"
     local prefix="$work/prefix"
     rm -rf "$work" && mkdir -p "$work" "$prefix"
@@ -86,7 +91,7 @@ build_abi() {
     tar -xzf "$CACHE/src/tesseract-$TESSERACT_VERSION.tar.gz" -C "$work"
     # On Android, tesseract's CMake asks for Google's cpu_features, which only 32-bit ARM uses to
     # find NEON (src/arch/simddetect.cpp); 64-bit ARM always has it. Skip those five lines
-    # instead of bringing in one more library.
+    # instead of bringing in one more library: the same file can also ask getauxval.
     sed -i '/find_package(CpuFeaturesNdkCompat REQUIRED)/,/target_link_libraries(libtesseract PRIVATE CpuFeatures::ndk_compat)/d' \
         "$work/tesseract-$TESSERACT_VERSION/CMakeLists.txt"
     ! grep -q CpuFeatures "$work/tesseract-$TESSERACT_VERSION/CMakeLists.txt" || die "tesseract's CMakeLists.txt changed: check the cpu_features lines"
@@ -95,12 +100,18 @@ build_abi() {
         -DBUILD_TRAINING_TOOLS=OFF -DBUILD_TESTS=OFF -DDISABLED_LEGACY_ENGINE=ON -DGRAPHICS_DISABLED=ON \
         -DOPENMP_BUILD=OFF -DDISABLE_TIFF=ON -DDISABLE_ARCHIVE=ON -DDISABLE_CURL=ON \
         -DENABLE_CCACHE=OFF -DINSTALL_CONFIGS=OFF -DENABLE_NATIVE=OFF \
-        -DLEPT_TIFF_RESULT=1 \
+        -DLEPT_TIFF_RESULT=1 -DCMAKE_CXX_FLAGS="$flags" \
         >"$work/tess-configure.log" || { tail -40 "$work/tess-configure.log"; die "tesseract configure failed"; }
     cmake --build "$work/tess-build" -j"$JOBS" --target tesseract >"$work/tess-make.log" 2>&1 || { tail -60 "$work/tess-make.log"; die "tesseract build failed"; }
 
     mkdir -p "$OUT/lib/$abi"
     "$TC/bin/llvm-strip" -o "$OUT/lib/$abi/libtesseract.so" "$work/tess-build/bin/tesseract"
+    # Without this, tesseract would work on 32-bit phones, but many times slower.
+    if [[ $abi == armeabi-v7a ]]; then
+        grep -q "HAVE_NEON: *\(1\|TRUE\)" "$work/tess-configure.log" || die "$abi: built without NEON"
+        "$TC/bin/llvm-readelf" --dyn-syms "$OUT/lib/$abi/libtesseract.so" | grep -q getauxval || die "$abi: NEON is never looked for"
+    fi
+    ! "$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libtesseract.so" | grep -q TEXTREL || die "$abi: tesseract has text relocations"
     # Nothing but what every phone has: no libc++_shared.so, no libpng, no libjpeg.
     local needed
     needed="$("$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libtesseract.so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | sort | tr '\n' ' ')"

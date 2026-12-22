@@ -33,5 +33,5 @@ These hold for every feature. A change that breaks one needs its own discussion 
 |---|---|---|
 | Minimum | Android 8.0 (API 26) | Windows 10, macOS 11, Linux with WebKitGTK 4.1 |
 | Language | Kotlin, framework views only | Rust (Tauri 2) + vanilla JS |
-| ABI | `arm64-v8a` for plugins with native code | x86_64, aarch64 (macOS) |
+| ABI | any for the app; `arm64-v8a` and `armeabi-v7a` (32-bit phones) for plugins with native code | x86_64, aarch64 (macOS) |
 | Signing | debug key in `~/.android/debug.keystore`, shared by the app, all plugins and CI | unsigned for now |

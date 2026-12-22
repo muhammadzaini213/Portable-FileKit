@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build the ffmpeg command-line tool for the Media plugin, with LAME for MP3.
 #
-# Usage: plugins/media/native/build-ffmpeg.sh [abi ...]     (default: arm64-v8a x86_64)
+# Usage: plugins/media/native/build-ffmpeg.sh [abi ...]     (default: arm64-v8a armeabi-v7a x86_64)
 #
 # Output: plugins/media/native/out/lib/<abi>/libffmpeg.so — the ffmpeg executable, named like
 # a library so Android installs it into the app's native library folder, the only place an
 # app may run a binary from. build-plugin.sh packs it into the APK.
 #
+# GitHub Actions runs this (.github/workflows/android.yml).
 # Sources are pinned by SHA-256 and cached in $FFMPEG_CACHE (default /tmp/opencode/ffmpeg-build).
 # Only the decoders, encoders and containers FileKit uses are enabled, to keep the plugin small.
 # Video is encoded with Android's own codecs through ffmpeg's *_mediacodec encoders: without a
@@ -19,7 +20,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CACHE="${FFMPEG_CACHE:-/tmp/opencode/ffmpeg-build}"
 OUT="$HERE/out"
 API=26
-if [[ $# -gt 0 ]]; then ABIS=("$@"); else ABIS=(arm64-v8a x86_64); fi
+if [[ $# -gt 0 ]]; then ABIS=("$@"); else ABIS=(arm64-v8a armeabi-v7a x86_64); fi
 
 FFMPEG_VERSION=8.0.4
 FFMPEG_SHA256=4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
@@ -38,7 +39,7 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 fetch() { # url file sha256
     local file="$CACHE/src/$2"
     mkdir -p "$CACHE/src"
-    [[ -f "$file" ]] || { log "download $2"; curl -sSfL -o "$file.part" "$1" && mv "$file.part" "$file"; }
+    [[ -f "$file" ]] || { log "download $2"; curl -sSfL --retry 5 --retry-all-errors -o "$file.part" "$1" && mv "$file.part" "$file"; }
     echo "$3  $file" | sha256sum -c --quiet || die "checksum mismatch: $file"
 }
 fetch "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION.tar.xz" "$FFMPEG_SHA256"
@@ -65,11 +66,14 @@ FILTERS=(aresample aformat anull atrim asetpts null format scale fps trim setpts
 list() { local IFS=,; echo "$*"; }
 
 build_abi() {
-    local abi="$1" triple arch cpu extra=()
+    local abi="$1" triple host arch cpu extra=()
     case "$abi" in
-        arm64-v8a) triple=aarch64-linux-android; arch=aarch64; cpu=armv8-a ;;
-        x86_64)    triple=x86_64-linux-android;  arch=x86_64;  cpu=x86-64; extra=(--disable-x86asm) ;;
-        *) die "unsupported ABI $abi (arm64-v8a, x86_64)" ;;
+        arm64-v8a) triple=aarch64-linux-android; host=aarch64-linux-gnu; arch=aarch64; cpu=armv8-a ;;
+        # 32-bit phones. The NDK's compiler has another name than its libraries, and every ARM phone
+        # with Android 8 has NEON.
+        armeabi-v7a) triple=armv7a-linux-androideabi; host=arm-linux-gnueabi; arch=arm; cpu=armv7-a; extra=(--enable-neon) ;;
+        x86_64)    triple=x86_64-linux-android;  host=x86_64-linux-gnu;  arch=x86_64;  cpu=x86-64; extra=(--disable-x86asm) ;;
+        *) die "unsupported ABI $abi (arm64-v8a, armeabi-v7a, x86_64)" ;;
     esac
     local cc="$TC/bin/$triple$API-clang"
     local work="$CACHE/build/$abi"
@@ -80,7 +84,7 @@ build_abi() {
     tar -xzf "$CACHE/src/lame-$LAME_VERSION.tar.gz" -C "$work"
     (cd "$work/lame-$LAME_VERSION" \
         && CC="$cc" AR="$TC/bin/llvm-ar" RANLIB="$TC/bin/llvm-ranlib" CFLAGS="-O2 -fPIC" \
-           ./configure --host="${triple%-android}-gnu" --prefix="$prefix" \
+           ./configure --host="$host" --prefix="$prefix" \
                --disable-shared --enable-static --disable-frontend --disable-decoder >/dev/null \
         && make -j"$JOBS" >/dev/null 2>&1 && make install >/dev/null)
 
@@ -105,6 +109,16 @@ build_abi() {
 
     mkdir -p "$OUT/lib/$abi"
     "$TC/bin/llvm-strip" -o "$OUT/lib/$abi/libffmpeg.so" "$work/ffmpeg-$FFMPEG_VERSION/ffmpeg"
+    # Android starts a program only if every library it needs is on the phone and its code needs no
+    # changes while loading (no text relocations).
+    local dynamic needed
+    dynamic="$("$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libffmpeg.so")"
+    ! grep -q TEXTREL <<< "$dynamic" || die "$abi: ffmpeg has text relocations"
+    needed="$(sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' <<< "$dynamic" | sort | tr '\n' ' ')"
+    log "$abi: needs $needed"
+    for lib in $needed; do
+        [[ $lib =~ ^lib(c|m|dl|z|log|android|mediandk)\.so$ ]] || die "ffmpeg needs $lib, which Android does not have"
+    done
     log "$abi: $(du -h "$OUT/lib/$abi/libffmpeg.so" | cut -f1) $OUT/lib/$abi/libffmpeg.so"
 }
 

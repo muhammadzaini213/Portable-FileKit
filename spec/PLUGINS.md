@@ -6,11 +6,11 @@ what they use. Plugins add edges to the format graph ([CONVERSIONS.md](CONVERSIO
 There is no Office plugin: Office files are converted only on desktop, with the LibreOffice that is
 installed there ([Desktop](#desktop)). Building LibreOffice for Android is too heavy.
 
-| Plugin | Package id | Size (arm64) | Adds | When |
+| Plugin | Package id | Size | Adds | When |
 |---|---|---|---|---|
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
-| Media | `id.filekit.app.plugin.media` | ~9 MB (arm64 + x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
-| OCR | `id.filekit.app.plugin.ocr` | ~5 MB (arm64) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
+| Media | `id.filekit.app.plugin.media` | ~13 MB (arm64, 32-bit ARM, x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
+| OCR | `id.filekit.app.plugin.ocr` | ~7 MB (arm64, 32-bit ARM) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
 
 ## Android
 
@@ -153,7 +153,7 @@ the plugin is installed.
   first made into a one-page PDF as in Images → PDF and drawn at its own size), and sends it as a
   grey **PGM**: `RUN` with `input_format` `pgm`, `output_format` `pdf` (or `zip` for page.pdf +
   page.txt when a TXT is wanted), `options` `languages` (`eng`, `ind`, `eng+ind`) and `dpi`.
-- The plugin runs the bundled `tesseract` (`lib/arm64-v8a/libtesseract.so`) with `--oem 1` and
+- The plugin runs the bundled `tesseract` (`lib/<abi>/libtesseract.so`) with `--oem 1` and
   `textonly_pdf`: the answer is a PDF page of invisible text only, the size of the picture.
 - FileKit lays that page over the original one as a form XObject, stretched to the page's visible
   box and turned back by its `/Rotate` ([`TextLayer.kt`](../android/src/id/filekit/app/core/pdf/TextLayer.kt)).
@@ -184,9 +184,14 @@ with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` a
 `native/out/assets/` when present: run `plugins/media/native/build-ffmpeg.sh` or
 `plugins/ocr/native/build-tesseract.sh` first (needs the Android NDK in `~/SDKs/android/ndk`).
 
-GitHub Actions (`.github/workflows/android.yml`) builds the OCR plugin on every change, signs it with
-the release key on `main` and tags, and attaches `FileKit-OCR.apk` to the release. The Media
-plugin is still built and uploaded by hand.
+GitHub Actions (`.github/workflows/android.yml`) builds both plugins on every change, signs them
+with the release key on `main` and tags, and attaches `FileKit-Media.apk` and `FileKit-OCR.apk` to
+the release. It checks that each APK holds its program for every ABI, that the programs need no
+library a phone does not have, and that the plugins ask for no permission.
+
+One APK holds every ABI, so there is one file to download whatever the phone is: `arm64-v8a`,
+`armeabi-v7a` for 32-bit phones, and `x86_64` (Media only, for emulators). The 32-bit programs use
+NEON, which tesseract finds with `getauxval`.
 
 ## Desktop
 
