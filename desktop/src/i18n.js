@@ -384,6 +384,7 @@ const TEXT = {
   office_convert_mixed: ["Select files of one kind: documents, spreadsheets or presentations. Each converts only to formats of its own kind.", "Pilih file dari satu jenis saja: dokumen, spreadsheet, atau presentasi. Masing-masing hanya bisa dikonversi ke format sejenis."],
   warn_office_layout: ["The layout may shift a little, as when the file is opened in another office app.", "Tata letaknya bisa sedikit bergeser, seperti saat file dibuka di aplikasi kantor lain."],
   warn_office_first_sheet: ["Only the first sheet is kept, as plain values without formatting.", "Hanya sheet pertama yang disimpan, sebagai nilai biasa tanpa format."],
+  error_office_crashed: ["LibreOffice stopped unexpectedly on this file. Updating LibreOffice may help.", "LibreOffice berhenti mendadak pada file ini. Memperbarui LibreOffice mungkin membantu."],
   error_same_format: ["is already in this format", "sudah dalam format ini"],
   office_needs: ["This needs LibreOffice", "Ini butuh LibreOffice"],
   office_needs_text: ["FileKit converts Office files with LibreOffice, a free office suite that works offline. It was not found on this computer.", "FileKit mengonversi file Office dengan LibreOffice, aplikasi kantor gratis yang bekerja offline. LibreOffice tidak ditemukan di komputer ini."],

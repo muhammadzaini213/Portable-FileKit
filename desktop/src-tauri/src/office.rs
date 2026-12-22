@@ -212,11 +212,11 @@ fn one(source: &Path, name: &str, to: &str, ctx: &JobContext) -> Result<PathBuf,
             command.arg(format!("--infilter=CSV:{},34,76", separator(&copy)?)); // " and UTF-8
         }
         command.arg("--outdir").arg(&out).arg(&copy);
-        run(command, ctx)?;
+        let ended = run(command, ctx)?;
         // It says "OK" even if it could not open the file.
         let mut made = fs::read_dir(&out)?.flatten().map(|e| e.path());
         let made = made.find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(extension)));
-        let made = made.ok_or(Stop::code("office_unreadable"))?;
+        let made = made.ok_or(Stop::code(if ended { "office_unreadable" } else { "office_crashed" }))?;
         let result = format!("{} (converted).{extension}", outputs::stem(source));
         outputs::create_at(source, &result, |target| copy_file(&made, target))
     });
@@ -259,15 +259,16 @@ fn file_url(path: &Path) -> String {
     url
 }
 
-fn run(mut command: Command, ctx: &JobContext) -> Result<(), Stop> {
+/// Whether LibreOffice ended by itself; `false` if it crashed.
+fn run(mut command: Command, ctx: &JobContext) -> Result<bool, Stop> {
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     system::separate(&mut command);
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let mut child = command.spawn()?;
     loop {
-        if child.try_wait()?.is_some() {
-            return Ok(());
+        if let Some(status) = child.try_wait()? {
+            return Ok(status.success());
         }
         if let Err(cancelled) = ctx.check_cancelled() {
             stop(&mut child);
@@ -443,41 +444,52 @@ mod tests {
         io::read_to_string(zip.by_name(name).unwrap()).unwrap()
     }
 
-    /// A small presentation. LibreOffice packs it from flat XML itself: older versions (7.3) do
-    /// not open an ODP that another program zipped.
-    fn presentation(t: &TempDir) -> PathBuf {
-        let flat = t.file("flat/slides.fodp", r#"<?xml version="1.0" encoding="UTF-8"?>
-<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.presentation">
-<office:automatic-styles><style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape"/></style:page-layout></office:automatic-styles>
-<office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles>
-<office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document>"#);
-        let pack = |flat: &Path, out: &Path| {
-            let mut own = OsString::from("-env:UserInstallation=");
-            own.push(file_url(&t.dir("flat-profile")));
-            let said = Command::new(program().unwrap())
-                .arg(own)
-                .args(["--headless", "--norestore", "--convert-to", "odp:impress8", "--outdir"])
-                .arg(out)
-                .arg(flat)
-                .stdin(Stdio::null())
-                .output()
-                .unwrap();
-            let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
-            format!("{:?}, {}, {}", said.status, text(&said.stdout), text(&said.stderr))
+    /// A small presentation, zipped the way LibreOffice does it: the type first and uncompressed.
+    fn presentation(t: &TempDir, name: &str) -> PathBuf {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        let path = t.path().join(name);
+        let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
+        let mut add = |name: &str, options: SimpleFileOptions, text: &str| {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
         };
-        let said = pack(&flat, t.path());
-        let path = t.path().join("slides.odp");
-        if !path.is_file() {
-            // The same without anything on the page: does this LibreOffice open presentations at all?
-            let empty = t.file("empty/empty.fodp", r#"<?xml version="1.0" encoding="UTF-8"?>
-<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" office:version="1.2" office:mimetype="application/vnd.oasis.opendocument.presentation">
-<office:body><office:presentation><draw:page draw:name="One"/></office:presentation></office:body></office:document>"#);
-            let also = pack(&empty, &t.path().join("empty"));
-            let made = t.path().join("empty/empty.odp").is_file();
-            panic!("LibreOffice could not make the presentation: {said}\nAn empty one: made {made}, {also}");
-        }
-        let _ = fs::remove_dir_all(t.path().join("flat-profile"));
+        let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        add("mimetype", stored, "application/vnd.oasis.opendocument.presentation");
+        add(
+            "META-INF/manifest.xml",
+            SimpleFileOptions::default(),
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
+<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.presentation"/>
+<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>"#,
+        );
+        add(
+            "styles.xml",
+            SimpleFileOptions::default(),
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">
+<office:automatic-styles><style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape"/></style:page-layout></office:automatic-styles>
+<office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1"/></office:master-styles></office:document-styles>"#,
+        );
+        add(
+            "content.xml",
+            SimpleFileOptions::default(),
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2">
+<office:body><office:presentation><draw:page draw:name="One" draw:master-page-name="Default"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Slide words</text:p></draw:text-box></draw:frame></draw:page></office:presentation></office:body></office:document-content>"#,
+        );
+        zip.finish().unwrap();
         path
+    }
+
+    /// LibreOffice 7.3 of Ubuntu 22.04 (the -nogui packages) crashes on every presentation, even
+    /// an empty one, when Impress makes its view. Elsewhere presentations must convert.
+    fn crashes_on_presentations() -> bool {
+        cfg!(target_os = "linux")
+            && fs::read_to_string("/etc/os-release").is_ok_and(|s| s.contains("VERSION_ID=\"22.04\""))
     }
 
     #[test]
@@ -501,9 +513,16 @@ mod tests {
         let csv = fs::read_to_string(&result.outputs[0]).unwrap();
         assert_eq!(csv.lines().collect::<Vec<_>>(), ["name,city", "Zoë,Bandung"]);
 
-        let slides = presentation(&t);
-        let result = convert(&t, &[&slides], "pptx");
-        assert_eq!(result.outputs, [t.path().join("slides (converted).pptx")], "{:?}", codes(&result));
+        // Two presentations: when LibreOffice crashes on the first, the second is still tried.
+        let slides = [presentation(&t, "slides.odp"), presentation(&t, "more.odp")];
+        let result = convert(&t, &[&slides[0], &slides[1]], "pptx");
+        if crashes_on_presentations() && !result.errors.is_empty() {
+            assert!(result.outputs.is_empty());
+            assert_eq!(codes(&result), [("slides.odp", "office_crashed"), ("more.odp", "office_crashed")]);
+            return;
+        }
+        let names = ["slides (converted).pptx", "more (converted).pptx"].map(|n| t.path().join(n));
+        assert_eq!(result.outputs, names, "{:?}", codes(&result));
         assert!(part(&result.outputs[0], "ppt/slides/slide1.xml").contains("Slide words"));
     }
 
