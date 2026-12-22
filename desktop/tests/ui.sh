@@ -279,7 +279,7 @@ keys ctrl+1; shot 12-home-dark-id
 keys ctrl+2; shot 13-files-dark-id
 keys ctrl+l; typed "$scans"; keys Return; sleep 1.5
 click 500 160; tool 2 6; shot 13c-ocr-dark-id # words (OCR).pdf, words (OCR).txt, words.png
-keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5
+keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
 # Everything FileKit remembers goes, the files stay.
 data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")
