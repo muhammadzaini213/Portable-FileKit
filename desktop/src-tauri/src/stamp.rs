@@ -1,11 +1,12 @@
-//! Page numbers and a text watermark drawn on the pages of a PDF (#40). Everything else stays as
-//! it was: the pages, their links, the bookmarks and the form fields. The same rules as the
-//! Android app (spec/STAMPS.md).
+//! Page numbers, a watermark of text or of a picture, and a drawn signature on the pages of a PDF
+//! (#40). Everything else stays as it was: the pages, their links, the bookmarks and the form
+//! fields. The same rules as the Android app (spec/STAMPS.md).
 
 use crate::{outputs::Stop, pdf};
+use image::RgbaImage;
 use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
 use serde::Deserialize;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 /// How high capital letters of Helvetica are, as a part of the font size.
 const CAP_HEIGHT: f64 = 0.718;
@@ -61,10 +62,42 @@ pub struct Watermark {
     pub pages: String,
 }
 
+/// A signature drawn with the mouse or a finger.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Signature {
+    /// The lines of the pen: points (x, y) from the top left, in any unit.
+    pub strokes: Vec<Vec<[f64; 2]>>,
+    pub vertical: Vertical,
+    pub horizontal: Horizontal,
+    /// How wide it is on the page, in points.
+    pub width: f64,
+    /// From the edges of the page, in points.
+    pub margin: f64,
+    pub color: [u8; 3],
+    /// Page numbers such as "1-3,5"; empty for the last page.
+    pub pages: String,
+}
+
+/// A picture in the middle of the pages.
+#[derive(Clone, Debug)]
+pub struct Picture {
+    pub image: Arc<RgbaImage>,
+    /// How wide it is, as a part (0 to 1) of the width of the page; smaller if it would not fit.
+    pub width: f64,
+    pub opacity: f64,
+    /// Degrees, anticlockwise.
+    pub angle: f64,
+    /// Page numbers such as "1-3,5"; empty for all pages.
+    pub pages: String,
+}
+
 #[derive(Clone, Debug)]
 pub enum Stamp {
     Numbers(Numbers),
     Watermark(Watermark),
+    Picture(Picture),
+    Signature(Signature),
 }
 
 impl Stamp {
@@ -72,9 +105,23 @@ impl Stamp {
     pub fn suffix(&self) -> &'static str {
         match self {
             Stamp::Numbers(_) => "numbered",
-            Stamp::Watermark(_) => "watermarked",
+            Stamp::Watermark(_) | Stamp::Picture(_) => "watermarked",
+            Stamp::Signature(_) => "signed",
         }
     }
+}
+
+/// The points of a signature, from (0, 0); its width and height. None when it has no size.
+pub fn signature_bounds(strokes: &[Vec<[f64; 2]>]) -> Option<(f64, f64, f64, f64)> {
+    let points = strokes.iter().flatten().filter(|p| p[0].is_finite() && p[1].is_finite());
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for p in points {
+        x0 = x0.min(p[0]);
+        y0 = y0.min(p[1]);
+        x1 = x1.max(p[0]);
+        y1 = y1.max(p[1]);
+    }
+    (x1 > x0 || y1 > y0).then_some((x0, y0, x1 - x0, y1 - y0))
 }
 
 /// Page numbers such as "1-3,5" as indices, leaving out those past `count`. None if the text
@@ -103,15 +150,23 @@ pub fn apply(doc: &mut Document, stamp: &Stamp) -> Result<usize, Stop> {
     if texts.iter().all(Option::is_none) {
         return Ok(0);
     }
-    let font = doc.add_object(dictionary! {
-        "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica", "Encoding" => "WinAnsiEncoding",
+    let font = matches!(stamp, Stamp::Numbers(_) | Stamp::Watermark(_)).then(|| {
+        doc.add_object(dictionary! {
+            "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica", "Encoding" => "WinAnsiEncoding",
+        })
     });
-    let state = match stamp {
-        Stamp::Watermark(w) => {
-            let opacity = w.opacity.clamp(0.0, 1.0);
-            Some(doc.add_object(dictionary! { "Type" => "ExtGState", "ca" => opacity, "CA" => opacity }))
-        }
-        Stamp::Numbers(_) => None,
+    let opacity = match stamp {
+        Stamp::Watermark(w) => Some(w.opacity),
+        Stamp::Picture(p) => Some(p.opacity),
+        _ => None,
+    };
+    let state = opacity.map(|o| {
+        let o = o.clamp(0.0, 1.0);
+        doc.add_object(dictionary! { "Type" => "ExtGState", "ca" => o, "CA" => o })
+    });
+    let picture = match stamp {
+        Stamp::Picture(p) => Some(picture_object(doc, &p.image)),
+        _ => None,
     };
     // Whatever the page leaves changed (colour, position) must not move the stamp.
     let save = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
@@ -119,10 +174,18 @@ pub fn apply(doc: &mut Document, stamp: &Stamp) -> Result<usize, Stop> {
     for (page, text) in pages.into_iter().zip(texts) {
         let Some(text) = text else { continue };
         let view = View::of(doc, page);
-        let (resources, font_name, state_name) = resources(doc, page, font, state);
+        let (resources, names) =
+            resources(doc, page, [(b"Font", font), (b"ExtGState", state), (b"XObject", picture)]);
+        let [font_name, state_name, picture_name] = names;
         let body = match stamp {
-            Stamp::Numbers(n) => numbers_body(n, &text, &view, &font_name),
-            Stamp::Watermark(w) => watermark_body(w, &view, &font_name, state_name.as_deref()),
+            Stamp::Numbers(n) => numbers_body(n, &text, &view, &font_name.unwrap_or_default()),
+            Stamp::Watermark(w) => {
+                watermark_body(w, &view, &font_name.unwrap_or_default(), state_name.as_deref())
+            }
+            Stamp::Picture(p) => {
+                picture_body(p, &view, &picture_name.unwrap_or_default(), state_name.as_deref())
+            }
+            Stamp::Signature(s) => signature_body(s, &view),
         };
         let added = doc.add_object(Stream::new(dictionary! {}, body.into_bytes()));
         let mut contents = contents(doc, page);
@@ -152,27 +215,39 @@ fn texts(stamp: &Stamp, count: usize) -> Result<Vec<Option<String>>, Stop> {
                 })
                 .collect()
         }
-        Stamp::Watermark(w) => {
-            let chosen = if w.pages.trim().is_empty() {
+        Stamp::Watermark(Watermark { pages, .. }) | Stamp::Picture(Picture { pages, .. }) => {
+            let text = match stamp {
+                Stamp::Watermark(w) => w.text.clone(),
+                _ => String::new(),
+            };
+            let chosen = if pages.trim().is_empty() {
                 (0..count).collect()
             } else {
-                chosen_pages(&w.pages, count).ok_or(Stop::code("stamp_bad_pages"))?
+                chosen_pages(pages, count).ok_or(Stop::code("stamp_bad_pages"))?
             };
-            (0..count).map(|index| chosen.contains(&index).then(|| w.text.clone())).collect()
+            (0..count).map(|index| chosen.contains(&index).then(|| text.clone())).collect()
+        }
+        Stamp::Signature(s) => {
+            let chosen = if s.pages.trim().is_empty() {
+                (count.saturating_sub(1)..count).collect()
+            } else {
+                chosen_pages(&s.pages, count).ok_or(Stop::code("stamp_bad_pages"))?
+            };
+            (0..count).map(|index| chosen.contains(&index).then(String::new)).collect()
         }
     })
 }
 
 /// A page as it is shown: its size, and the matrix from shown positions to those of the page,
 /// which may be turned.
-struct View {
-    width: f64,
-    height: f64,
-    matrix: [f64; 6],
+pub(crate) struct View {
+    pub width: f64,
+    pub height: f64,
+    pub matrix: [f64; 6],
 }
 
 impl View {
-    fn of(doc: &Document, page: ObjectId) -> Self {
+    pub(crate) fn of(doc: &Document, page: ObjectId) -> Self {
         let rect = |key: &[u8]| {
             let array = doc.dereference(pdf::inherited(doc, page, key)?).ok()?.1.as_array().ok()?;
             let values: Vec<f64> =
@@ -189,7 +264,7 @@ impl View {
 }
 
 /// The shown page of a box from (x0, y0) to (x1, y1) that is turned `rotate` degrees clockwise.
-fn layout_view(x0: f64, y0: f64, x1: f64, y1: f64, rotate: f64) -> View {
+pub(crate) fn layout_view(x0: f64, y0: f64, x1: f64, y1: f64, rotate: f64) -> View {
     let (w, h) = (x1 - x0, y1 - y0);
     let quarter = ((rotate / 90.0).round() as i64).rem_euclid(4);
     match quarter {
@@ -273,14 +348,13 @@ fn contents(doc: &Document, page: ObjectId) -> Vec<Object> {
     }
 }
 
-/// The resources of a page with the font and the transparency of the stamp added under names it
-/// does not use yet.
-fn resources(
+/// The resources of a page with those of the stamp (font, transparency, picture) added under
+/// names it does not use yet.
+fn resources<const N: usize>(
     doc: &Document,
     page: ObjectId,
-    font: ObjectId,
-    state: Option<ObjectId>,
-) -> (Dictionary, String, Option<String>) {
+    added: [(&[u8], Option<ObjectId>); N],
+) -> (Dictionary, [Option<String>; N]) {
     let resolved = |o: &Object| doc.dereference(o).ok().and_then(|(_, o)| o.as_dict().ok().cloned());
     let mut resources = pdf::inherited(doc, page, b"Resources").and_then(resolved).unwrap_or_default();
     let mut add = |kind: &[u8], id: ObjectId| {
@@ -293,9 +367,103 @@ fn resources(
         resources.set(kind, group);
         name
     };
-    let font_name = add(b"Font", font);
-    let state_name = state.map(|id| add(b"ExtGState", id));
-    (resources, font_name, state_name)
+    let names = added.map(|(kind, id)| id.map(|id| add(kind, id)));
+    (resources, names)
+}
+
+/// The picture of a watermark as an image object, with its transparency as a soft mask.
+fn picture_object(doc: &mut Document, image: &RgbaImage) -> ObjectId {
+    let (w, h) = image.dimensions();
+    let rgb: Vec<u8> = image.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect();
+    let mut dict = dictionary! {
+        "Type" => "XObject", "Subtype" => "Image", "Width" => w, "Height" => h,
+        "ColorSpace" => "DeviceRGB", "BitsPerComponent" => 8,
+    };
+    if image.pixels().any(|p| p[3] < 255) {
+        let alpha: Vec<u8> = image.pixels().map(|p| p[3]).collect();
+        let mask = doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Image", "Width" => w, "Height" => h,
+                "ColorSpace" => "DeviceGray", "BitsPerComponent" => 8,
+            },
+            alpha,
+        ));
+        dict.set("SMask", mask);
+    }
+    doc.add_object(Stream::new(dict, rgb))
+}
+
+/// The size of a picture on a page: as asked, or smaller so that it fits when it is turned.
+fn picture_size(p: &Picture, view: &View) -> (f64, f64) {
+    let (iw, ih) = p.image.dimensions();
+    let w = p.width.clamp(0.0, 1.0) * view.width;
+    let h = w * f64::from(ih.max(1)) / f64::from(iw.max(1));
+    let (sin, cos) = p.angle.to_radians().sin_cos();
+    let (bw, bh) = (w * cos.abs() + h * sin.abs(), w * sin.abs() + h * cos.abs());
+    let fit = (FIT * view.width / bw.max(1e-9)).min(FIT * view.height / bh.max(1e-9)).min(1.0);
+    (w * fit, h * fit)
+}
+
+fn picture_body(p: &Picture, view: &View, name: &str, state: Option<&str>) -> String {
+    let (w, h) = picture_size(p, view);
+    let (sin, cos) = p.angle.to_radians().sin_cos();
+    let state = state.map(|s| format!("/{s} gs ")).unwrap_or_default();
+    let place = [cos, sin, -sin, cos, view.width / 2.0, view.height / 2.0];
+    let size = [w, 0.0, 0.0, h, -w / 2.0, -h / 2.0];
+    format!(
+        "Q\nq {} cm {state}{} cm {} cm /{name} Do Q\n",
+        matrix(&view.matrix),
+        matrix(&place),
+        matrix(&size)
+    )
+}
+
+/// Where a signature starts (its bottom left) on the shown page, and its scale.
+fn signature_place(s: &Signature, view: &View) -> Option<(f64, f64, f64, f64)> {
+    let (_, _, bw, bh) = signature_bounds(&s.strokes)?;
+    let scale = s.width / bw.max(bh / 100.0).max(1e-9);
+    let (w, h) = (bw * scale, bh * scale);
+    let x = match s.horizontal {
+        Horizontal::Left => s.margin,
+        Horizontal::Centre => (view.width - w) / 2.0,
+        Horizontal::Right => view.width - s.margin - w,
+    };
+    let y = match s.vertical {
+        Vertical::Bottom => s.margin,
+        Vertical::Top => view.height - s.margin - h,
+    };
+    Some((x, y, scale, h))
+}
+
+fn signature_body(s: &Signature, view: &View) -> String {
+    let Some((x, y, scale, h)) = signature_place(s, view) else { return "Q\n".into() };
+    let (x0, y0, _, _) = signature_bounds(&s.strokes).unwrap_or_default();
+    let [r, g, b] = s.color.map(|c| f64::from(c) / 255.0);
+    let pen = (s.width / 80.0).max(0.5);
+    let mut out = format!(
+        "Q\nq {} cm {} {} {} RG {} w 1 J 1 j\n",
+        matrix(&view.matrix),
+        num(r),
+        num(g),
+        num(b),
+        num(pen)
+    );
+    for stroke in &s.strokes {
+        let points: Vec<String> = stroke
+            .iter()
+            .filter(|p| p[0].is_finite() && p[1].is_finite())
+            .map(|p| format!("{} {}", num(x + (p[0] - x0) * scale), num(y + h - (p[1] - y0) * scale)))
+            .collect();
+        let Some(first) = points.first() else { continue };
+        out += &format!("{first} m");
+        // A dot is a line to where it starts; the round ends show it.
+        let rest = if points.len() == 1 { &points[..] } else { &points[1..] };
+        for p in rest {
+            out += &format!(" {p} l");
+        }
+        out += "\n";
+    }
+    out + "S Q\n"
 }
 
 // --- Text -------------------------------------------------------------------------
@@ -313,7 +481,7 @@ const WIDTHS: [u16; 95] = [
 const OTHER_WIDTH: u16 = 556;
 
 /// The characters of WinAnsiEncoding from 128 to 159 that are not the same as in Unicode.
-const WIN_ANSI: [(char, u8); 27] = [
+pub(crate) const WIN_ANSI: [(char, u8); 27] = [
     ('€', 0x80),
     ('‚', 0x82),
     ('ƒ', 0x83),
@@ -353,13 +521,17 @@ fn win_ansi(text: &str) -> Vec<u8> {
         .collect()
 }
 
+/// How wide a character of WinAnsiEncoding is in Helvetica, in thousandths of the size.
+pub(crate) fn helvetica_width(b: u8) -> u16 {
+    if (0x20..=0x7E).contains(&b) {
+        WIDTHS[usize::from(b - 0x20)]
+    } else {
+        OTHER_WIDTH
+    }
+}
+
 fn text_width(text: &str, size: f64) -> f64 {
-    let units: u32 = win_ansi(text)
-        .into_iter()
-        .map(|b| {
-            u32::from(if (0x20..=0x7E).contains(&b) { WIDTHS[usize::from(b - 0x20)] } else { OTHER_WIDTH })
-        })
-        .sum();
+    let units: u32 = win_ansi(text).into_iter().map(|b| u32::from(helvetica_width(b))).sum();
     f64::from(units) * size / 1000.0
 }
 
@@ -381,7 +553,7 @@ fn literal(text: &str) -> String {
 }
 
 /// A number for a content stream: at most three decimals and no exponent.
-fn num(value: f64) -> String {
+pub(crate) fn num(value: f64) -> String {
     let text = format!("{value:.3}");
     let text = text.trim_end_matches('0').trim_end_matches('.');
     if text == "-0" {

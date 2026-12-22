@@ -11,7 +11,7 @@ import kotlin.math.sin
 enum class StampVertical { TOP, BOTTOM }
 enum class StampHorizontal { LEFT, CENTRE, RIGHT }
 
-/** Page numbers or a text watermark drawn on the pages of a PDF (#40). */
+/** Page numbers, a watermark of text or a picture, or a drawn signature on the pages of a PDF (#40). */
 sealed class Stamp {
     abstract val suffix: String
 
@@ -40,6 +40,32 @@ sealed class Stamp {
     ) : Stamp() {
         override val suffix get() = "watermarked"
     }
+
+    /** A picture in the middle of the pages: [pixels] are ARGB, [width] a part (0 to 1) of the page's width. */
+    class Picture(
+        val pixels: IntArray,
+        val pixelWidth: Int,
+        val pixelHeight: Int,
+        val width: Double = 0.5,
+        val opacity: Double = 0.3,
+        val angle: Double = 45.0,
+        val pages: String = "",
+    ) : Stamp() {
+        override val suffix get() = "watermarked"
+    }
+
+    /** A drawn signature: [strokes] are lines of points from the top left in any unit; [pages] empty for the last page. */
+    data class Signature(
+        val strokes: List<List<Pair<Double, Double>>>,
+        val vertical: StampVertical = StampVertical.BOTTOM,
+        val horizontal: StampHorizontal = StampHorizontal.RIGHT,
+        val width: Double = 50 * 72 / 25.4,
+        val margin: Double = 15 * 72 / 25.4,
+        val color: Int = 0x000000,
+        val pages: String = "",
+    ) : Stamp() {
+        override val suffix get() = "signed"
+    }
 }
 
 class StampBadPages : RuntimeException("bad pages")
@@ -65,14 +91,20 @@ object PdfStamp {
         if (texts.all { it == null }) return 0
         val added = ArrayList<P>()
         fun add(value: P): P.Ref { added += value; return P.Ref(-added.size) }
-        val font = add(P.Dict(linkedMapOf(
+        val font = if (stamp is Stamp.Numbers || stamp is Stamp.Watermark) add(P.Dict(linkedMapOf(
             "Type" to P.Name("Font"), "Subtype" to P.Name("Type1"),
             "BaseFont" to P.Name("Helvetica"), "Encoding" to P.Name("WinAnsiEncoding"),
-        )))
-        val state = (stamp as? Stamp.Watermark)?.let {
-            val opacity = P.Num(num(it.opacity.coerceIn(0.0, 1.0)))
-            add(P.Dict(linkedMapOf("Type" to P.Name("ExtGState"), "ca" to opacity, "CA" to opacity)))
+        ))) else null
+        val opacity = when (stamp) {
+            is Stamp.Watermark -> stamp.opacity
+            is Stamp.Picture -> stamp.opacity
+            else -> null
         }
+        val state = opacity?.let {
+            val o = P.Num(num(it.coerceIn(0.0, 1.0)))
+            add(P.Dict(linkedMapOf("Type" to P.Name("ExtGState"), "ca" to o, "CA" to o)))
+        }
+        val picture = (stamp as? Stamp.Picture)?.let { pictureObject(it, ::add) }
         // Whatever the page leaves changed (colour, position) must not move the stamp.
         val save = add(stream("q\n"))
         val edits = HashMap<Int, P>()
@@ -80,10 +112,13 @@ object PdfStamp {
             if (text == null) continue
             val raw = doc.obj(page.objId) as? P.Dict ?: continue
             val view = view(doc, page.dict)
-            val (resources, fontName, stateName) = resources(doc, page.dict["Resources"], font, state)
+            val (resources, names) = resources(doc, page.dict["Resources"], listOf("Font" to font, "ExtGState" to state, "XObject" to picture))
+            val (fontName, stateName, pictureName) = names
             val body = when (stamp) {
-                is Stamp.Numbers -> numbersBody(stamp, text, view, fontName)
-                is Stamp.Watermark -> watermarkBody(stamp, view, fontName, stateName)
+                is Stamp.Numbers -> numbersBody(stamp, text, view, fontName!!)
+                is Stamp.Watermark -> watermarkBody(stamp, view, fontName!!, stateName)
+                is Stamp.Picture -> pictureBody(stamp, view, pictureName!!, stateName)
+                is Stamp.Signature -> signatureBody(stamp, view)
             }
             val contents = listOf<P>(save) + contents(doc, raw["Contents"]) + add(stream(body))
             edits[page.objId] = P.Dict(raw.map + ("Contents" to P.Arr(contents)) + ("Resources" to resources))
@@ -117,11 +152,16 @@ object PdfStamp {
                 else stamp.format.replace("{n}", (stamp.start + index - skip).toString()).replace("{total}", total)
             }
         }
-        is Stamp.Watermark -> {
-            val chosen = if (stamp.pages.isBlank()) (0 until count).toSet()
-            else chosenPages(stamp.pages, count) ?: throw StampBadPages()
-            (0 until count).map { if (it in chosen) stamp.text else null }
-        }
+        is Stamp.Watermark -> chosen(stamp.pages, count, all = true).let { c -> (0 until count).map { if (it in c) stamp.text else null } }
+        is Stamp.Picture -> chosen(stamp.pages, count, all = true).let { c -> (0 until count).map { if (it in c) "" else null } }
+        is Stamp.Signature -> chosen(stamp.pages, count, all = false).let { c -> (0 until count).map { if (it in c) "" else null } }
+    }
+
+    /** The pages in [pages]; empty means all of them, or the last one. */
+    private fun chosen(pages: String, count: Int, all: Boolean): Set<Int> = when {
+        pages.isNotBlank() -> chosenPages(pages, count) ?: throw StampBadPages()
+        all -> (0 until count).toSet()
+        else -> if (count > 0) setOf(count - 1) else emptySet()
     }
 
     /** A page as it is shown: its size, and the matrix from shown positions to those of the page. */
@@ -138,7 +178,7 @@ object PdfStamp {
         }
     }
 
-    private fun view(doc: PdfDoc, page: P.Dict): View {
+    internal fun view(doc: PdfDoc, page: P.Dict): View {
         fun rect(key: String): DoubleArray? {
             val items = (doc.resolve(page[key]) as? P.Arr)?.items ?: return null
             val values = items.mapNotNull { doc.num(it) }
@@ -197,8 +237,8 @@ object PdfStamp {
         else -> emptyList()
     }
 
-    /** The resources of a page with the font and the transparency added under names it does not use yet. */
-    private fun resources(doc: PdfDoc, value: P?, font: P.Ref, state: P.Ref?): Triple<P.Dict, String, String?> {
+    /** The resources of a page with those of the stamp (font, transparency, picture) added under names it does not use yet. */
+    private fun resources(doc: PdfDoc, value: P?, added: List<Pair<String, P.Ref?>>): Pair<P.Dict, List<String?>> {
         val resources = LinkedHashMap(doc.dict(value)?.map ?: emptyMap())
         fun add(kind: String, ref: P.Ref): String {
             val group = LinkedHashMap(doc.dict(resources[kind])?.map ?: emptyMap())
@@ -207,9 +247,92 @@ object PdfStamp {
             resources[kind] = P.Dict(group)
             return name
         }
-        val fontName = add("Font", font)
-        val stateName = state?.let { add("ExtGState", it) }
-        return Triple(P.Dict(resources), fontName, stateName)
+        val names = added.map { (kind, ref) -> ref?.let { add(kind, it) } }
+        return P.Dict(resources) to names
+    }
+
+    /** The picture of a watermark as an image object, with its transparency as a soft mask. */
+    private fun pictureObject(p: Stamp.Picture, add: (P) -> P.Ref): P.Ref {
+        val rgb = ByteArray(p.pixels.size * 3)
+        for ((i, c) in p.pixels.withIndex()) {
+            rgb[i * 3] = (c shr 16).toByte(); rgb[i * 3 + 1] = (c shr 8).toByte(); rgb[i * 3 + 2] = c.toByte()
+        }
+        fun image(space: String, data: ByteArray, extra: Map<String, P> = emptyMap()) = P.Stream(P.Dict(linkedMapOf(
+            "Type" to P.Name("XObject"), "Subtype" to P.Name("Image"), "Width" to P.Num(p.pixelWidth.toString()),
+            "Height" to P.Num(p.pixelHeight.toString()), "ColorSpace" to P.Name(space), "BitsPerComponent" to P.Num("8"),
+            "Filter" to P.Name("FlateDecode"),
+        ) + extra), TextLayer.deflate(data))
+        val extra = if (p.pixels.any { (it ushr 24) < 255 }) {
+            val alpha = ByteArray(p.pixels.size) { (p.pixels[it] ushr 24).toByte() }
+            mapOf("SMask" to add(image("DeviceGray", alpha)))
+        } else emptyMap()
+        return add(image("DeviceRGB", rgb, extra))
+    }
+
+    /** The size of a picture on a page: as asked, or smaller so that it fits when it is turned. */
+    fun pictureSize(p: Stamp.Picture, view: View): Pair<Double, Double> {
+        val w = p.width.coerceIn(0.0, 1.0) * view.width
+        val h = w * maxOf(p.pixelHeight, 1) / maxOf(p.pixelWidth, 1)
+        val angle = Math.toRadians(p.angle)
+        val (s, c) = abs(sin(angle)) to abs(cos(angle))
+        val bw = w * c + h * s
+        val bh = w * s + h * c
+        val fit = minOf(FIT * view.width / maxOf(bw, 1e-9), FIT * view.height / maxOf(bh, 1e-9), 1.0)
+        return w * fit to h * fit
+    }
+
+    private fun pictureBody(p: Stamp.Picture, view: View, name: String, state: String?): String {
+        val (w, h) = pictureSize(p, view)
+        val angle = Math.toRadians(p.angle)
+        val (s, c) = sin(angle) to cos(angle)
+        val gs = state?.let { "/$it gs " } ?: ""
+        val place = doubleArrayOf(c, s, -s, c, view.width / 2, view.height / 2)
+        val size = doubleArrayOf(w, 0.0, 0.0, h, -w / 2, -h / 2)
+        return "Q\nq ${matrix(view.matrix)} cm $gs${matrix(place)} cm ${matrix(size)} cm /$name Do Q\n"
+    }
+
+    /** The left, top, width and height of the points of a signature; null when it has no size. */
+    fun signatureBounds(strokes: List<List<Pair<Double, Double>>>): DoubleArray? {
+        val points = strokes.flatten().filter { it.first.isFinite() && it.second.isFinite() }
+        if (points.isEmpty()) return null
+        val x0 = points.minOf { it.first }; val x1 = points.maxOf { it.first }
+        val y0 = points.minOf { it.second }; val y1 = points.maxOf { it.second }
+        return if (x1 > x0 || y1 > y0) doubleArrayOf(x0, y0, x1 - x0, y1 - y0) else null
+    }
+
+    /** Where a signature starts (its bottom left) on the shown page, its scale and its height. */
+    fun signaturePlace(s: Stamp.Signature, view: View): DoubleArray? {
+        val (_, _, bw, bh) = signatureBounds(s.strokes)?.toList() ?: return null
+        val scale = s.width / maxOf(bw, bh / 100, 1e-9)
+        val w = bw * scale
+        val h = bh * scale
+        val x = when (s.horizontal) {
+            StampHorizontal.LEFT -> s.margin
+            StampHorizontal.CENTRE -> (view.width - w) / 2
+            StampHorizontal.RIGHT -> view.width - s.margin - w
+        }
+        val y = when (s.vertical) {
+            StampVertical.BOTTOM -> s.margin
+            StampVertical.TOP -> view.height - s.margin - h
+        }
+        return doubleArrayOf(x, y, scale, h)
+    }
+
+    private fun signatureBody(s: Stamp.Signature, view: View): String {
+        val (x, y, scale, h) = signaturePlace(s, view)?.toList() ?: return "Q\n"
+        val bounds = signatureBounds(s.strokes)!!
+        val rgb = listOf(16, 8, 0).joinToString(" ") { num(((s.color shr it) and 0xFF) / 255.0) }
+        val sb = StringBuilder("Q\nq ${matrix(view.matrix)} cm $rgb RG ${num(maxOf(s.width / 80, 0.5))} w 1 J 1 j\n")
+        for (stroke in s.strokes) {
+            val points = stroke.filter { it.first.isFinite() && it.second.isFinite() }
+                .map { "${num(x + (it.first - bounds[0]) * scale)} ${num(y + h - (it.second - bounds[1]) * scale)}" }
+            if (points.isEmpty()) continue
+            sb.append(points[0]).append(" m")
+            // A dot is a line to where it starts; the round ends show it.
+            for (p in if (points.size == 1) points else points.drop(1)) sb.append(' ').append(p).append(" l")
+            sb.append('\n')
+        }
+        return sb.append("S Q\n").toString()
     }
 
     // --- Text -------------------------------------------------------------------------
@@ -245,11 +368,14 @@ object PdfStamp {
         return out.toByteArray()
     }
 
+    /** How wide a character of WinAnsiEncoding is in Helvetica, in thousandths of the size. */
+    fun helveticaWidth(c: Int): Int = if (c in 0x20..0x7E) WIDTHS[c - 0x20] else OTHER_WIDTH
+
+    /** The characters of WinAnsiEncoding from 128 to 159, by their codes. */
+    val winAnsiChars: Map<Int, Char> by lazy { winAnsiBytes.entries.associate { (char, code) -> code to char.toChar() } }
+
     fun textWidth(text: String, size: Double): Double {
-        val units = winAnsi(text).sumOf { b ->
-            val c = b.toInt() and 0xFF
-            if (c in 0x20..0x7E) WIDTHS[c - 0x20] else OTHER_WIDTH
-        }
+        val units = winAnsi(text).sumOf { b -> helveticaWidth(b.toInt() and 0xFF) }
         return units * size / 1000
     }
 

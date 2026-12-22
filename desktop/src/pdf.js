@@ -1,10 +1,11 @@
-// The PDF dialogs: PDF to images, merge, split, change pages, compress, passwords, page numbers
-// and watermarks.
+// The PDF dialogs: PDF to images, merge, split, change pages, compress, passwords, page numbers,
+// watermarks of text or a picture, redaction and a signature.
 import { invoke } from "@tauri-apps/api/core";
 import { compressTools } from "./compress.js";
 import { distinctNames, number, orderList, passwords, pick, radio, sheet, start, toggle } from "./forms.js";
 import { errorText, t } from "./i18n.js";
 import { fitting, isImage, isPdf } from "./kinds.js";
+import { redactDialog, signDialog } from "./redact.js";
 import { sheetsDialog } from "./sheets.js";
 import { el, iconButton, toastError } from "./ui.js";
 
@@ -26,7 +27,9 @@ export function pdfTools(files) {
     ["tool_lock", t("tool_protect_pdf"), () => protectDialog(pdfs, note)],
     ["tool_unlock", t("tool_unlock_pdf"), () => unlockDialog(pdfs, note)],
     ["tool_number", t("tool_number_pdf"), () => numbersDialog(pdfs, note)],
-    ["tool_watermark", t("tool_watermark_pdf"), () => watermarkDialog(pdfs, note)],
+    ["tool_watermark", t("tool_watermark_pdf"), () => watermarkDialog(pdfs, images.length ? null : note, images[0])],
+    ["tool_redact", t("tool_redact_pdf"), () => redactDialog(pdfs, note)],
+    ["tool_sign", t("tool_sign_pdf"), () => signDialog(pdfs, note)],
   ].filter(Boolean);
 }
 
@@ -238,25 +241,53 @@ function numbersDialog(files, note) {
   dialog.querySelector(".actions .primary").focus();
 }
 
-function watermarkDialog(files, note) {
+/** A watermark of text, or of `picture` (an image file that was chosen with the PDFs). */
+function watermarkDialog(files, note, picture) {
   const text = el("input", { class: "input", name: "text", value: t("stamp_text_default"), spellcheck: "false", autocomplete: "off", maxlength: 200 });
   const pages = el("input", { class: "input", name: "pages", placeholder: t("stamp_pages_all"), spellcheck: "false", autocomplete: "off" });
   const colour = pick("colour", t("stamp_colour"), Object.keys(COLOURS).map((id) => [id, t(`stamp_colour_${id}`)]));
+  // Only the fields of the chosen kind are sent, and checked.
+  const ofText = el("div", { class: "fields" },
+    el("label", { class: "field" }, t("stamp_text"), text),
+    number("size", t("stamp_size"), { value: 60, min: 6, max: 300, required: true }), colour);
+  const ofPicture = el("div", { class: "fields", hidden: true },
+    number("width", t("stamp_picture_width"), { value: 50, min: 5, max: 100, step: 5, required: true, disabled: true }));
+  const kind = picture && pick("kind", t("stamp_kind"), [["text", t("stamp_kind_text")], ["picture", t("stamp_kind_picture", picture.name)]]);
+  kind?.querySelector("select").addEventListener("change", (e) => {
+    const isPicture = e.target.value === "picture";
+    for (const [fields, on] of [[ofText, !isPicture], [ofPicture, isPicture]]) {
+      fields.hidden = !on;
+      fields.querySelectorAll("input, select").forEach((input) => (input.disabled = !on));
+    }
+    noteText.textContent = t(isPicture ? "stamp_picture_note" : "stamp_watermark_note");
+  });
+  const noteText = el("p", { class: "note" }, t("stamp_watermark_note"));
   const dialog = sheet({
     title: t("stamp_watermark_title", files.length),
     note,
     body: [
+      kind && el("div", { class: "fields" }, kind),
+      ofText, ofPicture,
       el("div", { class: "fields" },
-        el("label", { class: "field" }, t("stamp_text"), text),
-        number("size", t("stamp_size"), { value: 60, min: 6, max: 300, required: true }),
         number("opacity", t("stamp_opacity"), { value: 30, min: 5, max: 100, step: 5, required: true }),
         pick("angle", t("stamp_angle"), [["45", t("stamp_angle_diagonal")], ["0", t("stamp_angle_flat")]]),
-        colour,
         el("label", { class: "field" }, t("stamp_pages"), pages)),
-      el("p", { class: "note" }, t("stamp_watermark_note")),
+      noteText,
     ],
     yes: t("stamp_watermark_go"),
     submit: async (form) => {
+      if (form.get("kind") === "picture") {
+        const width = whole(form, "width", 5, 100);
+        const opacity = whole(form, "opacity", 5, 100);
+        if (width === null || opacity === null) return t("stamp_bad_number");
+        const options = { width: width / 100, opacity: opacity / 100, angle: Number(form.get("angle")), pages: form.get("pages").trim() };
+        try {
+          await invoke("picture_watermark_pdf", { sources: paths(files), image: picture.path, picture: options });
+        } catch (e) {
+          return errorText(e);
+        }
+        return;
+      }
       const words = form.get("text").trim();
       if (!words) return t("stamp_text_needed");
       const size = whole(form, "size", 6, 300);
@@ -273,6 +304,14 @@ function watermarkDialog(files, note) {
       }
     },
   });
+  if (picture) {
+    // A picture chosen together with the PDFs is most likely what should go on them.
+    const select = kind.querySelector("select");
+    select.value = "picture";
+    select.dispatchEvent(new Event("change"));
+    dialog.querySelector(".actions .primary").focus();
+    return dialog;
+  }
   text.focus();
   text.select();
   return dialog;

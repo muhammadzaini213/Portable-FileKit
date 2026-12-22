@@ -20,6 +20,7 @@ mod outputs;
 mod pdf;
 mod pdf_tools;
 mod picture;
+mod redact;
 mod rename;
 mod scan;
 mod sheet;
@@ -43,9 +44,10 @@ use office::OfficeTask;
 use pdf::Allow;
 use pdf_tools::{PageEdit, PdfTask, Preview, Split};
 use picture::{Edit, Level};
+use redact::Redaction;
 use serde::Serialize;
 use sheet::Sheet;
-use stamp::{Numbers, Stamp, Watermark};
+use stamp::{Numbers, Picture, Signature, Stamp, Watermark};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -344,6 +346,59 @@ fn watermark_pdf(app: State<App>, sources: Vec<PathBuf>, watermark: Watermark) -
     }
     let tool = pdf_tools::Tool::Stamp(Stamp::Watermark(watermark));
     Ok(app.jobs.submit(Box::new(PdfTask { sources, tool })))
+}
+
+/// How a picture goes on the pages as a watermark.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PictureOptions {
+    width: f64,
+    opacity: f64,
+    angle: f64,
+    pages: String,
+}
+
+/// A picture across the pages of each PDF.
+#[tauri::command(async)]
+fn picture_watermark_pdf(
+    app: State<App>,
+    sources: Vec<PathBuf>,
+    image: PathBuf,
+    picture: PictureOptions,
+) -> Result<String, OpError> {
+    check_pages(&picture.pages)?;
+    let image = pdf_tools::stamp_picture(&image)?;
+    let PictureOptions { width, opacity, angle, pages } = picture;
+    let tool = pdf_tools::Tool::Stamp(Stamp::Picture(Picture { image, width, opacity, angle, pages }));
+    Ok(app.jobs.submit(Box::new(PdfTask { sources, tool })))
+}
+
+/// A drawn signature on the last page of each PDF, or on the pages in `signature.pages`.
+#[tauri::command(async)]
+fn sign_pdf(app: State<App>, sources: Vec<PathBuf>, signature: Signature) -> Result<String, OpError> {
+    check_pages(&signature.pages)?;
+    if stamp::signature_bounds(&signature.strokes).is_none() {
+        return Err(OpError::new("sign_empty"));
+    }
+    let tool = pdf_tools::Tool::Stamp(Stamp::Signature(signature));
+    Ok(app.jobs.submit(Box::new(PdfTask { sources, tool })))
+}
+
+/// Takes away what is under the boxes and the words found, and blacks it out.
+#[tauri::command(async)]
+fn redact_pdf(app: State<App>, sources: Vec<PathBuf>, redaction: Redaction) -> Result<String, OpError> {
+    if redaction.boxes.is_empty() && redaction.terms().is_empty() {
+        return Err(OpError::new("redact_empty"));
+    }
+    Ok(app.jobs.submit(Box::new(PdfTask { sources, tool: pdf_tools::Tool::Redact(redaction) })))
+}
+
+fn check_pages(pages: &str) -> Result<(), OpError> {
+    let pages = pages.trim();
+    if !pages.is_empty() && stamp::chosen_pages(pages, 0).is_none() {
+        return Err(OpError::new("stamp_bad_pages"));
+    }
+    Ok(())
 }
 
 /// What `clean_metadata` would remove from a file.
@@ -689,6 +744,9 @@ pub fn run() {
             unlock_pdf,
             number_pdf,
             watermark_pdf,
+            picture_watermark_pdf,
+            sign_pdf,
+            redact_pdf,
             find_metadata,
             clean_metadata,
             create_archive,

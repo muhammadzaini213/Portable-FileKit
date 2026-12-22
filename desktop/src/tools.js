@@ -19,6 +19,8 @@ export const TOOLS = [
   { id: "unlock_pdf", icon: "tool_unlock", hint: "pdf_pick" },
   { id: "number_pdf", icon: "tool_number", hint: "pdf_pick" },
   { id: "watermark_pdf", icon: "tool_watermark", hint: "pdf_pick" },
+  { id: "redact_pdf", icon: "tool_redact", hint: "pdf_pick" },
+  { id: "sign_pdf", icon: "tool_sign", hint: "pdf_pick" },
   { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
   { id: "ocr", icon: "tool_ocr", hint: "ocr_pick" },
   { id: "scan", icon: "tool_scan", hint: "scan_pick" },

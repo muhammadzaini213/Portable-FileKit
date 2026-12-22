@@ -54,7 +54,9 @@
 
 **Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
 
-**Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a text watermark across them (size, opacity, diagonal or flat, five colours, all pages or a range). Links, bookmarks and form fields stay.
+**Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a watermark of text (size, opacity, diagonal or flat, five colours, all pages or a range) or of a picture chosen with the PDFs across them. Links, bookmarks and form fields stay.
+
+**Redaction and signatures:** redact PDFs for real: words you type and boxes you drag over a page preview are taken out of the file (the letters, the pixels of pictures and the lines), not only covered, and black boxes show where they were. Draw a signature with the mouse or a finger, keep it for next time, and place it on the last page or chosen pages with a position and a size.
 
 **Document scanner:** photograph pages with the phone's camera (Android), or pick photos of pages (both apps). FileKit finds the four corners of each page, you drag them where they belong, and the page is straightened (perspective fix) and saved with the others as one PDF: in colour, grey, or black and white that keeps text readable in a shadow, on A4, Letter or a page of its own size. The camera is asked for only when a scan starts. Rules in [SCANNER.md](spec/SCANNER.md).
 
