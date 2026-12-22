@@ -246,7 +246,7 @@ class FilesView(
                 if (formats.any { Metadata.supports(it.id) }) menu.add(0, 15, 2, R.string.tool_metadata)
                 if (pdfCount >= 1 || hasImage) menu.add(0, 21, 2, R.string.tool_ocr)
                 if (hasImage) menu.add(0, 22, 2, R.string.tool_scan)
-                if (hasImage) menu.add(0, 23, 2, R.string.tool_read_codes)
+                if (hasImage) menu.add(0, 25, 2, R.string.tool_read_codes)
             }
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
@@ -277,7 +277,7 @@ class FilesView(
                     20 -> onTool("watermark_pdf", files)
                     21 -> onTool("ocr", files)
                     22 -> onTool("scan", files)
-                    23 -> onTool("read_codes", files)
+                    25 -> onTool("read_codes", files)
                 }
                 true
             }
