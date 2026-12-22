@@ -20,5 +20,6 @@ export const TOOLS = [
   { id: "watermark_pdf", icon: "tool_watermark", hint: "pdf_pick" },
   { id: "metadata", icon: "tool_metadata", hint: "files_pick" },
   { id: "ocr", icon: "tool_ocr", hint: "ocr_pick" },
+  { id: "scan", icon: "tool_scan", hint: "scan_pick" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
 ];

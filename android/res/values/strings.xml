@@ -811,6 +811,49 @@
         <item quantity="other">OCR on %1$d files</item>
     </plurals>
     <string name="job_error_ocr_not_scannable">not a PDF or a picture</string>
+    <!-- Document scanner -->
+    <string name="tool_scan">Scan document</string>
+    <string name="scan_title">Scan document</string>
+    <string name="scan_none">No picture selected.</string>
+    <string name="scan_camera_needed">Scanning needs the camera. You can also select photos of pages in Files, then tap ⋮ › Scan document.</string>
+    <string name="scan_camera_failed">The camera could not start: %1$s</string>
+    <string name="scan_shutter">Take a picture of the page</string>
+    <string name="scan_done">Done</string>
+    <plurals name="scan_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="scan_corners_title">Page %1$d: the corners</string>
+    <string name="scan_corners_hint">Drag the four corners onto the corners of the page. The page is straightened to fit them.</string>
+    <string name="scan_not_found">No page stood out, so the whole picture is used. Drag the corners onto the page.</string>
+    <string name="scan_corners_bad">The corners cross each other. Put each one on its own corner of the page.</string>
+    <string name="scan_whole">Whole picture</string>
+    <string name="scan_retake">Retake</string>
+    <string name="scan_skip">Skip</string>
+    <string name="scan_keep">Keep page</string>
+    <string name="scan_working">Straightening the page…</string>
+    <string name="scan_failed">This page could not be used: %1$s</string>
+    <plurals name="scan_save_title">
+        <item quantity="one">Save %1$d page as PDF</item>
+        <item quantity="other">Save %1$d pages as PDF</item>
+    </plurals>
+    <string name="scan_name">Name</string>
+    <string name="scan_colour">Colour</string>
+    <string name="scan_colour_colour">Colour</string>
+    <string name="scan_colour_grey">Grey</string>
+    <string name="scan_colour_bw">Black and white</string>
+    <string name="scan_save">Save PDF</string>
+    <string name="scan_more">Scan more</string>
+    <string name="scan_saving">Saving the PDF…</string>
+    <plurals name="scan_discard">
+        <item quantity="one">Throw away %1$d scanned page?</item>
+        <item quantity="other">Throw away %1$d scanned pages?</item>
+    </plurals>
+    <string name="scan_discard_yes">Throw away</string>
+    <plurals name="job_scan">
+        <item quantity="one">Scan of %1$d page</item>
+        <item quantity="other">Scan of %1$d pages</item>
+    </plurals>
     <!-- Export frames and slideshow (#41) -->
     <string name="tool_frames">Export frames</string>
     <string name="tool_slideshow">Slideshow video</string>

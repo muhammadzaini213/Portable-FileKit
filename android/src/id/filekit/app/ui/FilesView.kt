@@ -243,10 +243,11 @@ class FilesView(
                 }
                 if (hasAudio) menu.add(0, 13, 2, R.string.tool_audio)
                 if (hasVideo) menu.add(0, 14, 2, R.string.tool_video)
-                if (hasVideo) menu.add(0, 22, 2, R.string.tool_frames)
-                if (hasImage) menu.add(0, 23, 2, R.string.tool_slideshow)
+                if (hasVideo) menu.add(0, 23, 2, R.string.tool_frames)
+                if (hasImage) menu.add(0, 24, 2, R.string.tool_slideshow)
                 if (formats.any { Metadata.supports(it.id) }) menu.add(0, 15, 2, R.string.tool_metadata)
                 if (pdfCount >= 1 || hasImage) menu.add(0, 21, 2, R.string.tool_ocr)
+                if (hasImage) menu.add(0, 22, 2, R.string.tool_scan)
             }
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
@@ -276,8 +277,9 @@ class FilesView(
                     19 -> onTool("number_pdf", files)
                     20 -> onTool("watermark_pdf", files)
                     21 -> onTool("ocr", files)
-                    22 -> onTool("frames", files)
-                    23 -> onTool("slideshow", files)
+                    22 -> onTool("scan", files)
+                    23 -> onTool("frames", files)
+                    24 -> onTool("slideshow", files)
                 }
                 true
             }
