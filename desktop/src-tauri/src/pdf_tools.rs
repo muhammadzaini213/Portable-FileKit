@@ -1251,7 +1251,7 @@ mod tests {
     #[test]
     fn signs_the_last_page() {
         let t = TempDir::new();
-        let source = sample(&t, "a.pdf", &[RED, GREEN]);
+        let source = with_bookmark(&t, "a.pdf", &[RED, GREEN]);
         let signature = stamp::Signature {
             strokes: vec![vec![[0.0, 0.0], [100.0, 50.0]], vec![[0.0, 50.0], [100.0, 0.0]]],
             vertical: stamp::Vertical::Bottom,

@@ -223,7 +223,7 @@ region_differs() {
 keys ctrl+l; typed "$marks"; keys Return; sleep 1.5; keys Escape
 click 500 160; tool 0 10; typed "DRAFT"; shot 06pe-redact # a.pdf: open, show, split, pages, to images, compress, protect, unlock, numbers, watermark, redact
 # A box over the page number at the bottom of page 1.
-drag 450 600 550 660; shot 06pf-redact-box
+drag 420 540 580 607; shot 06pf-redact-box
 keys Return; check "redact words" no_text "$marks/a (redacted).pdf" DRAFT
 page_has "$marks/a (redacted).pdf" 3 3 || fail "a page number that no box covered"
 ! page_text "$marks/a (redacted).pdf" 1 1 || fail "the page number under the box"
