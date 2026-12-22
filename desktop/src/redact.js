@@ -77,7 +77,7 @@ export async function redactDialog(files, note) {
     drawing.hidden = true;
     if (r.width > 0.005 && r.height > 0.005) boxes.push({ page: page + 1, ...r });
     show();
-    dialog.querySelector(".actions .primary").focus(); // Return redacts
+    dialog.querySelector(".actions .primary").focus({ preventScroll: true }); // Return redacts, and the page stays in view
   });
   everyBox.addEventListener("change", show);
   const dialog = sheet({
@@ -154,7 +154,7 @@ function signaturePad(strokes) {
   });
   const end = () => {
     current = null;
-    canvas.closest("form")?.querySelector(".actions .primary")?.focus(); // Return signs
+    canvas.closest("form")?.querySelector(".actions .primary")?.focus({ preventScroll: true }); // Return signs
   };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
@@ -207,6 +207,7 @@ export function signDialog(files, note) {
       else localStorage.removeItem(SIGNATURE);
     },
   });
-  dialog.querySelector(".actions .primary").focus();
+  // Return signs, and the pad, which comes first, stays in view.
+  dialog.querySelector(".actions .primary").focus({ preventScroll: true });
   return dialog;
 }
