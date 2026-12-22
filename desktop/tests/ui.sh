@@ -207,7 +207,7 @@ keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the li
 # on its five pages and DRAFT on pages 2 and 3.
 marks="$HOME/Documents/Marks"
 mkdir -p "$marks"
-cp "$HOME/Pictures/$unlocked (numbered) (watermarked).pdf" "$marks/a.pdf"
+cp "$unlocked (numbered) (watermarked).pdf" "$marks/a.pdf"
 cp "$HOME/Pictures/scan-2.png" "$marks/logo.png"
 drag() { xdotool mousemove "$1" "$2" mousedown 1; sleep 0.2; xdotool mousemove $((($1 + $3) / 2)) $((($2 + $4) / 2)); sleep 0.2
     xdotool mousemove "$3" "$4"; sleep 0.2; xdotool mouseup 1; sleep 0.5; }
