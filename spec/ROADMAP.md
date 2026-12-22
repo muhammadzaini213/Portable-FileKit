@@ -118,7 +118,8 @@ In rough order of value:
 3. Document scanner with the camera (four-corner crop and perspective fix).
 4. PDF redaction and drawn signature (#40; page numbers and watermark came in `v1.13.0`).
 5. Video → frames, images → slideshow video.
-6. Desktop: importing signed `.fkplugin` packs (#28), once there is a plugin that needs it.
+6. Desktop: importing signed `.fkplugin` packs and running plugin binaries as sidecars (#112),
+   once a real desktop plugin needs it. Finding installed programs came in `v1.18.0` (#28).
 
 ## Out of scope
 

@@ -230,7 +230,7 @@ Chocolatey on Windows). Snap programs are left out, as for LibreOffice.
 - Settings → Plugins shows each program: FileKit's own, and the installed one with its path.
 - `cargo test` uses only the bundled programs, so a missing sidecar is never hidden.
 
-**Planned**, once there is a plugin to import:
+**Planned** ([#112](https://github.com/muhammadzaini213/Portable-FileKit/issues/112)), once a real desktop plugin needs it:
 
 1. (OCR no longer needs this: `tesseract` ships inside the desktop app from v1.14, like ffmpeg.)
 2. A plugin that is not bundled gets the same sheet, which offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
