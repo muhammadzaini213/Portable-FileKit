@@ -203,6 +203,21 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
 - It runs hidden, on a copy of the file, with a profile of its own: the user's LibreOffice may stay
   open and its settings do not change. Macros do not run and linked pictures are not fetched.
 
+**OCR is built into the desktop app** (since v1.14,
+[`ocr.rs`](../desktop/src-tauri/src/ocr.rs)):
+
+- [`desktop/tesseract/build.sh`](../desktop/tesseract/build.sh) builds Tesseract 5.5.5 and
+  Leptonica 1.87.0 in GitHub Actions for Linux, Windows (cross-built with MinGW, zlib linked in) and
+  macOS (universal; on Intel Macs it needs macOS 10.15 or later), from the same pinned sources and models as the Android plugin. It ships as the
+  sidecar `filekit-tesseract` next to `filekit-ffmpeg`, with `eng` and `ind` in the app's
+  `tessdata` resources. Settings → Plugins lists it.
+- The steps are the Android ones: each page is drawn at 300 dpi (a picture becomes a one-page PDF
+  first, at its own size), tesseract writes a text-only PDF page, and that page is laid over the
+  original one as a form XObject. "name (OCR).pdf", and "name (OCR).txt" if asked.
+- `cargo test` makes a picture of known English and Indonesian words, runs the OCR job on it and on
+  a scanned PDF of it, and checks the words in the TXT and in the PDF's text layer (with pdftotext
+  where it is installed). `desktop/tests/ui.sh` does the same through the app.
+
 **Planned**, once there is a plugin to import:
 
 1. (OCR no longer needs this: `tesseract` ships inside the desktop app from v1.14, like ffmpeg.)

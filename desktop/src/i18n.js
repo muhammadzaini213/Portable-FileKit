@@ -515,6 +515,23 @@ const TEXT = {
   plugin_get: ["Get", "Dapatkan"],
   check_again: ["Check again", "Cek lagi"],
   shortcuts: ["Shortcuts", "Pintasan"],
+  tool_ocr: ["OCR (searchable PDF)", "OCR (PDF bisa dicari)"],
+  ocr_pick: ["Select scanned PDFs or pictures here, then choose “{0}” in the bar below or with the right mouse button.", "Pilih PDF hasil pindaian atau gambar di sini, lalu pilih “{0}” di bilah bawah atau dengan klik kanan."],
+  skipped_ocr: [{ one: "{0} file is skipped: OCR reads PDFs and pictures.", other: "{0} files are skipped: OCR reads PDFs and pictures." }, "{0} file dilewati: OCR membaca PDF dan gambar."],
+  ocr_title: [{ one: "OCR {0} file", other: "OCR {0} files" }, "OCR {0} file"],
+  ocr_note: ["The text is read on this computer and laid invisibly over each page, so the PDF can be searched and its text copied. Saved as “name (OCR).pdf” next to the original.", "Teks dibaca di komputer ini lalu diletakkan tak terlihat di atas tiap halaman, sehingga PDF bisa dicari dan teksnya bisa disalin. Disimpan sebagai “nama (OCR).pdf” di samping file aslinya."],
+  ocr_language: ["Language of the text", "Bahasa teks"],
+  ocr_english: ["English", "Inggris"],
+  ocr_indonesian: ["Indonesian", "Indonesia"],
+  ocr_both: ["Both", "Keduanya"],
+  ocr_txt: ["Also save the text as TXT", "Simpan juga teksnya sebagai TXT"],
+  ocr_txt_note: ["“name (OCR).txt”, page after page", "“nama (OCR).txt”, halaman demi halaman"],
+  ocr_start: ["Start OCR", "Mulai OCR"],
+  job_ocr: [{ one: "OCR on {0} file", other: "OCR on {0} files" }, "OCR pada {0} file"],
+  error_ocr_engine: ["the OCR part of FileKit is missing; install it again", "bagian OCR FileKit hilang; pasang ulang aplikasinya"],
+  error_ocr_not_scannable: ["not a PDF or a picture", "bukan PDF atau gambar"],
+  error_ocr_failed: ["the text could not be read: {0}", "teks tidak bisa dibaca: {0}"],
+  plugin_ocr: ["OCR in English and Indonesian. Part of FileKit: Tesseract 5 with Leptonica.", "OCR bahasa Inggris dan Indonesia. Bagian dari FileKit: Tesseract 5 dengan Leptonica."],
 };
 
 const systemLang = () => (/^(id|in)\b/i.test(navigator.language) ? "id" : "en");
