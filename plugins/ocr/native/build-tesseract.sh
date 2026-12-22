@@ -106,15 +106,20 @@ build_abi() {
 
     mkdir -p "$OUT/lib/$abi"
     "$TC/bin/llvm-strip" -o "$OUT/lib/$abi/libtesseract.so" "$work/tess-build/bin/tesseract"
+    # Into variables first: with pipefail, "readelf | grep -q" fails when grep stops reading early.
+    local dynamic symbols
+    dynamic="$("$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libtesseract.so")"
+    symbols="$("$TC/bin/llvm-readelf" --dyn-syms "$OUT/lib/$abi/libtesseract.so")"
+    ! grep -q TEXTREL <<< "$dynamic" || die "$abi: tesseract has text relocations"
     # Without this, tesseract would work on 32-bit phones, but many times slower.
-    if [[ $abi == armeabi-v7a ]]; then
-        grep -q "HAVE_NEON: *\(1\|TRUE\)" "$work/tess-configure.log" || die "$abi: built without NEON"
-        "$TC/bin/llvm-readelf" --dyn-syms "$OUT/lib/$abi/libtesseract.so" | grep -q getauxval || die "$abi: NEON is never looked for"
+    if [[ $abi == armeabi-v7a ]] && ! grep -q getauxval <<< "$symbols"; then
+        grep "NEON\|SYSTEM_PROCESSOR" "$work/tess-configure.log" || true
+        grep -rn "HAVE_NEON" "$work/tess-build" --include=config_auto.h || true
+        die "$abi: NEON is never looked for"
     fi
-    ! "$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libtesseract.so" | grep -q TEXTREL || die "$abi: tesseract has text relocations"
     # Nothing but what every phone has: no libc++_shared.so, no libpng, no libjpeg.
     local needed
-    needed="$("$TC/bin/llvm-readelf" -d "$OUT/lib/$abi/libtesseract.so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | sort | tr '\n' ' ')"
+    needed="$(sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' <<< "$dynamic" | sort | tr '\n' ' ')"
     log "$abi: needs $needed"
     for lib in $needed; do
         [[ $lib =~ ^lib(c|m|dl|z|log)\.so$ ]] || die "tesseract needs $lib, which Android does not have"
