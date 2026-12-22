@@ -2,6 +2,7 @@
 mod abuse;
 mod archive;
 mod archive_tools;
+mod codes;
 mod compress_tools;
 mod formats;
 mod fs;
@@ -49,6 +50,8 @@ use tauri::{Emitter, Manager, State, WindowEvent};
 use trash::{Trash, TrashItem};
 
 struct App {
+    /// Where FileKit keeps its lists, such as the codes that were read.
+    data: PathBuf,
     jobs: JobEngine,
     trash: Arc<Mutex<Trash>>,
     preview: Preview,
@@ -445,6 +448,7 @@ struct Usage {
     trash: usize,
     trash_bytes: u64,
     temporary_bytes: u64,
+    codes: usize,
 }
 
 #[tauri::command(async)]
@@ -456,6 +460,7 @@ fn data_usage(app: State<App>) -> Usage {
         trash: trash.len(),
         trash_bytes: trash.iter().map(|item| fs::size(&item.stored)).sum(),
         temporary_bytes: app.jobs.temporary().iter().map(|path| fs::size(path)).sum(),
+        codes: codes::history(&app.data).len(),
     }
 }
 
@@ -465,6 +470,7 @@ fn clear_data(app: State<App>) -> Result<(), OpError> {
     if !app.jobs.clear_all() {
         return Err(OpError::new("busy"));
     }
+    codes::forget(&app.data);
     app.trash().empty()
 }
 
@@ -474,6 +480,78 @@ fn cancel_and_quit(handle: tauri::AppHandle, app: State<App>) {
     if !app.jobs.cancel_all_and_quit() {
         handle.exit(0);
     }
+}
+
+/// The codes in pictures; they are kept in the list of scanned codes.
+#[tauri::command(async)]
+fn codes_read(app: State<App>, paths: Vec<PathBuf>) -> Vec<codes::Found> {
+    let mut found: Vec<codes::Found> = Vec::new();
+    for path in &paths {
+        for item in codes::read_file(path).unwrap_or_default() {
+            if !found.contains(&item) {
+                found.push(item);
+            }
+        }
+    }
+    codes::remember(&app.data, &found);
+    found
+}
+
+#[tauri::command(async)]
+fn codes_history(app: State<App>) -> Vec<codes::Scanned> {
+    codes::history(&app.data)
+}
+
+#[tauri::command(async)]
+fn codes_forget(app: State<App>) {
+    codes::forget(&app.data);
+}
+
+/// A code as SVG for the dialog's preview, or why it cannot be made.
+#[tauri::command(async)]
+fn code_preview(content: String, style: codes::Style) -> Result<String, OpError> {
+    let m = codes::modules(&content, style.format, style.ecc)
+        .map_err(|p| OpError { code: p.code, detail: p.detail })?;
+    let (dark, light) = style.colours();
+    Ok(codes::svg(&m, 240, dark, light))
+}
+
+#[tauri::command(async)]
+fn codes_create(
+    app: State<App>,
+    codes: Vec<(String, String)>,
+    folder: PathBuf,
+    style: codes::Style,
+) -> Result<String, OpError> {
+    if codes.is_empty() {
+        return Err(OpError::new("code_empty"));
+    }
+    Ok(app.jobs.submit(Box::new(codes::CodesTask { codes, folder, style })))
+}
+
+/// The (name, content) of each code in a list, one a line or as CSV.
+#[tauri::command(async)]
+fn codes_list(text: String, csv: bool) -> Vec<(String, String)> {
+    codes::list(&text, csv)
+}
+
+/// Whether readers may have trouble with these colours ("#rrggbb").
+#[tauri::command(async)]
+fn codes_hard_to_scan(dark: String, light: String) -> bool {
+    match (codes::parse_colour(&dark), codes::parse_colour(&light)) {
+        (Some(dark), Some(light)) => codes::hard_to_scan(dark, light),
+        _ => false,
+    }
+}
+
+/// Opens a link from a code in the browser; only web addresses, after the person saw it.
+#[tauri::command(async)]
+fn codes_open_link(url: String) -> Result<(), OpError> {
+    let lower = url.to_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err(OpError::new("invalid"));
+    }
+    Ok(system::open_page(&url)?)
 }
 
 /// A picture for the scanner's dialog, with the corners of the page found in it.
@@ -521,6 +599,7 @@ pub fn run() {
                 let _ = events.emit("jobs", event);
             });
             app.manage(App {
+                data: data.clone(),
                 jobs: JobEngine::start(data.clone(), notify, move || quit.exit(0)),
                 trash: Arc::new(Mutex::new(Trash::new(data))),
                 preview: Preview::default(),
@@ -588,6 +667,14 @@ pub fn run() {
             office_to_pdf,
             ocr_available,
             scan_find,
+            codes_read,
+            codes_history,
+            codes_forget,
+            code_preview,
+            codes_create,
+            codes_list,
+            codes_hard_to_scan,
+            codes_open_link,
             scan_pictures,
             ocr_files,
             active_jobs,

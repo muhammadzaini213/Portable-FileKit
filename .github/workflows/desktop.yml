@@ -151,8 +151,9 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 15
         run: |
-          "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev poppler-utils fonts-dejavu-core zbar-tools
           echo FILEKIT_OTHER_DRIVE=/dev/shm >> "$GITHUB_ENV" # a second file system
+          echo FILEKIT_NEEDS_ZBAR=1 >> "$GITHUB_ENV" # ZBar reads the made codes back
       - name: LibreOffice
         timeout-minutes: 30
         run: |
@@ -235,7 +236,7 @@ jobs:
         timeout-minutes: 20
         run: |
           "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
-            gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core
+            gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core zbar-tools
           sudo apt-get install -y --no-install-recommends libreoffice-writer-nogui
           sudo rm -f /usr/bin/soffice /usr/bin/libreoffice # the UI test starts without it
 

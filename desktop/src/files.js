@@ -11,6 +11,7 @@ import { mediaTools } from "./media.js";
 import { metadataTools } from "./metadata.js";
 import { officeTools } from "./office.js";
 import { ocrTools } from "./ocr.js";
+import { codeTools } from "./codes.js";
 import { scanTools } from "./scan.js";
 import { pdfTools } from "./pdf.js";
 import { askName, button, confirm, el, iconButton, openMenu, toast, toastError } from "./ui.js";
@@ -29,7 +30,7 @@ const state = {
 /** The tools for the selected files. Compress is among the tools of images and of PDFs; it is one tool for all of them. */
 const tools = () => {
   const files = chosen();
-  const all = [...imageTools(files), ...pdfTools(files), ...mediaTools(files), ...compressTools(files), ...officeTools(files), ...ocrTools(files), ...scanTools(files), ...metadataTools(files), ...folderTools(files), ...archiveTools(files)];
+  const all = [...imageTools(files), ...pdfTools(files), ...mediaTools(files), ...compressTools(files), ...officeTools(files), ...ocrTools(files), ...scanTools(files), ...codeTools(files), ...metadataTools(files), ...folderTools(files), ...archiveTools(files)];
   const compress = all.findIndex(([id]) => id === "tool_compress");
   return all.filter(([id], i) => id !== "tool_compress" || i === compress);
 };
@@ -91,6 +92,9 @@ async function open(path, { keep = false } = {}) {
   render();
   if (!keep) ui.scroller.scrollTop = 0;
 }
+
+/** The folder that Files shows, where new files such as made codes go. */
+export const currentFolder = () => state.listing?.path ?? state.places?.[0]?.path;
 
 export const reload = () => state.listing && ui?.list.isConnected && open(state.listing.path, { keep: true });
 

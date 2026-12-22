@@ -76,6 +76,11 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Build
         run: android/build.sh
+      - name: Readers for the made codes
+        timeout-minutes: 15
+        # ZBar reads the QR codes and barcodes back: it shares no code with ZXing. rsvg-convert and
+        # pdftoppm turn the SVG and PDF codes into pictures for it.
+        run: "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends zbar-tools librsvg2-bin poppler-utils
       - name: Checks without a phone
         run: android/tests/jvm/run.sh
       - name: The APK has the release certificate

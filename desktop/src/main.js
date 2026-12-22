@@ -2,7 +2,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { filesKey, filesView, reload } from "./files.js";
+import { createCodeDialog, showHistory } from "./codes.js";
+import { currentFolder, filesKey, filesView, reload } from "./files.js";
 import { icon } from "./icons.js";
 import { formatSize, formatTime, lang, langChoice, t } from "./i18n.js";
 import { announce, historyView, showActive } from "./jobs.js";
@@ -58,7 +59,8 @@ function tile(tool) {
   // Tools start from the files they work on.
   const go = async () => {
     await show("files");
-    toast(t(tool.hint, name));
+    if (tool.run === "create") return createCodeDialog(currentFolder());
+    toast(t(tool.hint, name), tool.run === "history" ? [t("codes_history"), showHistory] : undefined);
   };
   return el("button", { type: "button", class: "tile", onclick: go },
     el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));
@@ -134,7 +136,7 @@ function privacy(usage) {
     if (page === "settings") show("settings");
   };
   const text = t("clear_data_summary", t("clear_data_history", usage.history), t("clear_data_recent", usage.recents),
-    t("clear_data_trash", usage.trash, formatSize(usage.trashBytes)), formatSize(usage.temporaryBytes));
+    t("clear_data_trash", usage.trash, formatSize(usage.trashBytes)), formatSize(usage.temporaryBytes), t("clear_data_codes", usage.codes));
   return [el("h2", { class: "label" }, t("privacy")),
     el("div", { class: "card rows" },
       el("div", { class: "row" }, el("span", { class: "name" }, t("clear_data"), el("span", { class: "meta sub wrap" }, text)),

@@ -123,9 +123,9 @@ class ScanActivity : BaseActivity() {
         val texture = TextureView(this)
         // A new view each time: the old one went with the corners screen.
         camera?.stop()
-        camera = CameraBox(this, texture) { problem ->
+        camera = CameraBox(this, texture, onError = { problem ->
             Toast.makeText(this, getString(R.string.scan_camera_failed, problem), Toast.LENGTH_LONG).show()
-        }
+        })
         onCamera = true
         val count = TextView(this).apply {
             text = resources.getQuantityString(R.plurals.scan_pages, pages.size, pages.size)

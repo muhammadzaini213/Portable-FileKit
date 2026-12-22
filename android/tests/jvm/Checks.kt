@@ -31,6 +31,12 @@ import id.filekit.app.core.pdf.StampBadPages
 import id.filekit.app.core.pdf.StampHorizontal
 import id.filekit.app.core.pdf.StampVertical
 import id.filekit.app.core.pdf.TextLayer
+import id.filekit.app.core.codes.CodeFormat
+import id.filekit.app.core.codes.CodeProblem
+import id.filekit.app.core.codes.Codes
+import id.filekit.app.core.codes.Content
+import id.filekit.app.core.codes.Ecc
+import id.filekit.app.core.codes.Found
 import id.filekit.app.core.scan.DocScan
 import id.filekit.app.core.scan.Pt
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
@@ -673,6 +679,131 @@ private fun scanner() {
     }
 }
 
+// --- QR codes and barcodes (spec/CODES.md); codes.rs checks the same contents. ---
+
+/** What zbarimg (ZBar, a reader that shares no code with ZXing) reads in [file], or null without it. */
+private fun zbar(file: File): List<String>? {
+    val found = runCatching { ProcessBuilder("zbarimg", "--quiet", "--raw", "-Sdisable", "-Sqrcode.enable", "-Sean13.enable", "-Sean8.enable",
+        "-Supca.enable", "-Scode128.enable", "-Scode39.enable", file.path).redirectErrorStream(false).start() }.getOrNull()
+        ?: return if (System.getenv("CI") != null) throw AssertionError("zbarimg is needed in CI") else null
+    val text = found.inputStream.readBytes().toString(Charsets.UTF_8)
+    found.waitFor()
+    return text.split("\n").filter { it.isNotEmpty() }
+}
+
+/** Runs a program; false when it is not there (and not in CI). */
+private fun run(vararg command: String): Boolean {
+    val process = runCatching { ProcessBuilder(*command).redirectErrorStream(true).start() }.getOrNull()
+        ?: if (System.getenv("CI") != null) throw AssertionError("${command[0]} is needed in CI") else return false
+    process.inputStream.readBytes()
+    if (process.waitFor() != 0) throw AssertionError("${command.joinToString(" ")} failed")
+    return true
+}
+
+private fun png(modules: id.filekit.app.core.codes.Modules, scale: Int, dark: Int = 0xFF000000.toInt(), light: Int = -1): File {
+    val w = modules.width * scale
+    val h = modules.height * scale
+    val image = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+    image.setRGB(0, 0, w, h, Codes.pixels(modules, scale, dark, light), 0, w)
+    return File(root, "code-${System.nanoTime()}.png").also { javax.imageio.ImageIO.write(image, "png", it) }
+}
+
+/** The contents of the checks, as in codes.rs: (format, what is typed, what the code holds). */
+private val SAMPLES = listOf(
+    Triple(CodeFormat.QR, "FileKit — offline, Ünïcode ✓", "FileKit — offline, Ünïcode ✓"),
+    Triple(CodeFormat.EAN13, "590123412345", "5901234123457"),
+    Triple(CodeFormat.EAN8, "9638507", "96385074"),
+    Triple(CodeFormat.UPCA, "03600029145", "036000291452"),
+    Triple(CodeFormat.CODE128, "FileKit-128 x/y", "FileKit-128 x/y"),
+    Triple(CodeFormat.CODE39, "FILEKIT-39", "FILEKIT-39"),
+)
+
+private fun codes() {
+    check("check digits of EAN-13, EAN-8 and UPC-A") {
+        same(Codes.checkDigit("590123412345"), 7)
+        same(Codes.checkDigit("9638507"), 4)
+        same(Codes.checkDigit("03600029145"), 2)
+        same(Codes.checkDigit("400638133393"), 1)
+    }
+    check("wrong input is explained") {
+        fun problem(text: String, format: CodeFormat) = try { Codes.prepare(text, format); "none" } catch (e: CodeProblem) { "${e.code} ${e.detail}".trim() }
+        same(problem("12345", CodeFormat.EAN13), "length 12")
+        same(problem("5901234123458", CodeFormat.EAN13), "check 7")
+        same(problem("59012341234a", CodeFormat.EAN13), "digits")
+        same(problem("filekit", CodeFormat.CODE39), "chars f")
+        same(problem("café", CodeFormat.CODE128), "chars é")
+        same(problem("", CodeFormat.QR), "empty")
+        same(problem("x".repeat(81), CodeFormat.CODE128), "too_long 80")
+        same(problem("5901234123457", CodeFormat.EAN13), "none")
+    }
+    for ((format, typed, held) in SAMPLES) check("${format.id} is read back by ZXing and by ZBar") {
+        val modules = Codes.modules(typed, format, Ecc.Q)
+        same(Codes.readArgb(Codes.pixels(modules, 4, 0xFF000000.toInt(), -1), modules.width * 4, modules.height * 4), listOf(Found(format.id, held)))
+        val read = zbar(png(modules, 4)) ?: return@check
+        // ZBar reports UPC-A as EAN-13 with a 0 in front.
+        same(read.map { it.removePrefix("0").takeIf { _ -> format == CodeFormat.UPCA } ?: it }, listOf(if (format == CodeFormat.UPCA) held.removePrefix("0") else held))
+    }
+    check("SVG and PDF codes are read back by ZBar") {
+        val modules = Codes.modules("https://github.com/muhammadzaini213/Portable-FileKit", CodeFormat.QR, Ecc.H)
+        val svg = File(root, "code.svg").apply { writeText(Codes.svg(modules, 600, 0xFF1B3A6B.toInt(), 0xFFFFF6C2.toInt())) }
+        val pdf = File(root, "code.pdf").apply { writeBytes(Codes.pdf(modules, 600, 0xFF000000.toInt(), -1)) }
+        if (!run("rsvg-convert", "-o", "$root/svg.png", svg.path)) return@check
+        same(zbar(File(root, "svg.png")), listOf("https://github.com/muhammadzaini213/Portable-FileKit"))
+        if (!run("pdftoppm", "-r", "300", "-png", "-singlefile", pdf.path, "$root/pdf")) return@check
+        same(zbar(File(root, "pdf.png")), listOf("https://github.com/muhammadzaini213/Portable-FileKit"))
+        val bars = Codes.modules("590123412345", CodeFormat.EAN13)
+        val barsPdf = File(root, "bars.pdf").apply { writeBytes(Codes.pdf(bars, 600, 0xFF000000.toInt(), -1)) }
+        run("pdftoppm", "-r", "300", "-png", "-singlefile", barsPdf.path, "$root/bars")
+        same(zbar(File(root, "bars.png")), listOf("5901234123457"))
+    }
+    check("two codes in one picture are both found") {
+        val a = Codes.modules("first", CodeFormat.QR)
+        val b = Codes.modules("590123412345", CodeFormat.EAN13)
+        val scale = 4
+        val w = (a.width + b.width) * scale
+        val h = maxOf(a.height, b.height) * scale
+        val pa = Codes.pixels(a, scale, 0xFF000000.toInt(), -1)
+        val pb = Codes.pixels(b, scale, 0xFF000000.toInt(), -1)
+        val all = IntArray(w * h) { -1 }
+        for (y in 0 until a.height * scale) System.arraycopy(pa, y * a.width * scale, all, y * w, a.width * scale)
+        for (y in 0 until b.height * scale) System.arraycopy(pb, y * b.width * scale, all, y * w + a.width * scale, b.width * scale)
+        same(Codes.readArgb(all, w, h).toSet(), setOf(Found("qr", "first"), Found("ean13", "5901234123457")))
+    }
+    check("contents are made and read back") {
+        val wifi = Codes.wifi("Home; 5G", "pa:ss\\word", "WPA", hidden = true)
+        same(wifi, "WIFI:T:WPA;S:Home\\; 5G;P:pa\\:ss\\\\word;H:true;;")
+        same(Codes.classify(wifi), Content.Wifi("Home; 5G", "pa:ss\\word", "WPA", true))
+        same(Codes.classify(Codes.wifi("Open", "", "WPA", false)), Content.Wifi("Open", "", "nopass", false))
+        val card = Codes.contact("Siti, Rahma", "+62 812 3456", "siti@example.com", "FileKit")
+        same(Codes.classify(card), Content.Contact("Siti, Rahma", listOf("+62 812 3456"), listOf("siti@example.com"), "FileKit"))
+        same(Codes.classify("MECARD:N:Rahma,Siti;TEL:0812;EMAIL:s@x.id;;"), Content.Contact("Siti Rahma", listOf("0812"), listOf("s@x.id"), ""))
+        val mail = Codes.email("a@b.id", "Hi & bye", "Line 1\nLine 2")
+        same(mail, "mailto:a@b.id?subject=Hi%20%26%20bye&body=Line%201%0ALine%202")
+        same(Codes.classify(mail), Content.Email("a@b.id", "Hi & bye", "Line 1\nLine 2"))
+        same(Codes.phone("+62 812-3456"), "tel:+628123456")
+        same(Codes.classify("tel:+628123456"), Content.Phone("+628123456"))
+        same(Codes.link("example.com/a"), "https://example.com/a")
+        same(Codes.link("ftp://x"), "ftp://x")
+        same(Codes.classify("HTTPS://Example.com"), Content.Link("HTTPS://Example.com"))
+        same(Codes.classify("javascript:alert(1)"), Content.Text("javascript:alert(1)"))
+    }
+    check("lists, one per line or CSV") {
+        same(Codes.list("a\n\n b \r\nc", csv = false), listOf("" to "a", "" to "b", "" to "c"))
+        same(Codes.list("name,content\nShop,\"https://x.id/?a=1,2\"\n\"Say \"\"hi\"\"\",hello, world\nlonely", csv = true),
+            listOf("Shop" to "https://x.id/?a=1,2", "Say \"hi\"" to "hello, world", "" to "lonely"))
+        same(Codes.fileName("", "https://example.com/a?b"), "example.com a b")
+        same(Codes.fileName("Shop: 1/2", "x"), "Shop 1 2")
+        same(Codes.fileName("", "///"), "code")
+    }
+    check("colours that are hard to scan") {
+        same(Codes.contrast(0xFF000000.toInt(), -1).toInt(), 21)
+        same(Codes.hardToScan(0xFF000000.toInt(), -1), false)
+        same(Codes.hardToScan(0xFFFED001.toInt(), -1), true) // gold on white
+        same(Codes.hardToScan(-1, 0xFF000000.toInt()), true) // light on dark
+        same(Codes.hardToScan(0xFF1B3A6B.toInt(), 0xFFFFF6C2.toInt()), false)
+    }
+}
+
 fun main() {
     renames()
     together()
@@ -684,6 +815,7 @@ fun main() {
     stamps()
     ocr()
     scanner()
+    codes()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)
 }
