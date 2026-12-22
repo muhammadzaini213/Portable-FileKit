@@ -9,7 +9,8 @@ FileKit runs `filekit-tesseract`, a separate program, to read the text of scanne
 | tessdata_fast `eng` and `ind` models | 4.1.0 | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0 |
 | zlib (Windows only, linked in; Linux and macOS use the system's) | from Ubuntu's `libz-mingw-w64-dev` | zlib licence | https://zlib.net |
 
-All are built unmodified by
+All are built by
 [`desktop/tesseract/build.sh`](https://github.com/muhammadzaini213/Portable-FileKit/blob/main/desktop/tesseract/build.sh),
 which pins the sources and models by SHA-256 and lists every option, so anyone can build the same
-program. The Tesseract and Leptonica licence texts are in `licenses/` next to this file.
+program. The only change to the sources is the case of one library name (`Ws2_32` to `ws2_32`)
+for the Windows cross-build. The Tesseract and Leptonica licence texts are in `licenses/` next to this file.

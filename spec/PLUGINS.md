@@ -208,7 +208,7 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
 
 - [`desktop/tesseract/build.sh`](../desktop/tesseract/build.sh) builds Tesseract 5.5.5 and
   Leptonica 1.87.0 in GitHub Actions for Linux, Windows (cross-built with MinGW, zlib linked in) and
-  macOS (universal), from the same pinned sources and models as the Android plugin. It ships as the
+  macOS (universal; on Intel Macs it needs macOS 10.15 or later), from the same pinned sources and models as the Android plugin. It ships as the
   sidecar `filekit-tesseract` next to `filekit-ffmpeg`, with `eng` and `ind` in the app's
   `tessdata` resources. Settings → Plugins lists it.
 - The steps are the Android ones: each page is drawn at 300 dpi (a picture becomes a one-page PDF

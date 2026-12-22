@@ -52,6 +52,8 @@ build() { # target, then CMake options for the compiler
     mkdir -p "$dir" "$prefix"
     tar -xzf "$WORK/leptonica-$LEPTONICA.tar.gz" -C "$dir"
     tar -xzf "$WORK/tesseract-$TESSERACT.tar.gz" -C "$dir"
+    # MinGW on Linux has libws2_32.a; the name in CMakeLists.txt only works where case does not matter.
+    sed -i.orig 's/set(LIB_Ws2_32 Ws2_32)/set(LIB_Ws2_32 ws2_32)/' "$dir/tesseract-$TESSERACT/CMakeLists.txt"
     local common=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
         -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" "$@")
 
@@ -108,7 +110,8 @@ EOF
         ! grep -iE 'DLL Name: (lib|zlib)' "$WORK/dlls" || die "it needs a DLL that Windows does not have" ;;
     macos)
         build aarch64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-        build x86_64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+        # tesseract uses std::filesystem, which macOS has from 10.15; OCR needs that on Intel Macs.
+        build x86_64-apple-darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
         strip "$OUT"/filekit-tesseract-{aarch64,x86_64}-apple-darwin
         # A universal app needs all three.
         lipo -create "$OUT"/filekit-tesseract-{aarch64,x86_64}-apple-darwin -output "$OUT/filekit-tesseract-universal-apple-darwin"
