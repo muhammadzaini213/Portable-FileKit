@@ -218,7 +218,19 @@ it from pinned sources in GitHub Actions. The list below is for the other engine
   a scanned PDF of it, and checks the words in the TXT and in the PDF's text layer (with pdftotext
   where it is installed). `desktop/tests/ui.sh` does the same through the app.
 
-**Planned**, once there is a plugin to import:
+**Installed programs** (since v1.15.0, [`installed.rs`](../desktop/src-tauri/src/installed.rs)):
+FileKit looks for `ffmpeg`, `tesseract` and `soffice` on `PATH` and then in the usual folders
+(`/usr/bin`, `/usr/local/bin`, Linuxbrew and `~/.local/bin` on Linux; Homebrew and MacPorts on
+macOS, because an app started from the Dock gets a short `PATH`; `Program Files`, WinGet, Scoop and
+Chocolatey on Windows). Snap programs are left out, as for LibreOffice.
+
+- FileKit's own ffmpeg and tesseract always come first. An installed one is used only when the
+  bundled copy is missing; an installed tesseract then brings its own models (`TESSDATA_PREFIX`,
+  next to the program, or `share/tessdata`), and OCR needs both `eng` and `ind`.
+- Settings → Plugins shows each program: FileKit's own, and the installed one with its path.
+- `cargo test` uses only the bundled programs, so a missing sidecar is never hidden.
+
+**Planned** ([#112](https://github.com/muhammadzaini213/Portable-FileKit/issues/112)), once a real desktop plugin needs it:
 
 1. (OCR no longer needs this: `tesseract` ships inside the desktop app from v1.14, like ffmpeg.)
 2. A plugin that is not bundled gets the same sheet, which offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
