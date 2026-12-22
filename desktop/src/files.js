@@ -6,6 +6,7 @@ import { renameMany } from "./rename.js";
 import { folderTools } from "./folders.js";
 import { icon } from "./icons.js";
 import { errorText, formatSize, formatTime, t } from "./i18n.js";
+import { frameTools } from "./frames.js";
 import { imageTools } from "./images.js";
 import { mediaTools } from "./media.js";
 import { metadataTools } from "./metadata.js";
@@ -30,7 +31,7 @@ const state = {
 /** The tools for the selected files. Compress is among the tools of images and of PDFs; it is one tool for all of them. */
 const tools = () => {
   const files = chosen();
-  const all = [...imageTools(files), ...pdfTools(files), ...mediaTools(files), ...compressTools(files), ...officeTools(files), ...ocrTools(files), ...scanTools(files), ...codeTools(files), ...metadataTools(files), ...folderTools(files), ...archiveTools(files)];
+  const all = [...imageTools(files), ...pdfTools(files), ...mediaTools(files), ...frameTools(files), ...compressTools(files), ...officeTools(files), ...ocrTools(files), ...scanTools(files), ...codeTools(files), ...metadataTools(files), ...folderTools(files), ...archiveTools(files)];
   const compress = all.findIndex(([id]) => id === "tool_compress");
   return all.filter(([id], i) => id !== "tool_compress" || i === compress);
 };

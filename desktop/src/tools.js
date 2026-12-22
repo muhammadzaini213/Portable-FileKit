@@ -13,6 +13,8 @@ export const TOOLS = [
   { id: "extract", icon: "tool_unarchive", hint: "archives_pick" },
   { id: "audio", icon: "tool_audio", hint: "audio_pick" },
   { id: "video", icon: "tool_video", hint: "video_pick" },
+  { id: "frames", icon: "tool_frames", hint: "video_pick" },
+  { id: "slideshow", icon: "tool_slideshow", hint: "slideshow_pick" },
   { id: "protect_pdf", icon: "tool_lock", hint: "pdf_pick" },
   { id: "unlock_pdf", icon: "tool_unlock", hint: "pdf_pick" },
   { id: "number_pdf", icon: "tool_number", hint: "pdf_pick" },

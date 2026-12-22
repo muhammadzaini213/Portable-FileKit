@@ -13,6 +13,13 @@ import id.filekit.app.core.jobs.JobError
 import id.filekit.app.core.jobs.JobResult
 import id.filekit.app.core.jobs.JobTask
 import id.filekit.app.core.jobs.Progress
+import id.filekit.app.core.media.Box
+import id.filekit.app.core.media.FrameFormat
+import id.filekit.app.core.media.FramePick
+import id.filekit.app.core.media.FramePlan
+import id.filekit.app.core.media.FramesBadRange
+import id.filekit.app.core.media.FramesNoLength
+import id.filekit.app.core.media.FramesTooMany
 import id.filekit.app.core.pdf.P
 import id.filekit.app.core.pdf.PagePick
 import id.filekit.app.core.pdf.PdfDoc
@@ -679,6 +686,45 @@ private fun scanner() {
     }
 }
 
+/** The same numbers as frames.rs on the desktop (#41). */
+private fun frames() {
+    fun refused(kind: Class<*>, body: () -> Unit) {
+        try { body() } catch (e: Throwable) { if (kind.isInstance(e)) return; throw e }
+        throw AssertionError("not refused")
+    }
+    val s = 1_000_000L
+    check("frames every 2.5 seconds") {
+        same(FramePlan.times(FramePick.EVERY, 2_500_000, 0, 0, 0, 10 * s, 25.0), listOf(0L, 2_500_000, 5_000_000, 7_500_000))
+        // ffmpeg on the desktop takes 0, 1, 2 and 3 of a clip of 4 seconds.
+        same(FramePlan.times(FramePick.EVERY, s, 0, 0, 0, 4 * s, 25.0).size, 4)
+        refused(FramesTooMany::class.java) { FramePlan.times(FramePick.EVERY, 1000, 0, 0, 0, 3600 * s, 25.0) }
+    }
+    check("frames spread evenly") {
+        same(FramePlan.times(FramePick.COUNT, 0, 4, 0, 0, 8 * s, 25.0), listOf(s, 3 * s, 5 * s, 7 * s))
+        refused(FramesNoLength::class.java) { FramePlan.times(FramePick.COUNT, 0, 4, 0, 0, 0, 25.0) }
+    }
+    check("every frame of a part") {
+        val part = FramePlan.times(FramePick.RANGE, 0, 0, s, 3 * s, 10 * s, 25.0)
+        same(part.size, 50)
+        same(part.first() to part.last(), s to s + 49 * 40_000L)
+        same(FramePlan.times(FramePick.RANGE, 0, 0, s, 60 * s, 2 * s, 25.0).size, 25) // past the end is the end
+        same(FramePlan.times(FramePick.RANGE, 0, 0, s, 1_400_000, 4 * s, 25.0).size, 10)
+        refused(FramesBadRange::class.java) { FramePlan.times(FramePick.RANGE, 0, 0, 5 * s, 3 * s, 10 * s, 25.0) }
+        refused(FramesBadRange::class.java) { FramePlan.times(FramePick.RANGE, 0, 0, 10 * s, 0, 10 * s, 25.0) }
+        refused(FramesTooMany::class.java) { FramePlan.times(FramePick.RANGE, 0, 0, 0, 3600 * s, 7200 * s, 60.0) }
+    }
+    check("frame names sort in order") {
+        same(FramePlan.frameName("clip", 7, 12, FrameFormat.PNG), "clip 0007.png")
+        same(FramePlan.frameName("a b", 12, 10_000, FrameFormat.JPG), "a b 00012.jpg")
+    }
+    check("slideshow pictures fit or fill") {
+        same(FramePlan.box(400, 100, 200, 200, cover = false), Box(0, 75, 200, 50))
+        same(FramePlan.box(400, 100, 200, 200, cover = true), Box(-300, 0, 800, 200))
+        same(FramePlan.framesPerSlide(3.0), 75)
+        same(FramePlan.framesPerSlide(0.01), 1)
+    }
+}
+
 // --- QR codes and barcodes (spec/CODES.md); codes.rs checks the same contents. ---
 
 /** What zbarimg (ZBar, a reader that shares no code with ZXing) reads in [file], or null without it. */
@@ -815,6 +861,7 @@ fun main() {
     stamps()
     ocr()
     scanner()
+    frames()
     codes()
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)
