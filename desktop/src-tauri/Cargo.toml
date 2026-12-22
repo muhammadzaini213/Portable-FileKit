@@ -1,6 +1,6 @@
 [package]
 name = "filekit"
-version = "1.17.0"
+version = "1.19.0"
 description = "FileKit desktop: manage, compress and convert files"
 edition = "2021"
 authors = ["Muhammad Zaini <muhammadzaini1118@gmail.com>"]
@@ -33,6 +33,8 @@ lopdf = { version = "0.48", default-features = false } # changes and writes PDF 
 lzma-rust2 = "0.26" # XZ; the version that sevenz-rust2 uses
 png = "0.18" # palette images
 resvg = "0.45"
+# QR codes and barcodes: the Rust port of ZXing, without its image and network-free extras
+rxing = { version = "0.9", default-features = false, features = ["decoders", "encoders", "multi_barcode_readers", "full_barcode_format_support", "encoding_rs"] }
 sevenz-rust2 = { version = "0.29", default-features = false, features = ["aes256", "bzip2", "compress", "deflate", "ppmd"] }
 tar = { version = "0.4", default-features = false }
 webp = { version = "0.3", default-features = false } # lossy WebP (libwebp)

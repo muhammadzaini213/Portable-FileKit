@@ -108,7 +108,8 @@ tools come to both platforms together:
 | `v1.15.0` | desktop only: ffmpeg, Tesseract and LibreOffice installed on the computer are found and shown in Settings, and used if FileKit's own copy is missing | #28 |
 | `v1.16.0` | document scanner: four corners, perspective fix, one PDF ([SCANNER.md](SCANNER.md); camera on Android) | #39 |
 | `v1.17.0` | export frames from videos, and a slideshow video from pictures | #41 |
-| `vX.Y.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
+| `v1.18.0` | QR codes and barcodes: read (camera on Android, pictures on both) and make, one or many ([CODES.md](CODES.md)) | #67 |
+| `v1.19.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
 
 ## After v1.0
 
@@ -120,7 +121,7 @@ In rough order of value:
    models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
 3. ~~Document scanner~~: done in `v1.16.0` (#39): camera (Android) or photos (both),
    four-corner crop and perspective fix, colour, grey or black and white.
-4. ~~**PDF redaction and drawn signature**~~: done in `vX.Y.0` (#40), with a picture watermark;
+4. ~~**PDF redaction and drawn signature**~~: done in `v1.19.0` (#40), with a picture watermark;
    page numbers and the text watermark came in `v1.13.0`.
 5. ~~Video → frames, images → slideshow video~~: done in `v1.17.0` (#41).
 6. Desktop: importing signed `.fkplugin` packs and running plugin binaries as sidecars (#112),

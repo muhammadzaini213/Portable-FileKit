@@ -127,15 +127,10 @@ class PluginSheet(private val activity: Activity) {
     companion object {
         /** Black on white with a four-module quiet zone, scaled to whole pixels per module. */
         fun qrBitmap(text: String, sizePx: Int): Bitmap {
-            val m = QrCode.encode(text)
-            val modules = m.size + 8
-            val scale = maxOf(1, sizePx / modules)
-            val px = modules * scale
-            val pixels = IntArray(px * px) { i ->
-                val x = (i % px) / scale - 4
-                val y = (i / px) / scale - 4
-                if (x in m.indices && y in m.indices && m[y][x]) Color.BLACK else Color.WHITE
-            }
+            val m = id.filekit.app.core.codes.Codes.modules(text, id.filekit.app.core.codes.CodeFormat.QR)
+            val scale = id.filekit.app.core.codes.Codes.scale(m, sizePx)
+            val px = m.width * scale
+            val pixels = id.filekit.app.core.codes.Codes.pixels(m, scale, Color.BLACK, Color.WHITE)
             return Bitmap.createBitmap(pixels, px, px, Bitmap.Config.ARGB_8888)
         }
     }

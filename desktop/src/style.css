@@ -193,6 +193,18 @@ button.row:hover { background: var(--accent-bg); }
 .scan-status { margin-top: 8px !important; font-size: 13px; color: var(--muted); }
 .scan-nav { margin-top: 8px; }
 .options { display: flex; flex-direction: column; margin: 8px 0; }
+.options.row-options { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.options [hidden], .chips[hidden], div[hidden] { display: none; }
+/* QR codes and barcodes */
+.sheet.codes { width: min(560px, 94vw); }
+.sheet.codes h3.label { margin: 12px 0 0; }
+.code-kinds { margin: 8px 0; }
+.code-preview { display: block; width: 200px; max-width: 100%; margin: 8px auto; border-radius: 8px; border: 1px solid var(--border); }
+.code-preview[hidden] { display: none; }
+.code-warn[hidden] { display: none; }
+.code-found { padding: 12px; margin: 8px 0; }
+.code-format { margin: 0 0 4px !important; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.code-text { margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 14px; user-select: text; }
 .option { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; }
 .option:hover { background: var(--panel2); }
 .option:has(input[type="radio"]:checked) { background: var(--accent-bg); }

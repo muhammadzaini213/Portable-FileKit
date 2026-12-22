@@ -76,6 +76,12 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Build
         run: android/build.sh
+      - name: Readers for the made codes
+        timeout-minutes: 15
+        # ZBar reads the QR codes and barcodes back: it shares no code with ZXing. rsvg-convert and
+        # pdftoppm turn the SVG and PDF codes into pictures for it.
+        run: |
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends zbar-tools librsvg2-bin poppler-utils
       - name: Checks without a phone
         run: android/tests/jvm/run.sh
       - name: The APK has the release certificate
@@ -141,7 +147,7 @@ jobs:
       - name: OCR from a picture to a searchable page
         timeout-minutes: 15
         run: |
-          "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends tesseract-ocr poppler-utils imagemagick fonts-dejavu-core
+          "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends tesseract-ocr poppler-utils imagemagick fonts-dejavu-core zbar-tools librsvg2-bin
           android/tests/ocr/run.sh "$PWD/plugins/ocr/native/out/assets/tessdata" "$PWD/android/out-ocr"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

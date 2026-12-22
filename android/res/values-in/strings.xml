@@ -535,7 +535,7 @@
     <string name="job_error_plugin_failed">plugin tidak bisa menyelesaikan (%1$s)</string>
     <string name="settings_privacy">Privasi</string>
     <string name="clear_data">Hapus semua data FileKit</string>
-    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru. Bahasa dan tema tetap.</string>
+    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
     <plurals name="clear_data_history">
         <item quantity="one">%1$d riwayat</item>
         <item quantity="other">%1$d riwayat</item>
@@ -545,7 +545,7 @@
         <item quantity="other">%1$d file (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Hapus semua data FileKit?</string>
-    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
+    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
     <string name="clear_data_busy">Tunggu sampai tugas yang berjalan selesai.</string>
@@ -890,5 +890,87 @@
     </plurals>
     <plurals name="job_slideshow">
         <item quantity="other">Slideshow dari %1$d file</item>
+    </plurals>
+    <!-- QR codes and barcodes -->
+    <string name="tool_scan_code">Pindai QR / barcode</string>
+    <string name="tool_create_code">Buat QR / barcode</string>
+    <string name="tool_read_codes">Baca QR / barcode</string>
+    <string name="code_qr">Kode QR</string>
+    <string name="codes_none">Tidak ada kode QR atau barcode yang ditemukan.</string>
+    <string name="codes_done">Selesai</string>
+    <string name="codes_copy">Salin</string>
+    <string name="codes_copied">Disalin</string>
+    <string name="codes_open_link">Buka tautan</string>
+    <string name="codes_open_link_title">Buka alamat ini?</string>
+    <string name="codes_join_wifi">Sambung Wi-Fi</string>
+    <string name="codes_copy_password">Salin kata sandi</string>
+    <string name="codes_add_contact">Tambah kontak</string>
+    <string name="codes_write_email">Tulis e-mail</string>
+    <string name="codes_call">Telepon</string>
+    <string name="codes_no_app">Tidak ada aplikasi di ponsel ini yang bisa melakukannya.</string>
+    <string name="codes_wifi_line">Jaringan: %1$s\nKeamanan: %2$s\nKata sandi: %3$s</string>
+    <string name="codes_wifi_open">Tanpa</string>
+    <string name="codes_history">Kode yang dipindai</string>
+    <string name="codes_history_empty">Kode yang kamu pindai muncul di sini.</string>
+    <string name="codes_clear_history">Kosongkan daftar</string>
+    <string name="codes_scan_hint">Arahkan kamera ke kode QR atau barcode. Isinya ditampilkan dulu; tidak ada yang terbuka sendiri.</string>
+    <string name="codes_camera_needed">Memindai butuh kamera. Kode di gambar bisa dibaca tanpa kamera: pilih di File, lalu ketuk ⋮ › Baca QR / barcode.</string>
+    <string name="codes_reading">Mencari kode…</string>
+    <string name="codes_kind">Jenis</string>
+    <string name="codes_content">Isi</string>
+    <string name="codes_type_text">Teks</string>
+    <string name="codes_type_link">Tautan</string>
+    <string name="codes_type_wifi">Wi-Fi</string>
+    <string name="codes_type_contact">Kontak</string>
+    <string name="codes_type_email">E-mail</string>
+    <string name="codes_type_phone">Telepon</string>
+    <string name="codes_text">Teks</string>
+    <string name="codes_url">Alamat, misalnya example.com</string>
+    <string name="codes_ssid">Nama jaringan</string>
+    <string name="codes_password">Kata sandi</string>
+    <string name="codes_hidden">Jaringan tersembunyi</string>
+    <string name="codes_name">Nama</string>
+    <string name="codes_phone">Nomor telepon</string>
+    <string name="codes_email_to">Alamat e-mail</string>
+    <string name="codes_org">Organisasi</string>
+    <string name="codes_subject">Subjek</string>
+    <string name="codes_body">Pesan</string>
+    <string name="codes_number">Angka, tanpa atau dengan digit pemeriksa</string>
+    <string name="codes_many">Banyak sekaligus, dari daftar</string>
+    <string name="codes_list_hint">Satu kode per baris</string>
+    <string name="codes_csv">Baris berisi nama,isi (CSV)</string>
+    <string name="codes_ecc">Koreksi galat</string>
+    <string name="codes_size">Ukuran</string>
+    <string name="codes_dark">Warna kode</string>
+    <string name="codes_light">Latar</string>
+    <string name="colour_black">Hitam</string>
+    <string name="colour_navy">Biru tua</string>
+    <string name="colour_green">Hijau</string>
+    <string name="colour_maroon">Merah marun</string>
+    <string name="colour_gold">Emas</string>
+    <string name="colour_white">Putih</string>
+    <string name="colour_cream">Krem</string>
+    <string name="colour_grey">Abu-abu</string>
+    <string name="codes_low_contrast">Warna ini mungkin sulit dipindai: pakai kode gelap di latar terang.</string>
+    <string name="codes_save_as">Simpan sebagai</string>
+    <string name="codes_create">Buat</string>
+    <string name="codes_problem_empty">Ketik isi kodenya.</string>
+    <string name="codes_problem_digits">Barcode ini hanya bisa berisi angka.</string>
+    <string name="codes_problem_length">Barcode ini butuh %1$d angka, atau %2$d dengan digit pemeriksa.</string>
+    <string name="codes_problem_check">Angka terakhir seharusnya %1$s: itu digit pemeriksa angka lainnya.</string>
+    <string name="codes_problem_chars">“%1$s” tidak bisa masuk ke barcode ini.</string>
+    <string name="codes_problem_too_long">Terlalu panjang untuk kode ini.</string>
+    <string name="codes_problem_line">Baris %1$d: %2$s</string>
+    <string name="job_error_code_empty">tidak ada isi untuk kode</string>
+    <string name="job_error_code_digits">barcode ini hanya bisa berisi angka</string>
+    <string name="job_error_code_length">jumlah angkanya salah</string>
+    <string name="job_error_code_check">digit pemeriksanya salah</string>
+    <string name="job_error_code_chars">ada karakter yang tidak bisa masuk ke barcode ini</string>
+    <string name="job_error_code_too_long">terlalu panjang untuk kode ini</string>
+    <plurals name="codes_found">
+        <item quantity="other">%1$d kode ditemukan</item>
+    </plurals>
+    <plurals name="job_codes">
+        <item quantity="other">Buat %1$d kode</item>
     </plurals>
 </resources>

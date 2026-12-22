@@ -454,6 +454,17 @@ class MainActivity : BaseActivity() {
             "ocr" -> R.string.ocr_pick
             else -> null
         }
+        if (tool.id == "scan_code") {
+            startActivity(Intent(this, CodeScanActivity::class.java))
+            return
+        }
+        if (tool.id == "create_code") {
+            val folder = files?.current ?: filesPath
+            id.filekit.app.ui.CreateCodeDialog(this) { codes, style ->
+                submit(id.filekit.app.core.codes.CreateCodesTask(codes, folder, style))
+            }.show()
+            return
+        }
         if (tool.id == "scan") {
             startActivity(ScanActivity.camera(this, files?.current ?: filesPath))
             return
@@ -491,6 +502,10 @@ class MainActivity : BaseActivity() {
             "redact_pdf" -> redact.start(picked)
             "sign_pdf" -> sign.start(picked)
             "ocr" -> ocr.start(picked)
+            "read_codes" -> {
+                files?.clearSelection()
+                CodeScanActivity.readPictures(this, picked)
+            }
             "scan" -> {
                 val registry = Registry.get(this)
                 val pictures = picked.filter { it.isFile && registry.formatOf(it)?.kind == "image" }
