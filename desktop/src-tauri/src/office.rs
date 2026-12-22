@@ -5,6 +5,7 @@
 
 use crate::{
     formats::{Format, Registry},
+    installed,
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
     outputs::{self, Stop},
     system,
@@ -33,7 +34,8 @@ const SETTINGS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 
 /// Where LibreOffice is, if it is installed.
 pub fn program() -> Option<PathBuf> {
-    candidates().into_iter().find(|p| p.is_file())
+    let on_path = || installed::find("soffice").or_else(|| installed::find("libreoffice"));
+    candidates().into_iter().find(|p| p.is_file()).or_else(on_path)
 }
 
 #[cfg(windows)]

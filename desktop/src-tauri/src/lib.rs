@@ -6,6 +6,7 @@ mod compress_tools;
 mod formats;
 mod fs;
 mod image_tools;
+mod installed;
 mod jobs;
 mod media;
 mod media_tools;
@@ -393,6 +394,19 @@ fn convert_media(
     app.jobs.submit(Box::new(MediaTask { sources, kind, settings, shrink: false, trash }))
 }
 
+#[derive(Serialize)]
+struct Engines {
+    ffmpeg: installed::Engine,
+    tesseract: installed::Engine,
+    libreoffice: Option<PathBuf>,
+}
+
+/// What Settings shows about the programs FileKit works with, looked up every time.
+#[tauri::command(async)]
+fn engines() -> Engines {
+    Engines { ffmpeg: media::engine(), tesseract: ocr::engine(), libreoffice: office::program() }
+}
+
 /// Where LibreOffice is; looked up every time, because it may have been installed just now.
 #[tauri::command(async)]
 fn find_libreoffice() -> Option<PathBuf> {
@@ -572,6 +586,7 @@ pub fn run() {
             media_length,
             convert_media,
             find_libreoffice,
+            engines,
             get_libreoffice,
             office_to_pdf,
             office_targets,

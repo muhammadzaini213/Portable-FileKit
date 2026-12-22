@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "filekit"
-version = "1.17.0"
+version = "1.15.0"
 dependencies = [
  "base64 0.22.1",
  "bzip2",

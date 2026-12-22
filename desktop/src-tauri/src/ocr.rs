@@ -8,6 +8,7 @@
 
 use crate::{
     formats::Registry,
+    installed,
     jobs::{Cancelled, JobContext, JobError, JobResult, Progress, Task},
     outputs::{self, Stop},
     pdf::{self, Pick, Scale, Source},
@@ -72,13 +73,30 @@ fn near_app(name: &str) -> Option<PathBuf> {
     folders.map(|dir| dir.join(name)).find(|p| p.exists())
 }
 
-fn program() -> Result<PathBuf, Stop> {
-    near_app(&format!("filekit-tesseract{}", env::consts::EXE_SUFFIX)).ok_or(Stop::code("ocr_engine"))
+fn bundled() -> Option<PathBuf> {
+    near_app(&format!("filekit-tesseract{}", env::consts::EXE_SUFFIX))
 }
 
+/// For Settings: FileKit's own tesseract, and one installed on the computer.
+pub fn engine() -> installed::Engine {
+    installed::Engine { bundled: bundled().is_some(), installed: installed::find("tesseract") }
+}
+
+/// FileKit's own tesseract, or else an installed one. Tests use only the bundled one.
+fn program() -> Result<PathBuf, Stop> {
+    let theirs = || if cfg!(test) { None } else { installed::find("tesseract") };
+    bundled().or_else(theirs).ok_or(Stop::code("ocr_engine"))
+}
+
+/// FileKit's own models, or else those of an installed tesseract.
 fn models() -> Result<PathBuf, Stop> {
-    let found = MODELS.get().filter(|dir| dir.join("eng.traineddata").is_file()).cloned();
-    found.or_else(|| near_app("tessdata")).ok_or(Stop::code("ocr_engine"))
+    let has = |dir: &PathBuf| dir.join("eng.traineddata").is_file();
+    let found = MODELS.get().filter(|dir| has(dir)).cloned().or_else(|| near_app("tessdata"));
+    let theirs = || {
+        let program = installed::find("tesseract").filter(|_| !cfg!(test))?;
+        installed::tessdata_folders(&program).into_iter().find(has)
+    };
+    found.or_else(theirs).ok_or(Stop::code("ocr_engine"))
 }
 
 /// Whether OCR can run: the program and both models are there.

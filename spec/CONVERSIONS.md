@@ -53,7 +53,7 @@ either yet (#78).
 | video | audio | extract the audio track |
 | video | GIF, images | Media plugin; frames after v1.0 |
 | GIF | video | Media plugin |
-| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | desktop only, with the LibreOffice that is installed (to PDF since v1.6, within the family since v1.17); no Office on Android |
+| Office (DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, ODP) | PDF, and to each other within the same family | desktop only, with the LibreOffice that is installed (to PDF since v1.6, within the family since vX.Y); no Office on Android |
 
 **Not supported on purpose:** PDF → DOCX / XLSX / PPTX, and anything RAR.
 
