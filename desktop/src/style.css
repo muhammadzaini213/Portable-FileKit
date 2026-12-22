@@ -125,7 +125,9 @@ button.row:hover { background: var(--accent-bg); }
 .list .size { width: 80px; text-align: right; flex-shrink: 0; }
 .list .date { flex-shrink: 0; }
 .bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--accent); color: var(--on-accent); border-radius: 14px; }
-.bar strong { flex: 1; }
+.bar strong { flex: 1 0 auto; }
+/* Many tools go on a second row, so that none is cut off. */
+.bar-tools { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .bar .icon-btn { color: var(--on-accent); }
 .bar .icon-btn:hover:not(:disabled) { background: rgba(0, 0, 0, .12); color: var(--on-accent); }
 .btn.on-gold { background: var(--on-accent); border-color: var(--on-accent); color: var(--accent); font-weight: 700; }

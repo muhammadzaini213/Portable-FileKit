@@ -188,6 +188,11 @@ gone "$docs/a letter (converted).pdf" || fail "a PDF without LibreOffice"
 ln -s "$office" "$work/bin/soffice"
 keys Return; wait=60 check "Office to PDF" has_text "$docs/a letter (converted).pdf" Hello
 shot 06pb-office-result
+# Between Office formats: the letter becomes OpenDocument text, the first format on offer.
+in_zip() { [[ -s $1 ]] && 7z x -so "$1" "$2" 2>/dev/null | grep -q "$3"; }
+keys F5; sleep 1.5; tool 2 3; shot 06pba-office-convert # report, a letter (converted).pdf, a letter.docx
+keys Return; wait=60 check "Word to OpenDocument" in_zip "$docs/a letter (converted).odt" content.xml Hello
+keys F5; sleep 1.5; shot 06pbb-office-converted
 keys BackSpace; sleep 1
 
 # OCR in a folder of its own: a picture of words becomes a PDF that pdftotext can read, and a TXT.
@@ -391,6 +396,9 @@ keys Escape; keys ctrl+l; typed "$music"; keys Return; sleep 1.5; keys Escape
 tool 7 3; shot 13d-frames-dark-id # clip (frames), clip (frames) (2), clip (audio).m4a, clip (clean).mp4, … clip.mp4
 keys Escape; keys ctrl+l; typed "$show"; keys Return; sleep 1.5; keys Escape
 keys ctrl+a; tool 0 7; shot 13e-slideshow-dark-id # clip 0001 (slideshow).mp4, clip 0001.jpg …: … audio, video, frames, slideshow
+keys Escape; keys ctrl+l; typed "$docs"; keys Return; sleep 1.5; keys Escape
+# Codes, Marks, Pages, report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
+click 500 160; tool 7 3; shot 13i-office-convert-dark-id
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 keys ctrl+l; typed "$paper"; keys Return; sleep 1.5
 click 500 160; tool 2 8; sleep 2; shot 13f-scan-dark-id # table (scan) (2).pdf, table (scan).pdf, table.jpg

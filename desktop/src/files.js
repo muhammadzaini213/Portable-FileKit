@@ -176,11 +176,12 @@ function showSelection() {
     ui.bar.replaceChildren(
       iconButton("close", t("close"), () => select([])),
       el("strong", {}, t("selected", n)),
-      ...tools().map(([image, label, run]) => iconButton(image, label, run)),
-      iconButton("copy", t("copy"), () => pick(false)),
-      iconButton("move", t("move"), () => pick(true)),
-      iconButton("edit", t("rename"), rename),
-      iconButton("delete", t("delete"), remove));
+      el("div", { class: "bar-tools" },
+        ...tools().map(([image, label, run]) => iconButton(image, label, run)),
+        iconButton("copy", t("copy"), () => pick(false)),
+        iconButton("move", t("move"), () => pick(true)),
+        iconButton("edit", t("rename"), rename),
+        iconButton("delete", t("delete"), remove)));
   }
 }
 

@@ -52,7 +52,7 @@
 
 **Frames and slideshows:** export frames from many videos at once — one every few seconds, a number spread evenly, or every frame of a part — as PNG or JPG into a folder "name (frames)" next to each video. Or turn pictures into a slideshow video: put them in order (by name, by date, reversed or by hand), choose the seconds per picture, 1920 × 1080, 1280 × 720, upright 1080 × 1920 or square, whole picture or filling the frame, MP4 (H.264) or WebM (VP9), and add a song selected together with the pictures; it is cut to the length of the show. Android uses its own MediaMetadataRetriever and MediaCodec (WebM sound needs Android 10); the desktop uses its bundled ffmpeg.
 
-**Office to PDF (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF with the LibreOffice installed on the computer — on a copy, with macros off, and without fetching linked pictures.
+**Office files (desktop):** turns Word, Excel, PowerPoint, OpenDocument, RTF and CSV files into PDF, or into another format of the same kind — DOCX ↔ DOC ↔ ODT ↔ RTF, XLSX ↔ XLS ↔ ODS ↔ CSV, PPTX ↔ PPT ↔ ODP — many at once, with the LibreOffice installed on the computer: on a copy, with macros off, and without fetching linked pictures. Office files are only converted, never edited; there is no Office on Android.
 
 **Page numbers and watermarks:** number the pages of many PDFs at once (six positions; `1`, `1 / N` or `Page 1 of N`; start number, size, margin, and a cover without a number), or put a watermark of text (size, opacity, diagonal or flat, five colours, all pages or a range) or of a picture chosen with the PDFs across them. Links, bookmarks and form fields stay.
 
@@ -97,7 +97,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 |---|---|
 | [CONVERSIONS.md](spec/CONVERSIONS.md) | format graph, path planning, jobs |
 | [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
-| [PLUGINS.md](spec/PLUGINS.md) | Media, Office, OCR as separate packages |
+| [PLUGINS.md](spec/PLUGINS.md) | Media and OCR as separate Android packages; the engines of the desktop app |
 | [SCANNER.md](spec/SCANNER.md) | document scanner: finding the page, straightening, colour |
 | [CODES.md](spec/CODES.md) | QR codes and barcodes: formats, contents, checks, reading |
 | [formats.json](spec/formats.json) | draft format and converter registry |
