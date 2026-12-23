@@ -367,10 +367,13 @@ def cancel():
         tap(L["cancel_job"])
     except LookupError:
         return print("the video was done before it could be cancelled", flush=True)
-    time.sleep(3)
-    if any(t.startswith(L["job_outputs"]) or L["close"].lower() == t.lower() for t, _ in nodes()):
+    if any(L["close"].lower() == t.lower() for t, _ in nodes()):
         return print("the video was done just before it could be cancelled", flush=True)
-    time.sleep(1); shot("cancelled"); said(L["state_cancelled"]); print("cancelled", flush=True)
+    began = time.time()
+    while time.time() - began < 60 and not (state := ended()):
+        time.sleep(2)
+    shot("cancelled")
+    print("cancelled" if state == "cancelled" else f"FAILED cancel: {state}", flush=True)
 
 
 def permission():
@@ -426,37 +429,46 @@ def old_audio():
     pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
 
 
+def ended():
+    """How the newest job in the open history ended, or nothing while it runs."""
+    try:
+        texts = [t for t, _ in nodes()]
+    except LookupError:  # no dump while a progress bar moves
+        return ""
+    if any(plain(t) == plain(L["cancel_job"]) for t in texts):
+        return ""
+    for t in texts:
+        for state in ("done", "failed", "cancelled"):
+            if plain(t).startswith(plain(L["state_" + state])):
+                return state
+    return ""
+
+
 def job(files, menu, button, name, first=()):
-    """Runs a tool and waits for its file. A phone may refuse a video, but then FileKit has to say why."""
+    """Runs a tool to its end. A phone may refuse a video, but then FileKit has to say why."""
     sh("logcat -c")
     before = sh(f"ls {DIR}").split("\n")
     pick(*files, menu=menu)
     for label in first:
         tap(L[label])
     tap(L[button], last=True)
-    for _ in range(60):
-        time.sleep(2)
-        if new := [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]:
-            made(new[0])
-            size = ""
-            while size != (size := sh(f"ls -l {shlex.quote(DIR + '/' + new[0])}")):
-                time.sleep(5)  # a folder fills up one by one
-            start(); tap(L["history"])
-            ends = [L[f"state_{x}"] for x in ("done", "failed", "cancelled")]
-            state = next(t for t, _ in nodes() if any(plain(t).startswith(plain(e)) for e in ends))
-            sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
-            if not plain(state).startswith(plain(L["state_done"])):
-                raise LookupError(f"a good end of {name}: {state}")
-            return print(f"done {name}", flush=True)
-    log = [x for x in sh("logcat -d -v brief").splitlines()
-           if re.search(r"mediaserver|codec|omx|soft|encoder|gralloc|graphic|stagefright|muxer|extractor|F/libc|I/DEBUG|AndroidRuntime", x, re.I)
-           and "glUtils" not in x and "Rejecting" not in x]
-    start(); tap(L["history"]); shot(f"refused-{name}")
-    tap(L["state_failed"], prefix=True)
+    tap(L["history"])
+    began = time.time()
+    while time.time() - began < 420 and not (state := ended()):
+        time.sleep(3)
+    shot(f"{state or 'running'}-{name}")
+    (out / f"{name}.log.txt").write_text(sh("logcat -d -v threadtime"))
+    new = [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]
+    if state == "done" and new:
+        made(new[0])
+        sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
+        return print(f"done {name} in {time.time() - began:.0f} s", flush=True)
+    if state:
+        tap(L["state_" + state], prefix=True)
     text = " / ".join(t for t, _ in nodes() if t)
     if plain(L["job_error_media_unsupported"]) in plain(text):
-        return print(f"refused {name}: this emulator has no encoder for it\n" + "\n".join(log[:60]), flush=True)
-    print(f"FAILED job {name}:", text, "\n" + "\n".join(log[:50]), flush=True)
+        return print(f"refused {name}: this emulator has no encoder for it", flush=True)
+    print(f"FAILED job {name}:", state, text, flush=True)
 
 
 def old_video():
