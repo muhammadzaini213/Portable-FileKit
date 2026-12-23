@@ -6,6 +6,7 @@ The emulator (1080x2400) needs FileKit and its plugins installed and file access
 workflow "Guide screenshots" sets one up. Only the folder Download/Trip and FileKit's own data on
 the emulator are touched. PEER is the other device of a transfer (desktop/wlan/examples/peer.rs)."""
 
+import math
 import os
 import re
 import shlex
@@ -85,6 +86,7 @@ def write(text):
 def fill_in(hint, text):
     tap(hint, prefix=True)
     write(text)
+    pos(text)  # all of it arrived
 
 
 def shot(name):
@@ -94,7 +96,7 @@ def shot(name):
 
 
 def start():
-    sh(f"am force-stop {APP}; am start -W -n {APP}/.MainActivity")
+    sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}; am start -W -n {APP}/.MainActivity")
     time.sleep(1)
 
 
@@ -216,7 +218,7 @@ def trash():
 
 def rename_many():
     pick("clouds.jpg", "provence.jpg", "monument-valley.jpg", menu="rename")
-    fill_in(L["rename_name_hint"], "Holiday"); time.sleep(1); shot("rename_many")
+    fill_in(L["rename_name_hint"], "Holiday"); tap(L["rename_number"]); time.sleep(1); shot("rename_many")
 
 
 def folders():
@@ -242,7 +244,14 @@ def redact():
 
 
 def sign():
-    pick("letter.pdf", menu="tool_sign_pdf"); time.sleep(1); shot("sign")
+    pick("letter.pdf", menu="tool_sign_pdf"); time.sleep(1)
+    x, y = pos(L["sign_draw"].upper())
+    # a signature: loops that get smaller, and a line under them
+    path = [(300 + i * 7, y + 170 - 80 * math.exp(-i / 40) * math.sin(i / 3.2)) for i in range(70)]
+    path += [(790 - i * 15, y + 235 + i % 3) for i in range(30)]
+    events = ["DOWN"] + ["MOVE"] * (len(path) - 2) + ["UP"]
+    sh("; ".join(f"input motionevent {e} {int(px)} {int(py)}" for e, (px, py) in zip(events, path)))
+    time.sleep(1); shot("sign")
 
 
 def ocr():

@@ -1,5 +1,6 @@
-# The Android screenshots of the user guide (docs/user-guide/source), in both languages: the released
-# FileKit and its plugins run on an emulator, and a program on the runner sends it files.
+# The Android screenshots of the user guide (docs/user-guide/source), in both languages: FileKit and
+# its plugins, built here, run on an emulator, and a program on the runner sends it files. This is
+# also the only check that uses the app like a person does: a screen that is not reached fails it.
 # The pictures are kept as artifacts; build.py puts them into the PDFs.
 name: Guide screenshots
 
@@ -7,6 +8,10 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "android/src/**"
+      - "android/res/**"
+      - "plugins/viewer/**"
+      - "plugins/transfer/**"
       - "docs/user-guide/source/shots.py"
       - "docs/user-guide/source/sample_data.py"
       - ".github/workflows/guide.yml"
@@ -19,7 +24,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  apps:
+    name: FileKit and its plugins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # The same versions as mise.toml.
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Built by android.yml, as a rule.
+      - id: ocr
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: plugins/ocr/native/out
+          key: ocr-native-${{ hashFiles('plugins/ocr/native/build-tesseract.sh') }}
+      - id: media
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: plugins/media/native/out
+          key: media-native-${{ hashFiles('plugins/media/native/build-ffmpeg.sh') }}
+      - if: steps.ocr.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" plugins/ocr/native/build-tesseract.sh
+      - if: steps.media.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" plugins/media/native/build-ffmpeg.sh
+      - name: JDK, Kotlin and the Android SDK
+        run: |
+          zip="$RUNNER_TEMP/kotlin.zip"
+          curl -fsSL --retry 3 -o "$zip" "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          echo "$KOTLIN_SHA256  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          for part in "build-tools;34.0.0" "platforms;android-34"; do
+            [[ -d "$ANDROID_HOME/${part/;//}" ]] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$part" > /dev/null
+          done
+      - name: Build, all with one throwaway key
+        run: |
+          android/build.sh
+          mkdir apks && cp android/build/FileKit-debug.apk apks/FileKit.apk
+          for plugin in media ocr viewer transfer; do plugins/build-plugin.sh "plugins/$plugin"; cp "plugins/$plugin"/build/FileKit-*.apk apks/; done
+          ls -l apks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide-apks
+          path: apks
+          retention-days: 3
+
   shots:
+    needs: apps
     name: Screenshots, ${{ matrix.lang }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -34,10 +92,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The released apps
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir "$RUNNER_TEMP/apks"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guide-apks
+          path: ${{ runner.temp }}/apks
       - name: Sample files
         timeout-minutes: 15
         run: |
