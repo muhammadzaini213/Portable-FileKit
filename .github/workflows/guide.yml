@@ -1,0 +1,156 @@
+# The Android screenshots of the user guide (docs/user-guide/source), in both languages: FileKit and
+# its plugins, built here, run on an emulator, and a program on the runner sends it files. This is
+# also the only check that uses the app like a person does: a screen that is not reached fails it.
+# The pictures are kept as artifacts; build.py puts them into the PDFs.
+name: Guide screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "android/src/**"
+      - "android/res/**"
+      - "plugins/viewer/**"
+      - "plugins/transfer/**"
+      - "docs/user-guide/source/shots.py"
+      - "docs/user-guide/source/sample_data.py"
+      - ".github/workflows/guide.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    name: FileKit and its plugins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # The same versions as mise.toml.
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Built by android.yml, as a rule.
+      - id: ocr
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: plugins/ocr/native/out
+          key: ocr-native-${{ hashFiles('plugins/ocr/native/build-tesseract.sh') }}
+      - id: media
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: plugins/media/native/out
+          key: media-native-${{ hashFiles('plugins/media/native/build-ffmpeg.sh') }}
+      - if: steps.ocr.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" plugins/ocr/native/build-tesseract.sh
+      - if: steps.media.outputs.cache-hit != 'true'
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" plugins/media/native/build-ffmpeg.sh
+      - name: JDK, Kotlin and the Android SDK
+        run: |
+          zip="$RUNNER_TEMP/kotlin.zip"
+          curl -fsSL --retry 3 -o "$zip" "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          echo "$KOTLIN_SHA256  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          for part in "build-tools;34.0.0" "platforms;android-34"; do
+            [[ -d "$ANDROID_HOME/${part/;//}" ]] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$part" > /dev/null
+          done
+      - name: Build, all with one throwaway key
+        run: |
+          android/build.sh
+          mkdir apks && cp android/build/FileKit-debug.apk apks/FileKit.apk
+          for plugin in media ocr viewer transfer; do plugins/build-plugin.sh "plugins/$plugin"; cp "plugins/$plugin"/build/FileKit-*.apk apks/; done
+          ls -l apks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide-apks
+          path: apks
+          retention-days: 3
+
+  shots:
+    needs: apps
+    name: Screenshots, ${{ matrix.lang }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, id]
+    env:
+      IMAGE: system-images;android-34;google_apis;x86_64
+      APP: id.filekit.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guide-apks
+          path: ${{ runner.temp }}/apks
+      - name: Sample files
+        timeout-minutes: 15
+        run: |
+          .github/apt-install.sh --no-install-recommends ubuntu-wallpapers-noble python3-reportlab python3-pil poppler-utils ffmpeg
+          mkdir "$RUNNER_TEMP/sample" && cd "$RUNNER_TEMP/sample"
+          /usr/bin/python3 "$GITHUB_WORKSPACE/docs/user-guide/source/sample_data.py"
+          ls -lR data
+      - name: The other device of a transfer
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cargo build --locked --release --example peer --manifest-path desktop/wlan/Cargo.toml
+      - name: Emulator
+        timeout-minutes: 20
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" platform-tools emulator "$IMAGE" > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd" PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd --name guide --package "$IMAGE" --device pixel_6
+          sed -i '/^hw.keyboard/d' "$ANDROID_AVD_HOME/guide.avd/config.ini" && echo "hw.keyboard=yes" >> "$ANDROID_AVD_HOME/guide.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd guide -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 600 adb wait-for-device
+          timeout 600 bash -c 'until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'
+          adb shell settings put global hide_error_dialogs 1
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb shell wm size; adb shell wm density
+      - name: Screenshots
+        timeout-minutes: 35
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+          PEER: desktop/wlan/target/release/examples/peer
+        run: |
+          apks="$RUNNER_TEMP/apks"; data="$RUNNER_TEMP/sample/data"; out="$RUNNER_TEMP/shots"
+          export PEER="$PWD/$PEER"
+          shots() { python3 docs/user-guide/source/shots.py "$LANG_CODE" "$out" "$data" "$@" 2>&1 | tee -a shots.log; }
+          access() { adb shell appops set "$APP" MANAGE_EXTERNAL_STORAGE "$1"; }
+          adb install "$apks/FileKit.apk"
+          adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
+          access allow; shots light locked
+          access deny; shots light permission
+          access allow
+          for plugin in Media OCR Viewer Transfer; do adb install "$apks/FileKit-$plugin.apk"; done
+          shots light
+          ! grep FAILED shots.log
+      - name: What the emulator said
+        if: failure()
+        run: |
+          tail -30 "$RUNNER_TEMP/emulator.log"
+          adb logcat -d -b crash | tail -60
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: guide-${{ matrix.lang }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
