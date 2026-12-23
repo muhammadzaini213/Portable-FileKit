@@ -84,6 +84,9 @@ class Registry(
         /** Engines this build can run. Grows with each milestone. */
         val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer", "zip", "commons-compress", "mediacodec", "pcm-writer", "heif")
 
+        /** Steps with a screen of their own (options of the edge): Convert cannot run them and does not offer them. */
+        private val TOOLS = setOf("frames", "slideshow")
+
         @Volatile private var base: Registry? = null
         @Volatile private var cached: Registry? = null
 
@@ -147,7 +150,7 @@ class Registry(
             val extra = root.getJSONArray("edges")
             for (i in 0 until extra.length()) {
                 val e = extra.getJSONObject(i)
-                if (!usable(e)) continue
+                if (!usable(e) || e.optString("options") in TOOLS) continue
                 edges += Edge(
                     from = e.getString("from"),
                     to = e.getString("to"),

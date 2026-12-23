@@ -184,6 +184,8 @@ def select():
 
 def convert():
     pick("clouds.jpg", "provence.jpg"); tap(L["convert"]); shot("convert")
+    if wrong := [t for t, _ in nodes() if t.split(" ")[0] in ("MP4", "AAC", "WAV", "MP3")]:
+        raise LookupError(f"only formats for pictures, but {wrong}")
     tap("PNG")
     shot("convert_warn")
 
