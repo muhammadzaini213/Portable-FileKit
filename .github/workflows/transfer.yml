@@ -1,0 +1,69 @@
+# The transfer protocol (spec/TRANSFER.md): the desktop side on every system, the Android side on
+# the JVM, and files between the two in both directions.
+name: Transfer
+
+on:
+  push:
+    paths:
+      - "desktop/wlan/**"
+      - "plugins/transfer/**"
+      - "android/tests/transfer/**"
+      - ".github/workflows/transfer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transfer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Desktop side, ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop/wlan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  both:
+    name: Android and desktop together
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # The same versions as mise.toml.
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: JDK and Kotlin
+        run: |
+          zip="$RUNNER_TEMP/kotlin.zip"
+          curl -fsSL --retry 3 -o "$zip" "https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          echo "$KOTLIN_SHA256  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Desktop side
+        working-directory: desktop/wlan
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cargo build --locked --release --example peer
+      - run: android/tests/transfer/run.sh desktop/wlan/target/release/examples/peer
