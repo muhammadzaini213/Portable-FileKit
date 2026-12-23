@@ -75,7 +75,7 @@ class FilesProvider : ContentProvider() {
     }
 
     companion object {
-        private const val AUTHORITY = "id.filekit.app.files"
+        const val AUTHORITY = "id.filekit.app.files"
 
         fun uriFor(file: File): Uri = Uri.Builder()
             .scheme("content")

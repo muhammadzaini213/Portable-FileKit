@@ -14,6 +14,8 @@ import android.widget.TextView
 import id.filekit.app.R
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
+import id.filekit.app.core.books.Book
+import id.filekit.app.core.books.Books
 import id.filekit.app.core.formatSize
 import id.filekit.app.core.jobs.JobEngine
 import java.io.File
@@ -26,6 +28,7 @@ class HomeView(
 ) : ScrollView(context) {
 
     private val recentBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private val bookBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val jobsBox = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     init {
@@ -35,6 +38,7 @@ class HomeView(
             // Bottom padding leaves room for the "+" button.
             setPadding(context.dp(16), 0, context.dp(16), context.dp(96))
             addView(jobsBox)
+            addView(bookBox)
             addView(context.sectionLabel(context.getString(R.string.tools)))
             addView(toolGrid())
             addView(context.sectionLabel(context.getString(R.string.recent)))
@@ -59,6 +63,17 @@ class HomeView(
             }
             card.bind(job)
         }
+    }
+
+    /** The book that was read last, above the tools; nothing before the first one. */
+    fun showBook(books: Books, onOpen: (Book) -> Unit) {
+        bookBox.removeAllViews()
+        val book = books.list().firstOrNull() ?: return
+        bookBox.addView(context.sectionLabel(context.getString(R.string.tool_books)))
+        bookBox.addView(context.bookRow(books, book, onOpen = { onOpen(book) }).apply {
+            background = context.cardBackground()
+            clipToOutline = true
+        })
     }
 
     fun showRecents(files: List<File>) {

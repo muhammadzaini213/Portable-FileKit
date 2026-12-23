@@ -10,8 +10,8 @@ plays: it never changes a file.
 | Controls | zoom up to 8×, move, turn (not saved) | play, pause, position, ±10 s, speed 0.5–2× | the same, and full screen |
 | Neighbours | the other pictures of the folder, in its order | the next song follows by itself | the other films, by hand |
 
-- **What opens:** the kinds `image`, `audio` and `video` of [formats.json](formats.json). Every other
-  file opens in another app, as before.
+- **What opens:** the kinds `image`, `audio` and `video` of [formats.json](formats.json). On Android,
+  PDFs open in the [reader](READER.md). Every other file opens in another app, as before.
 - **Open with another app** is in the viewer and in the menu of the file.
 - **A file that cannot be shown** gets a message and that same button. There is no conversion behind
   the user's back.
@@ -30,6 +30,10 @@ another app as before, and the menu of the file offers the plugin ("View in File
 - **Files:** FileKit sends `content://` URIs in the intent's `ClipData` with a read grant that ends
   with the screen: the picked file and up to 100 of the same kind before and after it. More would not
   fit in one message between apps. Language and theme of FileKit come along.
+- **From other apps** (since `v1.25.0`, [#137](https://github.com/muhammadzaini213/Portable-FileKit/issues/137)):
+  Android offers FileKit under "Open with" for pictures, audio, video and PDFs. The screen behind it
+  (`OpenActivity`) only passes the file on, and gives nothing back to the other app. If the file lies in the
+  shared storage, its neighbours come along; private files of apps are never opened by their path.
 - **Sound** pauses for a call, when the headphones are pulled out, and when the screen is left; with
   the phone's screen off a song goes on to its end. Playing in the background needs a permission,
   and a plugin with a permission would get an icon in the app drawer.
@@ -59,6 +63,7 @@ The web view shows and plays; [`viewer.rs`](../desktop/src-tauri/src/viewer.rs) 
   goes on to the next, a film that shows its picture, damaged files.
 - `android/tests/jvm`: which neighbours go along. CI builds the plugin and checks its key, that it
   asks for no permission, has no launcher entry, and that its screen is protected.
+- `shots.py` on the emulators opens a picture, a song, a film and a PDF the way another app does.
 
 ## Not planned
 

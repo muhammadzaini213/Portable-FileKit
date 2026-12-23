@@ -107,7 +107,7 @@ object PdfRender {
         }
     }.getOrNull()
 
-    private fun open(pdf: File): PdfRenderer {
+    internal fun open(pdf: File): PdfRenderer {
         val pfd = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
         return try {
             PdfRenderer(pfd)

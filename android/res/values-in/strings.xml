@@ -538,7 +538,7 @@
     <string name="job_error_plugin_failed">plugin tidak bisa menyelesaikan (%1$s)</string>
     <string name="settings_privacy">Privasi</string>
     <string name="clear_data">Hapus semua data FileKit</string>
-    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
+    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, posisi baca, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
     <plurals name="clear_data_history">
         <item quantity="one">%1$d riwayat</item>
         <item quantity="other">%1$d riwayat</item>
@@ -548,7 +548,7 @@
         <item quantity="other">%1$d file (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Hapus semua data FileKit?</string>
-    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
+    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, posisi baca, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
     <string name="clear_data_busy">Tunggu sampai tugas yang berjalan selesai.</string>
@@ -1055,4 +1055,19 @@
     <string name="needs_android">Butuh Android %1$s atau lebih baru.</string>
     <string name="video_needs_android">Membuat video butuh Android 8.0 atau lebih baru. Mengambil suara atau gambar dari video bisa di sini.</string>
     <string name="archive_needs_android">7Z, TAR, GZ, dan BZ2 butuh Android 8.0 atau lebih baru. ZIP bisa dipakai di sini.</string>
+    <string name="tool_books">Lanjut baca</string>
+    <string name="books_empty">Ketuk PDF di File untuk membacanya. Lain kali PDF itu terbuka di halaman terakhir yang kamu baca.</string>
+    <string name="book_page">Halaman %1$d dari %2$d</string>
+    <string name="book_place">%1$d / %2$d</string>
+    <string name="book_page_broken">Halaman %1$d tidak bisa ditampilkan.</string>
+    <string name="book_go_to">Ke halaman</string>
+    <string name="book_go">Buka</string>
+    <string name="book_remove">Hapus dari daftar</string>
+    <string name="book_remove_confirm">Hapus “%1$s” dari daftar? FileKit akan lupa halaman terakhirnya. Filenya tetap ada.</string>
+    <string name="book_locked">PDF ini butuh kata sandi. Buat salinan tanpa kata sandi lewat ⋮ › Buka kunci PDF di File, lalu baca salinannya.</string>
+    <string name="book_broken">PDF ini rusak, jadi FileKit tidak bisa menampilkannya.</string>
+    <string name="book_gone">Buku ini sudah tidak ada di ponsel. Kalau dikembalikan, buku terbuka di halaman terakhir yang kamu baca.</string>
+    <string name="open_with_other">Buka dengan aplikasi lain</string>
+    <string name="open_failed">FileKit tidak bisa membuka file ini.</string>
+    <string name="open_needs_viewer">FileKit butuh plugin Viewer untuk ini</string>
 </resources>

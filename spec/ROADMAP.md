@@ -116,6 +116,7 @@ tools come to both platforms together:
 | `v1.23.0` | send and receive files between devices on the same network, encrypted: Transfer plugin on Android, built into desktop ([TRANSFER.md](TRANSFER.md)) | #119 |
 | `v1.24.0` | Android 5 to 7; what needs a newer Android says so | #129 |
 | `v1.24.1` | the app icon fills the shape of the launcher | #134 |
+| `v1.25.0` | Android: read PDF books and go on at the last page ([READER.md](READER.md)); FileKit under "Open with" of other apps | #136 #137 |
 
 ## Out of scope
 

@@ -345,6 +345,77 @@ def viewer():
     folder(); tap("voice-note.wav"); time.sleep(3); shot("viewer_audio")
 
 
+def reads(page, pages):
+    """The reader shows this page, and says so."""
+    want = plain(fill(L["book_page"], page, pages))
+    for _ in range(8):
+        texts = [plain(t) for t, _ in nodes()]
+        if want in texts:
+            return print("reads page", page, flush=True)
+        time.sleep(1)
+    raise LookupError(f"page {page} of {pages}; there is {texts}")
+
+
+def reader():
+    """Reads, is killed, and goes on at the same page, also after the book got another name and folder."""
+    folder(); tap("trip-report.pdf"); reads(1, 5); shot("reader")
+    sh("input swipe 900 1200 150 1200 150"); reads(2, 5)
+    sh("input tap 1000 1200"); reads(3, 5)
+    sh("input swipe 150 1200 900 1200 150"); reads(2, 5)
+    sh("input swipe 900 1200 150 1200 150"); reads(3, 5); time.sleep(1); shot("reader_page")
+    sh(f"am force-stop {APP}")
+    start(); said(fill(L["book_page"], 3, 5)); shot("home_book")
+    sh(f"mkdir -p {DIR}/Shelf && mv {DIR}/trip-report.pdf '{DIR}/Shelf/A new name.pdf'")
+    try:
+        tap(fill(L["book_page"], 3, 5)); reads(3, 5)
+        sh("input tap 540 1200"); time.sleep(1); tap("3 / 5"); time.sleep(1); shot("reader_go"); write("5"); tap(L["book_go"]); reads(5, 5); shot("reader_bars")
+        sh("input tap 540 700; input tap 540 700"); time.sleep(2.5); shot("reader_zoom")
+        folder(); tap("Shelf"); tap("A new name.pdf"); reads(5, 5)
+    finally:
+        sh(f"mv '{DIR}/Shelf/A new name.pdf' {DIR}/trip-report.pdf; rm -r {DIR}/Shelf")
+    folder(); tap("budget.pdf"); reads(1, 2)
+    start(); tile(L["tool_books"]); time.sleep(1); said("budget"); shot("books")
+
+
+def reader_problems():
+    """A damaged book and one with a password: a message, not a crash."""
+    with tempfile.TemporaryDirectory() as there:
+        from reportlab.lib import pdfencrypt
+        from reportlab.pdfgen import canvas
+        locked = canvas.Canvas(there + "/a locked book.pdf", encrypt=pdfencrypt.StandardEncryption("secret", canPrint=0))
+        locked.drawString(100, 700, "secret"); locked.save()
+        Path(there, "a damaged book.pdf").write_bytes((data / "budget.pdf").read_bytes()[:900])
+        for name, text in ("a damaged book.pdf", "book_broken"), ("a locked book.pdf", "book_locked"):
+            adb("push", f"{there}/{name}", DIR + "/")
+            folder(); tap(name); time.sleep(2); said(L[text]); shot("reader_" + text[5:])
+            sh(f"rm '{DIR}/{name}'")
+
+
+def open_from():
+    """What another app does when it opens a file: FileKit is offered, and shows it."""
+    for kind, name, screen in (("image/jpeg", "clouds.jpg", "ViewerActivity"), ("audio/x-wav", "voice-note.wav", "ViewerActivity"),
+                               ("video/mp4", "valley-walk.mp4", "ViewerActivity"), ("application/pdf", "budget.pdf", "ReaderActivity")):
+        sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}; logcat -c")
+        if API >= 26 and "OpenActivity" not in (offered := sh(f"cmd package query-activities -a android.intent.action.VIEW -c android.intent.category.DEFAULT -d content://media/1 -t {kind}")):
+            raise LookupError(f"FileKit among the apps for {kind}: {offered[-600:]}")
+        sh(f"am start -W -a android.intent.action.VIEW -d file://{DIR}/{name} -t {kind} -n {APP}/.OpenActivity"); time.sleep(3)
+        top = sh("dumpsys activity activities | grep -E 'ResumedActivity|mFocusedActivity'")
+        if screen not in top:
+            raise LookupError(f"{screen} for {name}: {top}")
+        print("opened", name, flush=True)
+    shot("open_from")
+    if API < 30:  # a file that adb brought is in the media store at once only since Android 11
+        return
+    rows = sh("content query --uri content://media/external/images/media --projection _id:_data")
+    hit = re.search(r"_id=(\d+), _data=\S*/Trip/clouds.jpg", rows)
+    if not hit:
+        raise LookupError(f"clouds.jpg in the media store: {rows[-400:]}")
+    sh(f"am force-stop {APP}.plugin.viewer; am start -W -a android.intent.action.VIEW -d content://media/external/images/media/{hit[1]} -t image/jpeg -n {APP}/.OpenActivity")
+    time.sleep(3); said("clouds.jpg")
+    sh("input swipe 900 1200 150 1200 100"); time.sleep(2); said("monument-valley.jpg")
+    print("opened from the gallery, with its neighbours", flush=True)
+
+
 def transfer():
     """Shows a code, then takes three real files from another program over the emulator's network."""
     pick("clouds.jpg", "trip-report.pdf", menu="transfer_send"); shot("transfer_send")
@@ -544,7 +615,7 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher, open_from, reader_problems, reader]
 if API < 26:  # OCR and Media cannot be installed there
     SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel, launcher)]
 

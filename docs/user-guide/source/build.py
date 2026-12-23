@@ -98,17 +98,17 @@ mk.setup(
     series=t("Offline file tools", "Alat file offline"),
     tagline=t(["Convert, compress and edit your files", "on your own device, without the internet"],
               ["Mengonversi, mengompres, dan mengedit file", "di perangkat sendiri, tanpa internet"]),
-    edition="2.1", date=t("December 2026", "Desember 2026"),
+    edition="2.2", date=t("December 2026", "Desember 2026"),
     url="muhammadzaini213.github.io/Portable-FileKit", author="Muhammad Zaini",
     subject=t("User Guide for Portable FileKit", "Panduan Pengguna Portable FileKit"))
 
 mk.CFG["work"] = work  # annotated figures: one folder per language, or the two books mix them up
 
 story = mk.cover_and_front_matter(imprint=[
-    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.1, December 2026",
-      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.1, Desember 2026"),
-    t(f"This edition describes FileKit {VERSION} for Android with its four plugins, and for Windows, macOS and Linux in chapter 15. New since edition 1.0: tools for folders and mixed selections, renaming many files, page numbers, watermarks, redaction, signatures, frames, slideshows, the document scanner, text recognition, QR codes and barcodes, the viewer, sending and receiving, and the desktop application.",
-      f"Edisi ini menjelaskan FileKit {VERSION} untuk Android dengan keempat pluginnya, dan untuk Windows, macOS, dan Linux di bab 15. Yang baru sejak edisi 1.0: alat untuk folder dan pilihan campuran, ganti nama banyak file, nomor halaman, watermark, sensor, tanda tangan, frame, slideshow, pemindai dokumen, pengenalan teks, kode QR dan barcode, penampil, kirim dan terima, serta aplikasi desktop."),
+    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.2, December 2026",
+      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.2, Desember 2026"),
+    t(f"This edition describes FileKit {VERSION} for Android with its four plugins, and for Windows, macOS and Linux in chapter 15. New since edition 1.0: tools for folders and mixed selections, renaming many files, page numbers, watermarks, redaction, signatures, frames, slideshows, the document scanner, text recognition, QR codes and barcodes, the viewer, the PDF reader, sending and receiving, and the desktop application.",
+      f"Edisi ini menjelaskan FileKit {VERSION} untuk Android dengan keempat pluginnya, dan untuk Windows, macOS, dan Linux di bab 15. Yang baru sejak edisi 1.0: alat untuk folder dan pilihan campuran, ganti nama banyak file, nomor halaman, watermark, sensor, tanda tangan, frame, slideshow, pemindai dokumen, pengenalan teks, kode QR dan barcode, penampil, pembaca PDF, kirim dan terima, serta aplikasi desktop."),
     t("The screenshots show sample files. Photographs: “Monument Valley” and “Province of the South of France” by OrbiteLambda, “Clouds” by Tibor Mokánszki, licensed under CC BY-SA 4.0; resized and cropped. The camera and location shown for them are made up.",
       "Tangkapan layar memakai file contoh. Foto: “Monument Valley” dan “Province of the South of France” karya OrbiteLambda, “Clouds” karya Tibor Mokánszki, berlisensi CC BY-SA 4.0; diubah ukurannya dan dipotong. Kamera dan lokasi yang tampil pada foto itu rekaan."),
     t("FileKit is free software under the GNU General Public License, version 3.",
@@ -199,8 +199,8 @@ story += mk.chapter("3", t("Managing Files", "Mengelola File"),
                     t("The Files screen", "Layar File"))
 story += [
     mk.H2(t("Browsing", "Menjelajah")),
-    mk.P(t("Tap a folder to open it, and use the phone’s Back button to go up one level. Tap a file to open it in another application on the phone; with the Viewer plugin, pictures, audio and video open inside FileKit. The round button at the lower right makes a new folder in the current one.",
-           "Ketuk folder untuk membukanya, dan pakai tombol Kembali ponsel untuk naik satu tingkat. Ketuk file untuk membukanya di aplikasi lain; dengan plugin Viewer, gambar, audio, dan video terbuka di dalam FileKit. Tombol bundar di kanan bawah membuat folder baru di folder saat ini.")),
+    mk.P(t("Tap a folder to open it, and use the phone’s Back button to go up one level. Tap a file to open it: PDFs open in FileKit’s reader, pictures, audio and video in the Viewer plugin if it is installed, and other files in another application on the phone. The round button at the lower right makes a new folder in the current one.",
+           "Ketuk folder untuk membukanya, dan pakai tombol Kembali ponsel untuk naik satu tingkat. Ketuk file untuk membukanya: PDF terbuka di pembaca FileKit, gambar, audio, dan video di plugin Viewer kalau terpasang, dan file lain di aplikasi lain. Tombol bundar di kanan bawah membuat folder baru di folder saat ini.")),
     mk.H2F(t("Selecting files", "Memilih file"), fig(
         t("Two selected files, and the tools for them.", "Dua file dipilih, dan alat yang tersedia untuknya."), "select", "menu",
         marks=[(0, 103, 1890), (0, 475, 1890), (0, 601, 1890), (0, 726, 1890), (0, 851, 1890), (0, 976, 1890)],
@@ -248,6 +248,13 @@ story += [
     mk.P(t("With the Viewer plugin (chapter 14), tap a picture, a song or a film to open it. Swipe a picture sideways for the next one in the folder, spread two fingers to enlarge it, and use the button to turn it; the file does not change. Audio and video have a position bar, steps of 10 seconds and a speed from 0.5 to 2. Songs of a folder play one after another.",
            "Dengan plugin Viewer (bab 14), ketuk gambar, lagu, atau film untuk membukanya. Geser gambar ke samping untuk melihat gambar berikutnya di folder, renggangkan dua jari untuk memperbesar, dan pakai tombolnya untuk memutar; filenya tidak berubah. Audio dan video punya bilah posisi, lompatan 10 detik, dan kecepatan 0,5 sampai 2. Lagu di satu folder diputar bergantian.")),
     mk.P(t(f"What plays depends on the phone. If a file does not open, choose {MENU} › {U('open_with')} to use another application.", f"Yang bisa diputar bergantung pada ponsel. Kalau sebuah file tidak terbuka, pilih {MENU} › {U('open_with')} untuk memakai aplikasi lain.")),
+    mk.P(t("Other applications can show their files in FileKit too: when Android asks which application to use for a picture, a recording, a film or a PDF, choose FileKit, once or always.",
+           "Aplikasi lain juga bisa menampilkan filenya di FileKit: saat Android bertanya aplikasi mana yang dipakai untuk gambar, rekaman, film, atau PDF, pilih FileKit, sekali saja atau selalu.")),
+    mk.H2F(t("Reading a book", "Membaca buku"), fig(t("A page with the bars shown (left), and the list of books (right).", "Satu halaman dengan bilahnya (kiri), dan daftar buku (kanan)."), "reader_bars", "books", width=0.6, bottom=2340)),
+    mk.P(t("Tap a PDF to read it. Swipe sideways or tap the left or right edge to turn the page, and spread two fingers or tap twice to enlarge it. Tap the middle to show the bars: drag the slider, or tap the page number to type one.",
+           "Ketuk PDF untuk membacanya. Geser ke samping atau ketuk tepi kiri atau kanan untuk pindah halaman, dan renggangkan dua jari atau ketuk dua kali untuk memperbesar. Ketuk bagian tengah untuk menampilkan bilah: geser penggesernya, atau ketuk nomor halaman untuk mengetikkannya.")),
+    mk.P(t(f"FileKit saves the page at every turn. Next time the book opens there, even if you moved or renamed the file. The last book is at the top of the Home screen; all of them are under {U('tool_books')}.",
+           f"FileKit menyimpan halaman setiap kali kamu pindah halaman. Lain kali buku terbuka di sana, walaupun filenya sudah dipindah atau diganti nama. Buku terakhir ada di bagian atas layar Beranda; semuanya ada di {U('tool_books')}.")),
 ]
 
 # ---- 4 ---------------------------------------------------------------------------------
