@@ -380,12 +380,15 @@ def reader():
     try:
         tap(fill(L["book_page"], 3, 5)); time.sleep(2); reads(3, 5)
         tap("3 / 5"); time.sleep(1); shot("reader_go"); write("5"); tap(L["book_go"]); reads(5, 5); shot("reader_bars")
-        sh("input tap 540 700; input tap 540 700"); time.sleep(2.5); shot("reader_zoom")
+        sh("input tap 540 700 & sleep 0.12; input tap 540 700; wait"); time.sleep(2.5); shot("reader_zoom")
         folder(); tap("Shelf"); tap("A new name.pdf"); reads(5, 5)
     finally:
         sh(f"mv '{DIR}/Shelf/A new name.pdf' {DIR}/trip-report.pdf; rm -r {DIR}/Shelf")
     folder(); tap("budget.pdf"); reads(1, 2)
-    start(); tile(L["tool_books"]); time.sleep(1); said("budget"); shot("books")
+    start()
+    for _ in range(2):  # past the section at the top, which has the same name
+        sh("input swipe 540 1600 540 800 400"); time.sleep(0.6)
+    tile(L["tool_books"]); time.sleep(1); said("budget"); said("trip-report"); shot("books")
 
 
 def reader_problems():
