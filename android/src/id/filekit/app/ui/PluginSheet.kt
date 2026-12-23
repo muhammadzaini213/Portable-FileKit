@@ -48,6 +48,13 @@ class PluginSheet(private val activity: Activity) {
             builder.setPositiveButton(android.R.string.ok, null).show()
             return
         }
+        if (!info.fits) {
+            body.addView(text(ctx.getString(R.string.needs_android, androidName(info.minApi)), 14f, R.color.accent_text).apply {
+                setPadding(0, ctx.dp(14), 0, 0)
+            })
+            builder.setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
         lateinit var dialog: AlertDialog
         val url = Plugins.downloadUrl(info.apk)
         body.addView(action(ctx.getString(R.string.plugin_download)) { dialog.dismiss(); openBrowser(url, comeBack(pluginId)) })

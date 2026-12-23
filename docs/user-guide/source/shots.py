@@ -36,6 +36,9 @@ def sh(cmd):
     return adb("shell", cmd).decode()
 
 
+API = int(sh("getprop ro.build.version.sdk"))
+
+
 def nodes():
     for _ in range(4):
         sh("uiautomator dump /sdcard/ui.xml")
@@ -250,6 +253,10 @@ def sign():
     path = [(300 + i * 7, y + 170 - 80 * math.exp(-i / 40) * math.sin(i / 3.2)) for i in range(70)]
     path += [(790 - i * 15, y + 235 + i % 3) for i in range(30)]
     events = ["DOWN"] + ["MOVE"] * (len(path) - 2) + ["UP"]
+    if API < 26:  # no "input motionevent": two strokes will do
+        sh(f"input swipe 300 {y + 170} 700 {y + 90} 400; input swipe 350 {y + 90} 760 {y + 200} 400")
+        time.sleep(1)
+        return shot("sign")
     sh("; ".join(f"input motionevent {e} {int(px)} {int(py)}" for e, (px, py) in zip(events, path)))
     time.sleep(1); shot("sign")
 
@@ -316,6 +323,38 @@ def permission():
     start(); shot("permission")
 
 
+def made(name, wait=40):
+    """A file or folder that a job makes, with something in it."""
+    for _ in range(wait):
+        if any(int(v) > 0 for v in re.findall(r"\s(\d+)\s+\d{4}-\d\d-\d\d", sh(f"ls -l {shlex.quote(DIR + '/' + name)}"))):
+            return print("made", name, flush=True)
+        time.sleep(1)
+    raise LookupError(f"file {name}; there is {sh(f'ls {DIR}').split(chr(10))}")
+
+
+def said(text):
+    if not any(text.lower() in t.lower() for t, _ in nodes()):
+        raise LookupError(f"text {text}")
+
+
+def old_android():
+    """Android 5 to 7: jobs that take another way there, and what says that it needs a newer Android."""
+    needs = fill(L["needs_android"], "8.0")
+    pick("budget.pdf", "trip-report.pdf", menu="archive_menu"); said(L["archive_needs_android"]); shot("old_archive")
+    fill_in(L["archive_password"], "secret"); tap(L["archive_create"]); made("budget (archive).zip")
+    pick("budget (archive).zip", menu="tool_extract"); fill_in(L["archive_password"], "secret")
+    tap(L["tool_extract"], last=True); made("budget (archive)/trip-report.pdf")
+    pick("documents.zip", menu="tool_extract"); tap(L["tool_extract"], last=True); made("documents")
+    pick("clouds.jpg"); tap(L["convert"]); tap("WebP", prefix=True); tap(L["convert"], last=True); made("clouds (converted).webp")
+    pick("voice-note.wav"); tap(L["convert"]); shot("old_convert")
+    tap("MP3", prefix=True); said(needs); shot("old_plugin")
+    pick("voice-note.wav"); tap(L["convert"]); tap("M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
+    pick("valley-walk.mp4", menu="tool_video"); tap(L["compress"], last=True); time.sleep(20)
+    start(); tap(L["history"]); shot("old_history")
+    if any(t == L["state_failed"] for t, _ in nodes()):
+        raise LookupError("a job failed")
+
+
 def locked():
     """Run by name, with the Media plugin uninstalled."""
     pick("voice-note.wav"); tap(L["convert"]); shot("convert_locked")
@@ -325,6 +364,8 @@ def locked():
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
           redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
+if API < 26:  # OCR and Media cannot be installed there
+    SCENES = [old_android] + [s for s in SCENES if s != ocr]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
@@ -337,7 +378,9 @@ for f in sorted(data.iterdir()):
 sh("settings put secure show_ime_with_hard_keyboard 0")  # no keyboard over the dialogs
 
 if "permission" not in only:  # language, theme, and a clean history
-    start(); sh("input tap 996 211"); time.sleep(1.2)
+    start()
+    x, y = next(((b[0] + b[2]) // 2, (b[1] + b[3]) // 2) for t, b in nodes() if t in [load(l)["settings"] for l in ("en", "id")])
+    sh(f"input tap {x} {y}"); time.sleep(1.2)
     tap(L["language_id" if lang == "id" else "language_en"]); time.sleep(1)
     tap(L["theme_" + theme]); time.sleep(1)
     tap(L["clear_data"]); tap(L["clear_data_confirm"]); time.sleep(4)  # until the message is gone

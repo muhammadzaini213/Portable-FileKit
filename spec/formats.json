@@ -65,13 +65,15 @@
       "android": "id.filekit.app.plugin.media",
       "sizeMB": 13,
       "version": "v0.7",
-      "apk": "FileKit-Media.apk"
+      "apk": "FileKit-Media.apk",
+      "androidMinApi": 26
     },
     "ocr": {
       "android": "id.filekit.app.plugin.ocr",
       "sizeMB": 6,
       "version": "v1.14",
-      "apk": "FileKit-OCR.apk"
+      "apk": "FileKit-OCR.apk",
+      "androidMinApi": 26
     },
     "viewer": {
       "android": "id.filekit.app.plugin.viewer",
@@ -809,6 +811,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -816,6 +819,7 @@
       },
       "encode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -836,6 +840,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -843,6 +848,7 @@
       },
       "encode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -863,6 +869,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -870,6 +877,7 @@
       },
       "encode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -891,6 +899,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -898,6 +907,7 @@
       },
       "encode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -918,6 +928,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"
@@ -936,6 +947,7 @@
       ],
       "decode": {
         "engine": "commons-compress",
+        "androidMinApi": 26,
         "platforms": [
           "android",
           "desktop"

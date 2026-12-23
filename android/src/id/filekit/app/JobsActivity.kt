@@ -24,6 +24,7 @@ import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
 import id.filekit.app.ui.iconButton
 import id.filekit.app.ui.sectionLabel
+import id.filekit.app.ui.showTouch
 import id.filekit.app.ui.topBar
 import java.io.File
 
@@ -106,7 +107,7 @@ class JobsActivity : BaseActivity() {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(12), dp(16), dp(12))
         isClickable = true
-        foreground = getDrawable(android.R.drawable.list_selector_background)
+        showTouch()
         setOnClickListener { showResult(record) }
         val ok = record.state == JobState.DONE && record.errors.isEmpty()
         addView(ImageView(context).apply {

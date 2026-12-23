@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +23,7 @@ import id.filekit.app.core.convert.image.ImageCodec
 import id.filekit.app.ui.BaseActivity
 import id.filekit.app.ui.CameraBox
 import id.filekit.app.ui.CodeResults
+import id.filekit.app.ui.allowed
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
 import id.filekit.app.ui.iconButton
@@ -69,7 +71,7 @@ class CodeScanActivity : BaseActivity() {
                 setPadding(dp(16), dp(16), dp(16), dp(16))
             })
         })
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 23 && !allowed(Manifest.permission.CAMERA)) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
         }
     }
@@ -86,7 +88,7 @@ class CodeScanActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) camera?.start()
+        if (allowed(Manifest.permission.CAMERA)) camera?.start()
     }
 
     override fun onPause() {

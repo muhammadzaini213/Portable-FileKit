@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "android/src/**"
+      - "android/build.sh"
+      - "android/AndroidManifest.xml"
       - "android/res/**"
       - "plugins/viewer/**"
       - "plugins/transfer/**"
@@ -78,15 +80,20 @@ jobs:
 
   shots:
     needs: apps
-    name: Screenshots, ${{ matrix.lang }}
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        lang: [en, id]
+        include:
+          - { name: "Screenshots, en", lang: en, api: 34, image: "android-34;google_apis" }
+          - { name: "Screenshots, id", lang: id, api: 34, image: "android-34;google_apis" }
+          # The oldest Android that FileKit runs on.
+          - { name: "Android 5", lang: en, api: 21, image: "android-21;default" }
     env:
-      IMAGE: system-images;android-34;google_apis;x86_64
+      IMAGE: system-images;${{ matrix.image }};x86_64
+      API: ${{ matrix.api }}
       APP: id.filekit.app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,21 +143,25 @@ jobs:
           shots() { python3 docs/user-guide/source/shots.py "$LANG_CODE" "$out" "$data" "$@" 2>&1 | tee -a shots.log; }
           access() { adb shell appops set "$APP" MANAGE_EXTERNAL_STORAGE "$1"; }
           adb install "$apks/FileKit.apk"
-          adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
-          access allow; shots light locked
-          access deny; shots light permission
-          access allow
-          for plugin in Media OCR Viewer Transfer; do adb install "$apks/FileKit-$plugin.apk"; done
+          plugins="Viewer Transfer"
+          if ((API >= 30)); then
+            plugins="Media OCR $plugins"
+            adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
+            access allow; shots light locked
+            access deny; shots light permission
+            access allow
+          fi
+          for plugin in $plugins; do adb install "$apks/FileKit-$plugin.apk"; done
           shots light
           ! grep FAILED shots.log
       - name: What the emulator said
         if: failure()
         run: |
           tail -30 "$RUNNER_TEMP/emulator.log"
-          adb logcat -d -b crash | tail -60
+          adb logcat -d -s AndroidRuntime:E dalvikvm:E art:E | tail -80
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: guide-${{ matrix.lang }}
+          name: guide-${{ matrix.api == 34 && matrix.lang || 'android-5' }}
           path: ${{ runner.temp }}/shots
           retention-days: 14

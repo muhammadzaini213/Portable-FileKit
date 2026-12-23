@@ -1,0 +1,59 @@
+# class  call          only made after a look at Build.VERSION.SDK_INT, or only by a newer Android itself
+CodeScanActivity Activity.requestPermissions
+CodeScanActivity Activity.onRequestPermissionsResult    # Android 6 and newer call it
+ScanActivity Activity.requestPermissions
+ScanActivity Activity.onRequestPermissionsResult
+MainActivity Activity.requestPermissions
+MainActivity Activity.onRequestPermissionsResult
+MainActivity Environment.isExternalStorageManager
+JobService Notification$Builder.<init>                  # with a channel
+JobService NotificationChannel.<init>
+JobService NotificationManager.createNotificationChannel
+JobService Service.startForeground                      # with a type
+JobEngine Context.startForegroundService
+SettingsActivity PackageInfo.getLongVersionCode
+TransferActivity ClipDescription.setExtras
+TransferActivity PersistableBundle.putBoolean
+Links File.toPath                                       # Links.HAS_NIO
+Links Files.isSymbolicLink
+HeifWriter MediaCodecInfo$EncoderCapabilities.getQualityRange   # Kind.minApi
+ImageCodec Bitmap$CompressFormat.WEBP_LOSSLESS
+ImageCodec Bitmap$CompressFormat.WEBP_LOSSY
+ImageCodec ImageDecoder.createSource
+ImageCodec ImageDecoder.decodeBitmap
+ImageCodec ImageDecoder.setAllocator
+ImageCodec ImageDecoder.setTargetSampleSize
+ImageCodec ImageDecoder.setTargetSize
+ImageCodec ImageDecoder$ImageInfo.getSize
+PluginInstaller PackageInfo.signingInfo
+PluginInstaller SigningInfo.getApkContentsSigners
+PluginInstaller SigningInfo.getSigningCertificateHistory
+PluginInstaller SigningInfo.hasMultipleSigners
+Plugins Context.registerReceiver                        # with flags
+Plugins PackageInfo.getLongVersionCode
+CodeResults WifiNetworkSuggestion$Builder.<init>
+CodeResults WifiNetworkSuggestion$Builder.build
+CodeResults WifiNetworkSuggestion$Builder.setIsHiddenSsid
+CodeResults WifiNetworkSuggestion$Builder.setSsid
+CodeResults WifiNetworkSuggestion$Builder.setWpa2Passphrase
+CodeResults WifiNetworkSuggestion$Builder.setWpa3Passphrase
+FilesView TextView.setAutoSizeTextTypeUniformWithConfiguration
+UiKt Context.getColor
+UiKt View.setForeground
+# the Viewer plugin
+ViewerActivityKt Context.getColor
+Pictures ExifInterface.<init>                           # from a stream
+Pictures ImageDecoder.createSource
+Pictures ImageDecoder.decodeDrawable
+Pictures ImageDecoder.setTargetSize
+Pictures ImageDecoder$ImageInfo.getSize
+Player AudioFocusRequest$Builder.<init>                 # the lazy field focus
+Player AudioFocusRequest$Builder.build
+Player AudioFocusRequest$Builder.setAudioAttributes
+Player AudioFocusRequest$Builder.setOnAudioFocusChangeListener
+Player AudioManager.requestAudioFocus
+Player AudioManager.abandonAudioFocusRequest
+Player MediaPlayer.seekTo                               # with a mode
+Player MediaPlayer.getPlaybackParams                    # canChangeSpeed
+Player MediaPlayer.setPlaybackParams
+Player PlaybackParams.setSpeed

@@ -23,7 +23,7 @@ VERSION_FULL="$(tr -d '[:space:]' < ../VERSION)"
     || { echo "error: ../VERSION must look like 1.2.3+45, got '$VERSION_FULL'" >&2; exit 1; }
 VERSION_NAME="${BASH_REMATCH[1]}"
 VERSION_CODE="${BASH_REMATCH[2]}"
-MIN_SDK=26
+MIN_SDK=21
 TARGET_SDK=34
 JVM_TARGET=11
 

@@ -38,7 +38,9 @@ data class Edge(
 }
 
 /** A plugin from formats.json: [apk] is its release asset name, empty until it is published. */
-data class PluginInfo(val id: String, val sizeMb: Int, val version: String, val apk: String = "") {
+data class PluginInfo(val id: String, val sizeMb: Int, val version: String, val apk: String = "", val minApi: Int = 0) {
+    /** This Android is new enough for the plugin. */
+    val fits get() = Build.VERSION.SDK_INT >= minApi
     val released get() = apk.isNotEmpty()
 }
 
@@ -60,7 +62,7 @@ class Registry(
 
     /** First declared wins: ".gif" is the still image, not "gif-anim" (a video-kind format that also uses .gif). */
     private val byExtension: Map<String, Format> = LinkedHashMap<String, Format>().apply {
-        formats.values.forEach { f -> f.extensions.forEach { putIfAbsent(it.lowercase(), f) } }
+        formats.values.forEach { f -> f.extensions.forEach { getOrPut(it.lowercase()) { f } } }
     }
 
     /** Format of a file by extension; longest match first, so "a.tar.gz" is tar.gz, not gz. */
@@ -160,7 +162,7 @@ class Registry(
             val plugins = root.optJSONObject("plugins")?.let { p ->
                 p.keys().asSequence().associateWith { id ->
                     val o = p.getJSONObject(id)
-                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"), o.optString("apk"))
+                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"), o.optString("apk"), o.optInt("androidMinApi"))
                 }
             } ?: emptyMap()
             return Registry(formats, edges, plugins)

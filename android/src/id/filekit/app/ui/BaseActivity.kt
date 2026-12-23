@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
-import android.os.LocaleList
 import id.filekit.app.core.Language
 import id.filekit.app.core.Prefs
 import id.filekit.app.core.ThemeMode
@@ -45,7 +44,7 @@ abstract class BaseActivity : Activity() {
             prefs.language.tag?.let { tag ->
                 val locale = Locale.forLanguageTag(tag)
                 Locale.setDefault(locale)
-                config.setLocales(LocaleList(locale))
+                config.setLocale(locale)
             }
 
             val night = when (prefs.theme) {

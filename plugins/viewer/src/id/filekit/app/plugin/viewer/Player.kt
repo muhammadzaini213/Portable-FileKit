@@ -9,6 +9,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.view.Surface
 
 /** Plays one file with Android's MediaPlayer, and stops when a call comes in or the headphones are pulled out. */
@@ -41,17 +42,20 @@ class Player(private val context: Context, private val events: Events) {
     val duration get() = if (ready) maxOf(0, player?.duration ?: 0) else 0
     val position get() = if (ready) runCatching { player?.currentPosition }.getOrNull() ?: 0 else startAt
 
-    private val audio = context.getSystemService(AudioManager::class.java)
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
         .build()
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { change ->
-            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause()
-        }
-        .build()
+    private val onFocus = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause()
+    }
+    /** From Android 8; older ones ask with the listener itself. */
+    private val focus by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes).setOnAudioFocusChangeListener(onFocus).build()
+    }
+    /** Android 5 plays at one speed. */
+    val canChangeSpeed = Build.VERSION.SDK_INT >= 23
     private val unplugged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) = pause()
     }
@@ -98,7 +102,7 @@ class Player(private val context: Context, private val events: Events) {
         val mine = player ?: return
         if (!ready) return
         // Without the focus a call or an alarm is using the sound.
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { wanted = false; return events.onState() }
+        if (askFocus() != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { wanted = false; return events.onState() }
         if (!listening) {
             context.registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
             listening = true
@@ -107,6 +111,11 @@ class Player(private val context: Context, private val events: Events) {
         applySpeed()
         events.onState()
     }
+
+    @Suppress("DEPRECATION")
+    private fun askFocus(): Int =
+        if (Build.VERSION.SDK_INT >= 26) audio.requestAudioFocus(focus)
+        else audio.requestAudioFocus(onFocus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
 
     fun pause() {
         wanted = false
@@ -120,8 +129,8 @@ class Player(private val context: Context, private val events: Events) {
     fun seek(to: Int) {
         if (!ready) return
         val at = to.coerceIn(0, maxOf(0, duration))
-        // The exact place, not only the nearest whole picture (Android 8 has this).
-        player?.seekTo(at.toLong(), MediaPlayer.SEEK_CLOSEST)
+        // The exact place, not only the nearest whole picture, where Android can.
+        if (Build.VERSION.SDK_INT >= 26) player?.seekTo(at.toLong(), MediaPlayer.SEEK_CLOSEST) else player?.seekTo(at)
     }
 
     fun nextSpeed() {
@@ -132,11 +141,13 @@ class Player(private val context: Context, private val events: Events) {
     /** Setting a speed also starts a paused player, so it waits until something plays. */
     private fun applySpeed() {
         val mine = player ?: return
+        if (!canChangeSpeed) return
         runCatching { mine.playbackParams = mine.playbackParams.setSpeed(speed) }
     }
 
     private fun quiet() {
-        audio.abandonAudioFocusRequest(focus)
+        if (Build.VERSION.SDK_INT >= 26) audio.abandonAudioFocusRequest(focus)
+        else @Suppress("DEPRECATION") audio.abandonAudioFocus(onFocus)
         if (listening) runCatching { context.unregisterReceiver(unplugged) }
         listening = false
     }

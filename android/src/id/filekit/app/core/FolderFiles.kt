@@ -1,7 +1,6 @@
 package id.filekit.app.core
 
 import java.io.File
-import java.nio.file.Files
 
 /** The files that tools can use, from a selection of files and folders. The same rules as `files_inside` in fs.rs of the desktop app. */
 class FolderFiles private constructor(
@@ -35,7 +34,7 @@ class FolderFiles private constructor(
                     unreadable++
                     continue
                 }
-                val (linked, real) = listed.filterNot { it.name.startsWith(".") }.partition { Files.isSymbolicLink(it.toPath()) }
+                val (linked, real) = listed.filterNot { it.name.startsWith(".") }.partition { Links.isLink(it) }
                 links += linked.size
                 val (inside, found) = real.sortedBy { it.name.lowercase() }.partition { it.isDirectory }
                 files += found

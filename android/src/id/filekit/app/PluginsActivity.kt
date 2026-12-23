@@ -11,14 +11,15 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import id.filekit.app.core.formatSize
 import id.filekit.app.core.convert.PluginInfo
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.formatSize
 import id.filekit.app.core.plugins.InstalledPlugin
 import id.filekit.app.core.plugins.PluginInstaller
 import id.filekit.app.core.plugins.Plugins
 import id.filekit.app.ui.BaseActivity
 import id.filekit.app.ui.PluginSheet
+import id.filekit.app.ui.androidName
 import id.filekit.app.ui.cardBackground
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
@@ -113,7 +114,7 @@ class PluginsActivity : BaseActivity() {
                 if (!installed.compatible) row.addView(button(getString(R.string.plugin_get), primary = true) { PluginSheet(this@PluginsActivity).show(info.id) })
                 row.addView(button(getString(R.string.plugin_remove), primary = false) { uninstall(installed.packageName) })
             }
-            info.released -> row.addView(button(getString(R.string.plugin_get), primary = true) { PluginSheet(this@PluginsActivity).show(info.id) })
+            info.released && info.fits -> row.addView(button(getString(R.string.plugin_get), primary = true) { PluginSheet(this@PluginsActivity).show(info.id) })
         }
         if (row.childCount > 0) addView(row)
     }
@@ -121,6 +122,7 @@ class PluginsActivity : BaseActivity() {
     private fun status(info: PluginInfo, installed: InstalledPlugin?): String = when {
         installed == null && !info.released -> getString(R.string.plugin_status_coming,
             if (info.version.startsWith("after", true)) getString(R.string.after_v1).replaceFirstChar { it.lowercase() } else info.version)
+        !info.fits -> getString(R.string.needs_android, androidName(info.minApi))
         installed == null -> getString(R.string.plugin_status_missing, info.sizeMb)
         !installed.compatible -> getString(R.string.plugin_status_update, installed.versionName)
         else -> getString(R.string.plugin_status_installed, installed.versionName,

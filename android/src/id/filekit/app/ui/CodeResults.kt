@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
 import android.net.Uri
@@ -122,7 +123,7 @@ object CodeResults {
     }
 
     fun copy(activity: Activity, text: String) {
-        activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("FileKit", text))
+        (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("FileKit", text))
         Toast.makeText(activity, R.string.codes_copied, Toast.LENGTH_SHORT).show()
     }
 

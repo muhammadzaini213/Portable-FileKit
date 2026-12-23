@@ -346,10 +346,10 @@ class TransferActivity : BaseActivity() {
     private fun copy(code: String) {
         val clip = ClipData.newPlainText("FileKit", code)
         // Keyboards and the clipboard preview do not show it.
-        clip.description.extras = PersistableBundle().apply {
+        if (Build.VERSION.SDK_INT >= 24) clip.description.extras = PersistableBundle().apply {
             putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
         }
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         Toast.makeText(this, R.string.transfer_copied, Toast.LENGTH_SHORT).show()
     }
 

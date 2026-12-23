@@ -1,6 +1,12 @@
 package id.filekit.app.core.archive
 
+import id.filekit.app.core.Links
 import id.filekit.app.core.compress.Level
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
@@ -27,11 +33,6 @@ import org.apache.commons.compress.compressors.gzip.GzipParameters
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import org.tukaani.xz.LZMA2Options
 import org.tukaani.xz.XZOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 
 /** The archive needs a password, or the given one is wrong. */
 class ArchivePassword() : RuntimeException("password required")
@@ -44,6 +45,9 @@ class ArchiveBomb : RuntimeException("archive expands too much")
 
 /** Opening the archive needs more memory than the app may use. */
 class ArchiveTooLarge : RuntimeException("archive needs too much memory")
+
+/** This Android is too old for the library that reads or writes the format. */
+class ArchiveNeedsAndroid : RuntimeException("needs a newer Android")
 
 /** The archive is damaged or not a format FileKit can open. */
 class ArchiveUnreadable(message: String) : RuntimeException(message)
@@ -68,27 +72,25 @@ object ArchiveOps {
 
     fun formatOf(id: String): Format? = Format.values().firstOrNull { it.id == id }
 
-    val CREATE_FORMATS = listOf(Format.ZIP, Format.SEVEN_Z, Format.TAR_GZ, Format.TAR_XZ)
+    /** ZIP works everywhere; the library for the others needs java.nio.file, so Android 8.0. */
+    fun canUse(format: Format) = format == Format.ZIP || Links.HAS_NIO
+
+    val CREATE_FORMATS = listOf(Format.ZIP, Format.SEVEN_Z, Format.TAR_GZ, Format.TAR_XZ).filter(::canUse)
 
     /** All files and folders under [sources], each with its archive-relative name. */
     fun entriesFor(sources: List<File>): List<Pair<File, String>> {
         val out = ArrayList<Pair<File, String>>()
         fun walk(file: File, rel: String) {
             out += file to rel
-            if (file.isDirectory && !isSymlink(file)) {
+            if (file.isDirectory && !Links.isLink(file)) {
                 file.listFiles()?.sortedBy { it.name.lowercase() }?.forEach { child ->
-                    if (!isSymlink(child)) walk(child, "$rel/${child.name}")
+                    if (!Links.isLink(child)) walk(child, "$rel/${child.name}")
                 }
             }
         }
         sources.forEach { if (it.exists()) walk(it, it.name) }
         return out
     }
-
-    private fun isSymlink(file: File): Boolean = runCatching {
-        val path = file.toPath()
-        java.nio.file.Files.isSymbolicLink(path)
-    }.getOrDefault(false)
 
     // --- Create ---------------------------------------------------------------
 
@@ -113,6 +115,7 @@ object ArchiveOps {
         check: () -> Unit = {},
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ) {
+        if (!canUse(format)) throw ArchiveNeedsAndroid()
         when (format) {
             Format.ZIP -> createZip(out, entries, level, password, check, onProgress)
             Format.SEVEN_Z -> create7z(out, entries, level, password, check, onProgress)
@@ -372,6 +375,7 @@ object ArchiveOps {
         check: () -> Unit = {},
         onEntry: (name: String, bytes: Long) -> Unit = { _, _ -> },
     ) {
+        if (!canUse(format)) throw ArchiveNeedsAndroid()
         if (archive.length() == 0L) throw ArchiveUnreadable("empty file")
         destDir.mkdirs()
         when (format) {
@@ -578,6 +582,7 @@ object ArchiveOps {
 
     /** Decompresses a GZ or BZ2 file, with all its parts, to [outFile]. */
     fun extractSingle(archive: File, format: Format, outFile: File, check: () -> Unit = {}) {
+        if (!canUse(format)) throw ArchiveNeedsAndroid()
         archive.inputStream().buffered().use { raw ->
             try {
                 val stream: InputStream = when (format) {

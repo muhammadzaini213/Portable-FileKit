@@ -1135,4 +1135,9 @@
         <item quantity="one">%1$d file could not be transferred whole and was left out.</item>
         <item quantity="other">%1$d files could not be transferred whole and were left out.</item>
     </plurals>
+
+    <!-- Android 5 to 7 -->
+    <string name="convert_needs_android">needs Android %1$s</string>
+    <string name="needs_android">Needs Android %1$s or newer.</string>
+    <string name="archive_needs_android">7Z, TAR, GZ and BZ2 need Android 8.0 or newer. ZIP works here.</string>
 </resources>

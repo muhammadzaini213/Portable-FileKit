@@ -8,14 +8,15 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
-import android.os.LocaleList
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.OpenableColumns
@@ -100,9 +101,11 @@ class ViewerActivity : Activity(), Player.Events {
         ui = themed()
         player = Player(this, this)
         setContentView(build())
-        window.setBackgroundDrawable(ColorDrawable(ui.getColor(R.color.bg)))
-        window.statusBarColor = ui.getColor(R.color.bg)
-        window.navigationBarColor = ui.getColor(R.color.bg)
+        window.setBackgroundDrawable(ColorDrawable(ui.tint(R.color.bg)))
+        // Dark icons on a light bar came with Android 6 (above) and 8 (below).
+        val dark = ui.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        window.statusBarColor = if (dark || Build.VERSION.SDK_INT >= 23) ui.tint(R.color.bg) else Color.BLACK
+        window.navigationBarColor = if (dark || Build.VERSION.SDK_INT >= 26) ui.tint(R.color.bg) else Color.BLACK
         showBars(true)
         show(index, at = savedInstanceState?.getInt(KEY_POSITION) ?: 0, play = savedInstanceState == null)
     }
@@ -121,7 +124,7 @@ class ViewerActivity : Activity(), Player.Events {
     override fun onStop() {
         super.onStop()
         if (items.isEmpty()) return
-        val screenOff = !getSystemService(PowerManager::class.java).isInteractive
+        val screenOff = !(getSystemService(POWER_SERVICE) as PowerManager).isInteractive
         if (player.isPlaying && !(screenOff && item.kind == "audio")) player.pause()
         main.removeCallbacks(tick)
     }
@@ -188,7 +191,7 @@ class ViewerActivity : Activity(), Player.Events {
         songName.text = name.substringBeforeLast('.')
         songArtist.visibility = View.GONE
         cover.setImageResource(R.drawable.ic_music)
-        cover.imageTintList = ColorStateList.valueOf(ui.getColor(R.color.accent_text))
+        cover.imageTintList = ColorStateList.valueOf(ui.tint(R.color.accent_text))
         worker.execute {
             val found = MediaMetadataRetriever()
             try {
@@ -332,7 +335,7 @@ class ViewerActivity : Activity(), Player.Events {
     private fun hideSoon() {
         main.removeCallbacks(hide)
         // With a screen reader nothing disappears by itself.
-        val reader = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+        val reader = (getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager).isTouchExplorationEnabled
         if (isVideo && player.isPlaying && !reader) main.postDelayed(hide, 3500)
     }
 
@@ -370,7 +373,7 @@ class ViewerActivity : Activity(), Player.Events {
     /** FileKit's language and theme are settings of the app, so they come with the intent. */
     private fun themed(): Context {
         val config = Configuration(resources.configuration)
-        intent.getStringExtra(Protocol.EXTRA_LANGUAGE)?.let { config.setLocales(LocaleList(Locale.forLanguageTag(it))) }
+        intent.getStringExtra(Protocol.EXTRA_LANGUAGE)?.let { config.setLocale(Locale.forLanguageTag(it)) }
         val night = when (intent.getStringExtra(Protocol.EXTRA_THEME)) {
             "light" -> Configuration.UI_MODE_NIGHT_NO
             "dark" -> Configuration.UI_MODE_NIGHT_YES
@@ -384,13 +387,13 @@ class ViewerActivity : Activity(), Player.Events {
 
     private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(ui).apply {
         textSize = size
-        setTextColor(ui.getColor(color))
+        setTextColor(ui.tint(color))
         if (bold) setTypeface(typeface, Typeface.BOLD)
     }
 
     private fun iconButton(icon: Int, label: Int, run: () -> Unit) = ImageButton(ui).apply {
         setImageResource(icon)
-        imageTintList = ColorStateList.valueOf(ui.getColor(R.color.text))
+        imageTintList = ColorStateList.valueOf(ui.tint(R.color.text))
         contentDescription = ui.getString(label)
         background = null
         setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -444,7 +447,7 @@ class ViewerActivity : Activity(), Player.Events {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
                 setPadding(dp(20), 0, dp(20), 0)
-                background = GradientDrawable().apply { setColor(ui.getColor(R.color.accent)); cornerRadius = dp(24).toFloat() }
+                background = GradientDrawable().apply { setColor(ui.tint(R.color.accent)); cornerRadius = dp(24).toFloat() }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { openWith() }
@@ -465,7 +468,7 @@ class ViewerActivity : Activity(), Player.Events {
         bottomBar = buildBottom()
         // Pictures and films lie under the bars and use the whole screen; the rest keeps clear of them.
         return FrameLayout(ui).apply {
-            setBackgroundColor(ui.getColor(R.color.bg))
+            setBackgroundColor(ui.tint(R.color.bg))
             addView(stage, fill())
             addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
             addView(bottomBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -490,7 +493,7 @@ class ViewerActivity : Activity(), Player.Events {
         return LinearLayout(ui).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
-            setBackgroundColor(ui.getColor(R.color.bg))
+            setBackgroundColor(ui.tint(R.color.bg))
             isClickable = true // a tap on the bar is not a tap on the picture
             addView(iconButton(R.drawable.ic_back, R.string.back) { finish() })
             addView(LinearLayout(ui).apply {
@@ -508,8 +511,8 @@ class ViewerActivity : Activity(), Player.Events {
         timeAll = text(13f, R.color.muted)
         seekBar = SeekBar(ui).apply {
             contentDescription = ui.getString(R.string.position)
-            progressTintList = ColorStateList.valueOf(ui.getColor(R.color.accent_text))
-            thumbTintList = ColorStateList.valueOf(ui.getColor(R.color.accent_text))
+            progressTintList = ColorStateList.valueOf(ui.tint(R.color.accent_text))
+            thumbTintList = ColorStateList.valueOf(ui.tint(R.color.accent_text))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, value: Int, byPerson: Boolean) {
                     if (!byPerson) return
@@ -532,8 +535,8 @@ class ViewerActivity : Activity(), Player.Events {
         val rewind = iconButton(R.drawable.ic_rewind, R.string.rewind) { seekBy(-10_000) }
         val forward = iconButton(R.drawable.ic_forward, R.string.forward) { seekBy(10_000) }
         playButton = iconButton(R.drawable.ic_play, R.string.play) { player.toggle() }.apply {
-            imageTintList = ColorStateList.valueOf(ui.getColor(R.color.on_accent))
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.getColor(R.color.accent)) }
+            imageTintList = ColorStateList.valueOf(ui.tint(R.color.on_accent))
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ui.tint(R.color.accent)) }
         }
         speedButton = text(15f, R.color.text, bold = true).apply {
             text = speedLabel()
@@ -553,7 +556,7 @@ class ViewerActivity : Activity(), Player.Events {
         playerButtons = listOf(rewind, playButton, forward, speedButton)
         return LinearLayout(ui).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ui.getColor(R.color.bg))
+            setBackgroundColor(ui.tint(R.color.bg))
             isClickable = true
             addView(seekRow)
             addView(LinearLayout(ui).apply {
@@ -564,7 +567,7 @@ class ViewerActivity : Activity(), Player.Events {
                 addView(playButton, LinearLayout.LayoutParams(dp(56), dp(56)).apply { setMargins(dp(8), 0, dp(8), 0) })
                 addView(forward)
                 addView(nextButton)
-                addView(speedButton)
+                if (player.canChangeSpeed) addView(speedButton)
             })
         }
     }
@@ -576,3 +579,6 @@ class ViewerActivity : Activity(), Player.Events {
         const val KEY_POSITION = "position"
     }
 }
+
+@Suppress("DEPRECATION")
+private fun Context.tint(id: Int): Int = if (Build.VERSION.SDK_INT >= 23) getColor(id) else resources.getColor(id)
