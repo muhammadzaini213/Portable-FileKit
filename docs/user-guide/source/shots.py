@@ -71,7 +71,7 @@ def crash():
 
 def plain(text):
     """The dump of an old Android spoils letters like "…"."""
-    return re.sub(r"[^ -~]|[.?]+$", "", text.lower()) if API < 26 else text.lower()
+    return re.sub(r"[^a-z0-9:()/-]", "", text.lower()) if API < 26 else text.lower()
 
 
 def pos(label, last=False, prefix=False):
@@ -367,7 +367,10 @@ def cancel():
         tap(L["cancel_job"])
     except LookupError:
         return print("the video was done before it could be cancelled", flush=True)
-    time.sleep(3); shot("cancelled"); said(L["state_cancelled"]); print("cancelled", flush=True)
+    time.sleep(3)
+    if any(t.startswith(L["job_outputs"]) or L["close"].lower() == t.lower() for t, _ in nodes()):
+        return print("the video was done just before it could be cancelled", flush=True)
+    time.sleep(1); shot("cancelled"); said(L["state_cancelled"]); print("cancelled", flush=True)
 
 
 def permission():
@@ -435,15 +438,24 @@ def job(files, menu, button, name, first=()):
         time.sleep(2)
         if new := [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]:
             made(new[0])
+            size = ""
+            while size != (size := sh(f"ls -l {shlex.quote(DIR + '/' + new[0])}")):
+                time.sleep(5)  # a folder fills up one by one
+            start(); tap(L["history"])
+            ends = [L[f"state_{x}"] for x in ("done", "failed", "cancelled")]
+            state = next(t for t, _ in nodes() if any(plain(t).startswith(plain(e)) for e in ends))
             sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
-            return
+            if not plain(state).startswith(plain(L["state_done"])):
+                raise LookupError(f"a good end of {name}: {state}")
+            return print(f"done {name}", flush=True)
     log = [x for x in sh("logcat -d -v brief").splitlines()
-           if re.search(r"mediaserver|codec|omx|stagefright|muxer|extractor|F/libc|I/DEBUG|AndroidRuntime", x, re.I) and "glUtils" not in x]
+           if re.search(r"mediaserver|codec|omx|soft|encoder|gralloc|graphic|stagefright|muxer|extractor|F/libc|I/DEBUG|AndroidRuntime", x, re.I)
+           and "glUtils" not in x and "Rejecting" not in x]
     start(); tap(L["history"]); shot(f"refused-{name}")
     tap(L["state_failed"], prefix=True)
     text = " / ".join(t for t, _ in nodes() if t)
     if plain(L["job_error_media_unsupported"]) in plain(text):
-        return print(f"refused {name}: this emulator has no encoder for it", flush=True)
+        return print(f"refused {name}: this emulator has no encoder for it\n" + "\n".join(log[:60]), flush=True)
     print(f"FAILED job {name}:", text, "\n" + "\n".join(log[:50]), flush=True)
 
 
