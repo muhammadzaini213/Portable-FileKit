@@ -16,6 +16,7 @@ import { codeTools } from "./codes.js";
 import { scanTools } from "./scan.js";
 import { pdfTools } from "./pdf.js";
 import { askName, button, confirm, el, iconButton, openMenu, toast, toastError } from "./ui.js";
+import { receiveFiles, sendFiles } from "./transfer.js";
 import { canView, openViewer, openWith } from "./viewer.js";
 
 const state = {
@@ -277,6 +278,7 @@ function itemMenu(event) {
     ["copy", t("copy"), () => pick(false)],
     ["move", t("move"), () => pick(true)],
     ["edit", t("rename"), rename],
+    ["tool_transfer", t("transfer_send"), () => sendFiles(chosen())],
     null,
     ["delete", t("delete"), remove],
   ]);
@@ -285,6 +287,7 @@ function itemMenu(event) {
 function folderMenu(event) {
   openMenu(event.clientX, event.clientY, [
     ["new_folder", t("new_folder"), newFolder],
+    ["tool_transfer", t("transfer_receive_here"), () => receiveFiles(state.listing.path)],
     ...(state.pending ? [["paste", t("paste_here"), paste]] : []),
     ["select_all", t("select_all"), () => select(entries().map((e) => e.path))],
   ]);

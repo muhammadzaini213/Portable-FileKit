@@ -9,6 +9,7 @@ import { formatSize, formatTime, lang, langChoice, t } from "./i18n.js";
 import { announce, historyView, showActive } from "./jobs.js";
 import { getLibreOffice } from "./office.js";
 import { TOOLS } from "./tools.js";
+import { receiveFiles } from "./transfer.js";
 import { button, closeMenu, confirm, el, iconButton, toast, toastError } from "./ui.js";
 import { canView, openViewer, openWith } from "./viewer.js";
 
@@ -61,7 +62,9 @@ function tile(tool) {
   const go = async () => {
     await show("files");
     if (tool.run === "create") return createCodeDialog(currentFolder());
-    toast(t(tool.hint, name), tool.run === "history" ? [t("codes_history"), showHistory] : undefined);
+    // Sending starts from the files; receiving needs only the folder.
+    const more = { history: [t("codes_history"), showHistory], transfer: [t("transfer_receive_files"), () => receiveFiles(currentFolder())] };
+    toast(t(tool.hint, name), more[tool.run]);
   };
   return el("button", { type: "button", class: "tile", onclick: go },
     el("span", { class: "tile-icon" }, icon(tool.icon)), el("span", { class: "tile-name" }, name));

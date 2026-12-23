@@ -2,6 +2,8 @@
 //!
 //! peer host-send DIR | host-receive DIR   shows a code and waits
 //! peer guest DIR CODE                     does what the host does not
+//!
+//! With FILEKIT_LAN=1 the host listens on the local network, for the app (desktop/tests/ui.sh).
 
 use filekit_wlan::{connect_to, wire, Code, Host, Inbox, Item, Link, Offer, Outbox, Problem};
 use std::{
@@ -62,7 +64,11 @@ fn main() {
         connect_to(&code, |_| true).and_then(|link| talk(link, folder, !code.host_sends))
     } else {
         let sends = args[0] == "host-send";
-        let host = Host::on(&[Ipv4Addr::LOCALHOST], sends, |_| true).expect("a host");
+        let host = match env::var_os("FILEKIT_LAN") {
+            Some(_) => Host::new(sends),
+            None => Host::on(&[Ipv4Addr::LOCALHOST], sends, |_| true),
+        }
+        .expect("a host");
         println!("{}", host.code);
         host.wait(&AtomicBool::new(false)).and_then(|link| talk(link, folder, sends))
     };

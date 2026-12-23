@@ -111,7 +111,8 @@ class Incoming(
             }
         }
 
-        private fun hidden(c: Char) = Character.isISOControl(c) || c.category == CharCategory.FORMAT
+        /** Characters that turn text around or cannot be seen: they can hide what a file really is. */
+        private fun hidden(c: Char) = Character.isISOControl(c) || c in "\u061C\u200E\u200F" || c in '\u202A'..'\u202E' || c in '\u2066'..'\u2069'
 
         /** A name from the other device, for the screen. */
         fun shown(name: String) = name.filterNot(::hidden).trim().ifEmpty { "?" }

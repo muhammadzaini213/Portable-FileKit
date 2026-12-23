@@ -8,6 +8,16 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
+/// What another device shows as the name of this computer.
+pub fn computer_name() -> String {
+    let said = match std::env::consts::OS {
+        "linux" => std::fs::read_to_string("/proc/sys/kernel/hostname").ok(),
+        _ => std::env::var("COMPUTERNAME").ok(),
+    };
+    let name = said.map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+    name.unwrap_or_else(|| if cfg!(target_os = "macos") { "Mac" } else { "Computer" }.into())
+}
+
 #[derive(Serialize)]
 pub struct Place {
     /// "home", "desktop" … (translated by the UI) or "drive" (shown with its name).

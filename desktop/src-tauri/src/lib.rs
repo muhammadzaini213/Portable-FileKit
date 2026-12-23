@@ -14,6 +14,7 @@ mod jobs;
 mod media;
 mod media_tools;
 mod metadata;
+mod nearby;
 mod ocr;
 mod office;
 mod outputs;
@@ -40,6 +41,7 @@ use image_tools::{Compress, ImageTask, Tool};
 use jobs::{ActiveView, JobEngine, JobRecord};
 use media_tools::MediaTask;
 use metadata::{Found, MetadataTask};
+use nearby::{Job, Nearby};
 use ocr::OcrTask;
 use office::OfficeTask;
 use pdf::Allow;
@@ -64,6 +66,7 @@ struct App {
     trash: Arc<Mutex<Trash>>,
     preview: Preview,
     links: Links,
+    nearby: Arc<Nearby>,
 }
 
 impl App {
@@ -672,6 +675,39 @@ fn codes_open_link(url: String) -> Result<(), OpError> {
     Ok(system::open_page(&url)?)
 }
 
+/// Sends `paths`, or receives into `folder`; what happens comes as "nearby" events with the number
+/// this returns. With a `code` it calls the device that shows it, else it shows a code itself.
+#[tauri::command(async)]
+fn nearby_start(
+    handle: tauri::AppHandle,
+    app: State<App>,
+    paths: Vec<PathBuf>,
+    folder: Option<PathBuf>,
+    code: Option<String>,
+) -> u64 {
+    let job = match folder {
+        Some(folder) => Job::Receive(folder),
+        None => Job::Send(paths),
+    };
+    let events = handle.clone();
+    let tell = Arc::new(move |event: nearby::Event| drop(events.emit("nearby", event)));
+    app.nearby.start(job, code, tell, move |results| {
+        if let Some(app) = handle.try_state::<App>() {
+            app.jobs.remember(results);
+        }
+    })
+}
+
+#[tauri::command(async)]
+fn nearby_answer(app: State<App>, yes: bool) {
+    app.nearby.answer(yes);
+}
+
+#[tauri::command(async)]
+fn nearby_stop(app: State<App>) {
+    app.nearby.stop();
+}
+
 /// A picture for the scanner's dialog, with the corners of the page found in it.
 #[tauri::command(async)]
 fn scan_find(path: PathBuf) -> Result<scan::Found, OpError> {
@@ -732,6 +768,7 @@ pub fn run() {
                 trash: Arc::new(Mutex::new(Trash::new(data))),
                 preview: Preview::default(),
                 links: Links::default(),
+                nearby: Arc::default(),
             });
             Ok(())
         })
@@ -741,6 +778,8 @@ pub fn run() {
                 if window.try_state::<App>().is_some_and(|app| !app.jobs.is_idle()) {
                     api.prevent_close();
                     let _ = window.emit("close-blocked", ());
+                } else if let Some(app) = window.try_state::<App>() {
+                    app.nearby.stop();
                 }
             }
         })
@@ -815,6 +854,9 @@ pub fn run() {
             codes_list,
             codes_hard_to_scan,
             codes_open_link,
+            nearby_start,
+            nearby_answer,
+            nearby_stop,
             scan_pictures,
             ocr_files,
             active_jobs,
