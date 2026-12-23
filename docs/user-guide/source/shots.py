@@ -63,8 +63,8 @@ def nodes():
 
 
 def crash():
-    """What the last crash was, once."""
-    log = sh("logcat -d -v brief AndroidRuntime:E '*:S'")
+    """What the last crash was, once: of Java, or of native code (libc, DEBUG)."""
+    log = sh("logcat -d -v brief AndroidRuntime:E libc:F DEBUG:V '*:S'")
     sh("logcat -c")
     return "\n".join(line for line in log.splitlines() if "beginning of" not in line)[-3500:]
 
@@ -143,13 +143,19 @@ def folder():
     start(); tap(L["files"], fixed=True, last=True); tap("Download", fixed=True); tap("Trip", fixed=True)
 
 
-def pick(*files, menu=None):
+def pick(*files, menu=None, again=True):
     folder()
     hold(files[0])
     for f in files[1:]:
         tap(f)
     if menu:
-        tap(L["more"], fixed=True); tap(L[menu])
+        tap(L["more"], fixed=True)
+        try:
+            tap(L[menu])
+        except LookupError:  # a slow emulator can miss the long press
+            if not again:
+                raise
+            return pick(*files, menu=menu, again=False)
         time.sleep(0.8)
 
 
@@ -476,18 +482,22 @@ def old_video():
 
 
 def old_small():
-    """The software encoder of Android 5 goes up to 352x288; phones have one of their own."""
+    """The software codecs of Android 5 do small Baseline films only; phones have codecs of their own."""
     with tempfile.TemporaryDirectory() as there:
         film = there + "/a small film.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=15:d=6", "-f", "lavfi", "-i", "sine=300:d=6",
-                        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-qp", "8", "-c:a", "aac", film], check=True)
+                        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-profile:v", "baseline", "-qp", "12", "-c:a", "aac", film], check=True)
         adb("push", film, DIR + "/")
     job(["a small film.mp4"], "tool_video", "convert", "small")
     sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
 
 
 def old_slideshow():
-    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow", ["slideshow_hd", "slideshow_webm"])
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow", ["slideshow_hd"])
+
+
+def old_webm():
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "webm", ["slideshow_hd", "slideshow_webm"])
 
 
 def old_frames():
@@ -510,7 +520,7 @@ SCENES = [settings, home, files, select, convert, compress, images, images_to_pd
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
           redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_frames, old_small, old_video, old_clean] + [s for s in SCENES if s not in (ocr, cancel)]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_webm, old_frames, old_small, old_video, old_clean] + [s for s in SCENES if s not in (ocr, cancel)]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
@@ -535,6 +545,7 @@ for scene in [globals()[n] for n in only] if only else SCENES:
     try:
         scene()
     except LookupError as e:
+        (out / f"failed-{scene.__name__}.log.txt").write_text(sh("logcat -d -v threadtime -b main -b system -b crash"))
         print("FAILED", scene.__name__, e, crash(), flush=True)
         shot("failed-" + scene.__name__)
 print("reached the end", flush=True)
