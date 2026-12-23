@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "filekit"
-version = "1.22.1"
+version = "1.23.0"
 dependencies = [
  "base64 0.22.1",
  "bzip2",
@@ -1183,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "filekit-wlan"
-version = "0.1.0"
+version = "1.23.0"
 dependencies = [
  "getrandom 0.4.4",
  "rcgen",

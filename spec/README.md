@@ -14,13 +14,14 @@ spec in the same pull request that changes the behaviour.
 | [REDACT.md](REDACT.md) | Redaction that takes text, pictures and lines out of PDFs |
 | [PLUGINS.md](PLUGINS.md) | Optional engines (ffmpeg, LibreOffice, Tesseract) as separate packages |
 | [VIEWER.md](VIEWER.md) | Looking at pictures, playing audio and video |
+| [TRANSFER.md](TRANSFER.md) | Files between two devices on the same network: protocol and security |
 | [formats.json](formats.json) | Draft registry of formats and converters, shared by Android and desktop |
 
 ## Ground rules
 
 These hold for every feature. A change that breaks one needs its own discussion first.
 
-1. **Offline only.** The Android app and its plugins never request `android.permission.INTERNET`. The desktop app uses no networking crate and its CSP allows no remote source. Anything that needs the internet goes through the user's browser.
+1. **Offline only.** Nothing in FileKit talks to a server; what needs the internet goes through the user's browser. The one use of a network is [TRANSFER.md](TRANSFER.md): files between two devices on the same local network, started by hand, encrypted. On Android only the Transfer plugin has `android.permission.INTERNET`; the app and the other plugins never request it. On desktop only the crate `desktop/wlan` opens connections, and the CSP allows no remote source.
 2. **The original file is never changed.** Every job writes a new file. Overwriting is an explicit option.
 3. **Temporary files stay private.** Work happens in the app's private cache and is deleted when the job ends, fails or is cancelled.
 4. **Both platforms, same behaviour.** A feature ships on Android and desktop in the same version, with the same options and the same defaults.
