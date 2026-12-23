@@ -1,0 +1,98 @@
+# The Android screenshots of the user guide (docs/user-guide/source), in both languages: the released
+# FileKit and its plugins run on an emulator, and a program on the runner sends it files.
+# The pictures are kept as artifacts; build.py puts them into the PDFs.
+name: Guide screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "docs/user-guide/source/shots.py"
+      - "docs/user-guide/source/sample_data.py"
+      - ".github/workflows/guide.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: Screenshots, ${{ matrix.lang }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, id]
+    env:
+      IMAGE: system-images;android-34;google_apis;x86_64
+      APP: id.filekit.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The released apps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.apk" --dir "$RUNNER_TEMP/apks"
+      - name: Sample files
+        timeout-minutes: 15
+        run: |
+          .github/apt-install.sh --no-install-recommends ubuntu-wallpapers-noble python3-reportlab python3-pil poppler-utils ffmpeg
+          mkdir "$RUNNER_TEMP/sample" && cd "$RUNNER_TEMP/sample"
+          /usr/bin/python3 "$GITHUB_WORKSPACE/docs/user-guide/source/sample_data.py"
+          ls -lR data
+      - name: The other device of a transfer
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cargo build --locked --release --example peer --manifest-path desktop/wlan/Cargo.toml
+      - name: Emulator
+        timeout-minutes: 20
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" platform-tools emulator "$IMAGE" > /dev/null
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd" PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd --name guide --package "$IMAGE" --device pixel_6
+          sed -i '/^hw.keyboard/d' "$ANDROID_AVD_HOME/guide.avd/config.ini" && echo "hw.keyboard=yes" >> "$ANDROID_AVD_HOME/guide.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd guide -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 600 adb wait-for-device
+          timeout 600 bash -c 'until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'
+          adb shell settings put global hide_error_dialogs 1
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb shell wm size; adb shell wm density
+      - name: Screenshots
+        timeout-minutes: 35
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+          PEER: desktop/wlan/target/release/examples/peer
+        run: |
+          apks="$RUNNER_TEMP/apks"; data="$RUNNER_TEMP/sample/data"; out="$RUNNER_TEMP/shots"
+          export PEER="$PWD/$PEER"
+          shots() { python3 docs/user-guide/source/shots.py "$LANG_CODE" "$out" "$data" "$@" 2>&1 | tee -a shots.log; }
+          access() { adb shell appops set "$APP" MANAGE_EXTERNAL_STORAGE "$1"; }
+          adb install "$apks/FileKit.apk"
+          adb shell pm grant "$APP" android.permission.POST_NOTIFICATIONS
+          access allow; shots light locked
+          access deny; shots light permission
+          access allow
+          for plugin in Media OCR Viewer Transfer; do adb install "$apks/FileKit-$plugin.apk"; done
+          shots light
+          ! grep FAILED shots.log
+      - name: What the emulator said
+        if: failure()
+        run: |
+          tail -30 "$RUNNER_TEMP/emulator.log"
+          adb logcat -d -b crash | tail -60
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: guide-${{ matrix.lang }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14

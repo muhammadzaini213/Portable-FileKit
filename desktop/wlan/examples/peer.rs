@@ -4,6 +4,7 @@
 //! peer guest DIR CODE                     does what the host does not
 //!
 //! With FILEKIT_LAN=1 the host listens on the local network, for the app (desktop/tests/ui.sh).
+//! FILEKIT_NAME is the name the other device sees.
 
 use filekit_wlan::{connect_to, wire, Code, Host, Inbox, Item, Link, Offer, Outbox, Problem};
 use std::{
@@ -43,7 +44,8 @@ impl Inbox for Folder {
 }
 
 fn talk(mut link: Link, folder: PathBuf, sends: bool) -> Result<u32, Problem> {
-    let mut offer = Offer { device: "Rust".into(), items: Vec::new() };
+    let device = env::var("FILEKIT_NAME").unwrap_or_else(|_| "Rust".into());
+    let mut offer = Offer { device, items: Vec::new() };
     if sends {
         for entry in fs::read_dir(&folder)? {
             let entry = entry?;

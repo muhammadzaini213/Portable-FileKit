@@ -2,12 +2,17 @@
 
     python shots.py <en|id> <out_dir> <data_dir> [light|dark] [name ...]
 
-The emulator (1080x2400) needs FileKit and the Media plugin installed and file access granted.
-Only the folder Download/Trip and FileKit's own data on the emulator are touched."""
+The emulator (1080x2400) needs FileKit and its plugins installed and file access granted; the
+workflow "Guide screenshots" sets one up. Only the folder Download/Trip and FileKit's own data on
+the emulator are touched. PEER is the other device of a transfer (desktop/wlan/examples/peer.rs)."""
 
+import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -43,12 +48,15 @@ def nodes():
 
 
 def pos(label, last=False, prefix=False):
-    for _ in range(4):
+    for turn in range(7):
         hits = [b for t, b in nodes() if (t.lower().startswith(label.lower()) if prefix else t.lower() == label.lower())]
         if hits:
             x0, y0, x1, y1 = hits[-1 if last else 0]
             return (x0 + x1) // 2, (y0 + y1) // 2
         time.sleep(0.5)
+        if turn >= 2:  # further down in a menu, a dialog or a list
+            sh("input swipe 850 1650 850 1150 400")
+            time.sleep(0.6)
     raise LookupError(f"not on screen: {label}")
 
 
@@ -67,6 +75,16 @@ def hold(label):
     x, y = pos(label)
     sh(f"input swipe {x} {y} {x} {y} 900")
     time.sleep(0.6)
+
+
+def write(text):
+    sh("input text " + shlex.quote(text.replace(" ", "%s")))
+    time.sleep(0.6)
+
+
+def fill_in(hint, text):
+    tap(hint, prefix=True)
+    write(text)
 
 
 def shot(name):
@@ -196,6 +214,89 @@ def trash():
     tap(L["restore"]); time.sleep(1)
 
 
+def rename_many():
+    pick("clouds.jpg", "provence.jpg", "monument-valley.jpg", menu="rename")
+    fill_in(L["rename_name_hint"], "Holiday"); time.sleep(1); shot("rename_many")
+
+
+def folders():
+    pick("Photos", menu="tool_folders"); time.sleep(1.5); shot("folders")
+
+
+def sheets():
+    pick("clouds.jpg", "provence.jpg", "monument-valley.jpg", menu="tool_images_to_pdf"); time.sleep(1)
+    tap("4"); time.sleep(1.5); shot("sheets")
+
+
+def number_pdf():
+    pick("trip-report.pdf", menu="tool_number_pdf"); shot("number_pdf")
+
+
+def watermark():
+    pick("trip-report.pdf", menu="tool_watermark_pdf"); shot("watermark")
+
+
+def redact():
+    pick("letter.pdf", menu="tool_redact_pdf"); time.sleep(2)
+    fill_in(L["redact_words_hint"], "Hartono"); time.sleep(0.6); shot("redact")
+
+
+def sign():
+    pick("letter.pdf", menu="tool_sign_pdf"); time.sleep(1); shot("sign")
+
+
+def ocr():
+    pick("page-photo.jpg", menu="tool_ocr"); shot("ocr")
+
+
+def scan():
+    pick("page-photo.jpg", menu="tool_scan"); time.sleep(2); shot("scan_corners")
+    tap(L["scan_keep"]); time.sleep(2.5); shot("scan_save")
+
+
+def frames():
+    pick("valley-walk.mp4", menu="tool_frames"); shot("frames")
+
+
+def slideshow():
+    pick("clouds.jpg", "provence.jpg", "voice-note.wav", menu="tool_slideshow"); time.sleep(1); shot("slideshow")
+
+
+def codes():
+    pick("wifi-code.png", menu="tool_read_codes"); time.sleep(2); shot("codes_read")
+    start(); tap(L["tool_create_code"]); time.sleep(1)
+    tap(L["codes_type_link"]); fill_in(L["codes_url"], "example.com/menu"); time.sleep(0.6); shot("codes_create")
+
+
+def viewer():
+    folder(); tap("monument-valley.jpg"); time.sleep(3); shot("viewer_picture")
+    folder(); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
+    folder(); tap("voice-note.wav"); time.sleep(3); shot("viewer_audio")
+
+
+def transfer():
+    """Shows a code, then takes three real files from another program over the emulator's network."""
+    pick("clouds.jpg", "trip-report.pdf", menu="transfer_send"); shot("transfer_send")
+    tap(L["transfer_show_code"]); time.sleep(3); shot("transfer_code")
+    if "PEER" not in os.environ:
+        return print("FAILED transfer: no PEER", flush=True)
+    with tempfile.TemporaryDirectory() as there:
+        for name in ("budget.pdf", "provence.jpg", "valley-walk.mp4"):
+            shutil.copy(data / name, there)
+        peer = subprocess.Popen([os.environ["PEER"], "host-send", there], stdout=subprocess.PIPE, text=True,
+                                env={**os.environ, "FILEKIT_LAN": "1", "FILEKIT_NAME": "Laptop"})
+        try:
+            code = peer.stdout.readline().strip()
+            start(); tap(L["tool_transfer"]); time.sleep(1); shot("transfer_receive")
+            tap(L["transfer_type_code"]); write(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
+            tap(L["transfer_accept"]); time.sleep(5); shot("transfer_done")
+            print("transfer: the other side ended with", peer.wait(20), flush=True)
+        except subprocess.TimeoutExpired:
+            print("FAILED transfer: the other side still waits", flush=True)
+        finally:
+            peer.kill()
+
+
 def plugins():
     start(); tap(L["settings"]); tap(L["plugins_manage"]) if any(t == L["plugins_manage"] for t, _ in nodes()) else tap(L["plugins"], last=True)
     shot("plugins")
@@ -213,7 +314,8 @@ def locked():
 
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
-          compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, plugins]
+          compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
@@ -222,7 +324,8 @@ for extra in ("enter", "clock -e hhmm 0930", "battery -e level 100 -e plugged fa
     sh(f"am broadcast -a com.android.systemui.demo -e command {extra}")
 sh(f"rm -r {DIR}; mkdir -p {DIR}")
 for f in sorted(data.iterdir()):
-    adb("push", str(f), DIR + "/")
+    adb("push", str(f), DIR + "/")  # with the folder Photos
+sh("settings put secure show_ime_with_hard_keyboard 0")  # no keyboard over the dialogs
 
 if "permission" not in only:  # language, theme, and a clean history
     start(); sh("input tap 996 211"); time.sleep(1.2)
@@ -235,3 +338,4 @@ for scene in [globals()[n] for n in only] if only else SCENES:
         scene()
     except LookupError as e:
         print("FAILED", scene.__name__, e, flush=True)
+        shot("failed-" + scene.__name__)
