@@ -137,19 +137,23 @@ def cargo_target(path: Path, v: Version, write: bool) -> dict:
 
 
 def cargo_lock_target(path: Path, v: Version, write: bool) -> dict:
-    """The project's own package in Cargo.lock; cargo build --locked fails when it is stale."""
-    toml = path.with_name("Cargo.toml")
-    name = re.search(r'(?ms)^\[package\].*?^name\s*=\s*"([^"]*)"', toml.read_text()) if toml.exists() else None
-    if not name:
-        return {}
-    text = path.read_text()
-    m = re.search(rf'(?m)^name = "{re.escape(name.group(1))}"\nversion = "([^"]*)"', text)
-    if not m:
-        return {}
-    if write:
-        start, end = m.span(1)
-        path.write_text(text[:start] + v.base + text[end:])
-    return {f"{name.group(1)}.version": (m.group(1), v.base)}
+    """The packages of this repo in Cargo.lock, also those used by path; cargo build --locked fails when one is stale."""
+    names = set()
+    for toml in files("Cargo.toml"):
+        m = re.search(r'(?ms)^\[package\].*?^name\s*=\s*"([^"]*)"', toml.read_text())
+        if m and cargo_target(toml, v, False):
+            names.add(m.group(1))
+    text, out = path.read_text(), {}
+    for name in sorted(names):
+        # A package of the registry has a line "source" after its version.
+        pattern = rf'(?m)^(name = "{re.escape(name)}"\nversion = )"([^"]*)"(?!\nsource)'
+        m = re.search(pattern, text)
+        if m:
+            out[f"{name}.version"] = (m.group(2), v.base)
+            text = sub_once(pattern, rf'\g<1>"{v.base}"', text)
+    if write and out:
+        path.write_text(text)
+    return out
 
 
 def manifest_target(path: Path, v: Version, write: bool) -> dict:

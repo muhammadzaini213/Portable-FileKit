@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launchers with round icons on Android 7.1; newer ones use the adaptive icon in drawable-v26. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#2D2D2D"
+        android:pathData="M256,0a256,256 0,1 1,0 512a256,256 0,1 1,0 -512z" />
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.94"
+        android:scaleY="0.94">
+        <path
+            android:fillColor="#FED001"
+            android:pathData="M118,122h96a22,22 0,0 1,22 22v6h158a22,22 0,0 1,22 22v196a22,22 0,0 1,-22 22H118a22,22 0,0 1,-22 -22V144a22,22 0,0 1,22 -22z" />
+        <path
+            android:fillColor="#2D2D2D"
+            android:pathData="M166,240h180v24H166zM166,296h130v24H166z" />
+    </group>
+</vector>
