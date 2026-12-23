@@ -12,5 +12,6 @@ cd "$(dirname "$0")/../../.."
 out="android/build/transfer"
 mkdir -p "$out"
 kotlinc -jvm-target 11 -no-reflect -include-runtime -d "$out/checks.jar" \
-    plugins/transfer/src/id/filekit/app/plugin/transfer/{Code,Identity,Wire,Link}.kt android/tests/transfer/Checks.kt
+    plugins/transfer/src/id/filekit/app/plugin/transfer/{Code,Identity,Link,Relay}.kt \
+    android/src/id/filekit/app/core/transfer/Wire.kt android/plugin-api/src/id/filekit/plugin/TransferException.kt android/tests/transfer/Checks.kt
 java -cp "$out/checks.jar" id.filekit.app.plugin.transfer.ChecksKt ${peer:+"$peer"}

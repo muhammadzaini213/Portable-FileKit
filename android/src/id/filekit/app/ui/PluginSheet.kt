@@ -34,7 +34,7 @@ class PluginSheet(private val activity: Activity) {
             orientation = LinearLayout.VERTICAL
             setPadding(ctx.dp(24), ctx.dp(8), ctx.dp(24), 0)
             addView(text(description(pluginId), 15f, R.color.text))
-            addView(text(ctx.getString(R.string.plugin_facts, info.sizeMb), 13f, R.color.muted).apply {
+            addView(text(ctx.getString(if (pluginId == TRANSFER) R.string.plugin_facts_transfer else R.string.plugin_facts, info.sizeMb), 13f, R.color.muted).apply {
                 setPadding(0, ctx.dp(10), 0, 0)
             })
         }
@@ -59,8 +59,12 @@ class PluginSheet(private val activity: Activity) {
         dialog = builder.setNegativeButton(R.string.plugin_not_now, null).show()
     }
 
-    /** Nothing waits for the Viewer, unlike a conversion. */
-    private fun comeBack(id: String) = if (id == Viewer.PLUGIN) R.string.plugin_come_back_viewer else R.string.plugin_come_back
+    /** Nothing waits for the Viewer or Transfer, unlike a conversion. */
+    private fun comeBack(id: String) = when (id) {
+        Viewer.PLUGIN -> R.string.plugin_come_back_viewer
+        TRANSFER -> R.string.plugin_come_back_transfer
+        else -> R.string.plugin_come_back
+    }
 
     private fun showQr(url: String) {
         val ctx = activity
@@ -100,6 +104,7 @@ class PluginSheet(private val activity: Activity) {
             "office" -> R.string.plugin_desc_office
             "ocr" -> R.string.plugin_desc_ocr
             "viewer" -> R.string.plugin_desc_viewer
+            TRANSFER -> R.string.plugin_desc_transfer
             else -> R.string.plugin_desc_other
         },
     )
@@ -130,6 +135,8 @@ class PluginSheet(private val activity: Activity) {
     }
 
     companion object {
+        const val TRANSFER = "transfer"
+
         /** Black on white with a four-module quiet zone, scaled to whole pixels per module. */
         fun qrBitmap(text: String, sizePx: Int): Bitmap {
             val m = id.filekit.app.core.codes.Codes.modules(text, id.filekit.app.core.codes.CodeFormat.QR)

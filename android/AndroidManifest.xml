@@ -84,6 +84,12 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".TransferActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".PluginsActivity"
             android:exported="false"
             android:parentActivityName=".SettingsActivity" />

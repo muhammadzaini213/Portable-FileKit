@@ -1,5 +1,11 @@
 package id.filekit.app.plugin.transfer
 
+import id.filekit.app.core.transfer.Inbox
+import id.filekit.app.core.transfer.Item
+import id.filekit.app.core.transfer.Offer
+import id.filekit.app.core.transfer.Outbox
+import id.filekit.app.core.transfer.Wire
+import id.filekit.plugin.TransferException
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -116,6 +122,42 @@ private fun talks() {
     }
 }
 
+/** As on a phone: FileKit talks to the plugin through two pipes, and only the plugin has the connection. */
+private fun relays() {
+    class End(link: Link) {
+        private val out = java.io.PipedOutputStream()
+        val output = DataOutputStream(out)
+        private val from = java.io.PipedInputStream(out, 64 * 1024)
+        private val to = java.io.PipedOutputStream()
+        val input = DataInputStream(java.io.PipedInputStream(to, 64 * 1024))
+        val done = later { Relay(link, from, to).run() }
+        fun close() { output.close(); input.close(); done.soon() }
+    }
+    check("through the plugin's relay: files arrive, the count comes back, both ends close") {
+        val host = Host(listOf(here), false, anyone)
+        val waiting = later { host.await() }
+        val a = End(Guest.connect(host.code, anyone))
+        val b = End(waiting.soon())
+        val from = Files("phone", listOf("one".toByteArray(), ByteArray(2_000_000) { it.toByte() }))
+        val into = Memory()
+        val got = later { Wire.receive(b.input, b.output, into).also { b.close() } }
+        same(Wire.send(a.input, a.output, from), 2)
+        a.close()
+        same(got.soon(), 2)
+        same(into.got[1].toByteArray().contentEquals(from.contents[1]), true)
+    }
+    check("the relay ends when the connection is cut") {
+        val host = Host(listOf(here), false, anyone)
+        val waiting = later { host.await() }
+        val link = Guest.connect(host.code, anyone)
+        val b = End(waiting.soon())
+        val reading = later { b.input.read() }
+        link.abort()
+        same(runCatching { reading.soon() }.getOrDefault(-1), -1)
+        b.close()
+    }
+}
+
 private fun network() = check("only the local network") {
     for ((address, local) in listOf("192.168.1.5" to true, "10.1.2.3" to true, "172.20.0.1" to true, "169.254.3.3" to true,
         "127.0.0.1" to false, "8.8.8.8" to false, "172.32.0.1" to false, "100.64.0.1" to false)) {
@@ -212,6 +254,7 @@ fun main(args: Array<String>) {
     lies()
     network()
     talks()
+    relays()
     args.firstOrNull()?.let(::withDesktop)
     println("RESULT bad=$bad")
     exitProcess(if (bad == 0) 0 else 1)

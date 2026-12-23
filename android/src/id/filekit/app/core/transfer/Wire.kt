@@ -1,5 +1,6 @@
-package id.filekit.app.plugin.transfer
+package id.filekit.app.core.transfer
 
+import id.filekit.plugin.TransferException
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -16,9 +17,6 @@ class Offer(val device: String, val items: List<Item>) {
     val bytes: Long get() = items.sumOf { it.size }
 }
 
-/** [code] is the reason that FileKit turns into words. */
-class TransferException(val code: String, detail: String? = null) : IOException(detail ?: code)
-
 /** Where the files to send come from. */
 interface Outbox {
     val offer: Offer
@@ -29,7 +27,7 @@ interface Outbox {
 
 /** Where received files go. */
 interface Inbox {
-    /** Asks the person. */
+    /** Asks the person. An exception (no room, a bad name) refuses too. */
     fun accept(offer: Offer): Boolean
     /** Throws if there is no room or the place is gone: that ends the transfer. */
     fun create(index: Int): OutputStream
@@ -65,7 +63,7 @@ object Wire {
     }
 
     /** Returns how many files arrived whole. */
-    fun send(input: DataInputStream, out: DataOutputStream, outbox: Outbox): Int {
+    fun send(input: DataInputStream, out: DataOutputStream, outbox: Outbox, onAccepted: () -> Unit = {}): Int {
         val offer = outbox.offer
         if (offer.items.size !in 1..MOST_FILES) throw TransferException("too_many_files")
         text(out, offer.device.take(20), MOST_DEVICE)
@@ -76,6 +74,7 @@ object Wire {
         }
         out.flush()
         if (input.readUnsignedByte() != 0) throw TransferException("refused")
+        onAccepted()
         val chunk = ByteArray(CHUNK)
         offer.items.forEachIndexed { index, item ->
             val hash = MessageDigest.getInstance("SHA-256")
@@ -137,7 +136,13 @@ object Wire {
     /** Returns how many files arrived whole. */
     fun receive(input: DataInputStream, out: DataOutputStream, inbox: Inbox): Int {
         val offer = readOffer(input)
-        val accepted = inbox.accept(offer)
+        val accepted = try {
+            inbox.accept(offer)
+        } catch (e: IOException) {
+            out.writeByte(1)
+            out.flush()
+            throw e
+        }
         out.writeByte(if (accepted) 0 else 1)
         out.flush()
         if (!accepted) throw TransferException("refused_here")

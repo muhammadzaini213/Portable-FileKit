@@ -465,6 +465,20 @@ class MainActivity : BaseActivity() {
             }.show()
             return
         }
+        if (tool.id == "transfer") {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.tool_transfer)
+                .setItems(arrayOf(getString(R.string.transfer_send_files), getString(R.string.transfer_receive_files))) { _, which ->
+                    if (which == 1) TransferActivity.receive(this, files?.current ?: filesPath)
+                    else {
+                        select(Tab.FILES)
+                        Toast.makeText(this, R.string.transfer_pick, Toast.LENGTH_LONG).show()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            return
+        }
         if (tool.id == "scan") {
             startActivity(ScanActivity.camera(this, files?.current ?: filesPath))
             return
@@ -483,8 +497,12 @@ class MainActivity : BaseActivity() {
         // TODO(#6): start the tool's job.
     }
 
-    /** A tool for [picked]. Only an archive takes folders as they are; the others ask which files inside. */
+    /** A tool for [picked]. Only an archive and a transfer take folders as they are; the others ask which files inside. */
     private fun startTool(id: String, picked: List<File>) {
+        if (id == "transfer") {
+            if (TransferActivity.send(this, picked)) files?.clearSelection()
+            return
+        }
         if (id != "zip" && picked.any { it.isDirectory }) return folderTools.start(picked)
         when (id) {
             "convert" -> convertFlow.start(picked)

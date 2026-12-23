@@ -1,5 +1,10 @@
 import id.filekit.plugin.eachLineUntilClosed
 import id.filekit.app.core.viewer.Viewer
+import id.filekit.app.core.transfer.Incoming
+import id.filekit.app.core.transfer.Item
+import id.filekit.app.core.transfer.Offer
+import id.filekit.app.core.transfer.Outgoing
+import id.filekit.plugin.TransferException
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.Rename
@@ -1055,7 +1060,57 @@ private fun codes() {
     }
 }
 
+private fun transfer() {
+    fun problem(body: () -> Unit) = try { body(); "none" } catch (e: TransferException) { e.code }
+    check("transfer: names from the other device stay in the folder") {
+        same(Incoming.path("a/b c.txt"), listOf("a", "b c.txt"))
+        same(Incoming.path("a\\b.txt"), listOf("a", "b.txt"))
+        same(Incoming.path("x:y?.txt"), listOf("x_y_.txt"))
+        same(Incoming.path("cute\u202Egpj.exe"), listOf("cute_gpj.exe"))
+        same(Incoming.path("C:/x"), listOf("C_", "x"))
+        same(Incoming.path("dots.. "), listOf("dots"))
+        for (bad in listOf("", "/", ".", "/etc/x", "../x", "a/../../x", "a\u0000b", "a/".repeat(40) + "b", "x".repeat(300)))
+            same(bad to problem { Incoming.path(bad) }, bad to "bad_name")
+    }
+    val dir = java.nio.file.Files.createTempDirectory("filekit-transfer").toFile()
+    check("transfer: nothing is overwritten, broken files are dropped") {
+        java.io.File(dir, "a.txt").writeText("mine")
+        java.io.File(dir, "photos").mkdir()
+        java.io.File(dir, "photos/1.txt").writeText("mine")
+        val into = Incoming(dir, room = { 1L shl 40 }, ask = { true })
+        val paths = listOf("a.txt", "photos/1.txt", "photos/in/2.txt", "photos/in/2.txt", "broken.txt", "gone/3.txt")
+        same(into.accept(Offer("x", paths.map { Item(it, 3) })), true)
+        for (i in paths.indices) {
+            into.create(i).use { it.write("new".toByteArray()) }
+            same(dir.walk().any { it.isFile && it.readText() == "new" && it.name == paths[i].substringAfterLast('/') && i == 0 }, false)
+            into.finish(i, i < 4)
+        }
+        into.tidy()
+        val found = dir.walk().filter { it.isFile }.map { it.relativeTo(dir).path to it.readText() }.toList().sortedBy { it.first }
+        same(found, listOf("a (2).txt" to "new", "a.txt" to "mine", "photos (2)/1.txt" to "new", "photos (2)/in/2 (2).txt" to "new",
+            "photos (2)/in/2.txt" to "new", "photos/1.txt" to "mine"))
+        same(java.io.File(dir, "gone").exists(), false)
+        same(into.results.map { it.name }, listOf("a (2).txt", "photos (2)"))
+    }
+    check("transfer: no room, no yes") {
+        val offer = Offer("x", listOf(Item("a", 1000)))
+        same(problem { Incoming(dir, room = { 900 }, ask = { true }).accept(offer) }, "no_space")
+        same(Incoming(dir, room = { 1L shl 40 }, ask = { false }).accept(offer), false)
+        same(Incoming.shown("Pi\u202Exel\n9"), "Pixel9")
+    }
+    check("transfer: folders are sent with what is in them, links are not") {
+        java.nio.file.Files.createSymbolicLink(java.io.File(dir, "photos/link").toPath(), java.io.File("/etc/passwd").toPath())
+        java.io.File(dir, "photos/empty").mkdir()
+        val out = Outgoing("x", listOf(java.io.File(dir, "photos"), java.io.File(dir, "a.txt"))) {}
+        same(out.offer.items.map { it.path to it.size }, listOf("photos/1.txt" to 4L, "a.txt" to 4L))
+        same(out.open(1).use { it.readBytes().decodeToString() }, "mine")
+        same(problem { Outgoing("x", listOf(java.io.File(dir, "photos/empty"))) {} }, "nothing_to_send")
+    }
+    dir.deleteRecursively()
+}
+
 fun main() {
+    transfer()
     renames()
     together()
     archives()

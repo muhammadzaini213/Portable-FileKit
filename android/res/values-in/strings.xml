@@ -497,7 +497,7 @@
         <item quantity="one">%1$d terpasang</item>
         <item quantity="other">%1$d terpasang</item>
     </plurals>
-    <string name="plugins_note">Plugin menambah format yang tidak bisa ditangani FileKit sendiri. Tiap plugin adalah aplikasi terpisah yang ditandatangani developer FileKit, tanpa ikon di laci aplikasi dan tanpa izin internet.</string>
+    <string name="plugins_note">Plugin menambah format yang tidak bisa ditangani FileKit sendiri. Tiap plugin adalah aplikasi terpisah yang ditandatangani developer FileKit, tanpa ikon di laci aplikasi. Tidak ada yang punya izin internet kecuali Transfer, yang butuh izin jaringan Android untuk menjangkau perangkat di Wi-Fi-mu.</string>
     <string name="plugin_sheet_title">Plugin %1$s</string>
     <string name="plugin_facts">Sekitar %1$d MB · bekerja offline · tanpa izin internet</string>
     <string name="plugin_desc_media">Menambah MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM dan GIF animasi, serta membuka file WMA, AIFF, AVI dan FLV. Memakai ffmpeg, semuanya di ponsel ini.</string>
@@ -975,5 +975,77 @@
     </plurals>
     <plurals name="job_codes">
         <item quantity="other">Buat %1$d kode</item>
+    </plurals>
+    <!-- Transfer between devices (spec/TRANSFER.md) -->
+    <string name="tool_transfer">Kirim dan terima</string>
+    <string name="transfer_send">Kirim ke perangkat lain</string>
+    <string name="transfer_send_files">Kirim file</string>
+    <string name="transfer_receive_files">Terima file</string>
+    <string name="transfer_pick">Tahan file atau folder untuk memilih, lalu ⋮ → Kirim ke perangkat lain.</string>
+    <string name="transfer_into">Disimpan di: %1$s</string>
+    <string name="transfer_how">Satu perangkat menampilkan kode, yang lain memindainya. Buka Kirim dan terima juga di perangkat satunya.</string>
+    <string name="transfer_show_code">Tampilkan kode</string>
+    <string name="transfer_scan_code">Pindai kode perangkat lain</string>
+    <string name="transfer_type_code">Ketik kode</string>
+    <string name="transfer_same_network">Kedua perangkat harus di Wi-Fi yang sama, atau yang satu memakai hotspot yang lain. File langsung dari perangkat ke perangkat, terenkripsi, dan tidak pernah lewat internet.</string>
+    <string name="transfer_preparing">Menyiapkan…</string>
+    <string name="transfer_connecting">Menghubungkan…</string>
+    <string name="transfer_asking">Terhubung. Menunggu persetujuan di perangkat lain…</string>
+    <string name="transfer_waiting_offer">Terhubung. Menunggu daftar file…</string>
+    <string name="transfer_code_send">Pindai kode ini di perangkat yang menerima.</string>
+    <string name="transfer_code_receive">Pindai kode ini di perangkat yang mengirim.</string>
+    <string name="transfer_code_picture">Kode QR untuk transfer ini</string>
+    <string name="transfer_or_type">atau ketik di sana:</string>
+    <string name="transfer_code_secret">Siapa pun yang punya kode ini bisa terhubung satu kali. Kode berhenti berlaku setelah 5 menit, atau saat kamu meninggalkan layar ini.</string>
+    <string name="transfer_copied">Tersalin. Berikan hanya ke perangkat tujuan.</string>
+    <string name="transfer_other_device">perangkat lain</string>
+    <string name="transfer_to">Mengirim ke %1$s</string>
+    <string name="transfer_from">Menerima dari %1$s</string>
+    <string name="transfer_keep_open">Biarkan layar ini terbuka sampai selesai.</string>
+    <string name="transfer_scan_hint">Arahkan kamera ke kode di perangkat lain.</string>
+    <string name="transfer_stop_question">Hentikan transfer? File yang sudah sampai tetap disimpan.</string>
+    <string name="transfer_stop">Hentikan</string>
+    <string name="transfer_go_on">Lanjutkan</string>
+    <string name="transfer_accept_title">%1$s ingin mengirim file</string>
+    <string name="transfer_accept">Terima</string>
+    <string name="transfer_refuse">Tolak</string>
+    <string name="transfer_more">dan %1$d lagi</string>
+    <string name="transfer_type_hint">Kode dari perangkat lain</string>
+    <string name="transfer_connect">Hubungkan</string>
+    <string name="transfer_again">Coba lagi</string>
+    <string name="transfer_kept">File yang sudah sampai utuh tetap disimpan.</string>
+    <string name="transfer_cancelled">Dibatalkan.</string>
+    <string name="transfer_refused">Perangkat lain menolak file ini.</string>
+    <string name="transfer_no_network">Ponsel ini tidak di jaringan lokal mana pun. Sambungkan ke Wi-Fi atau nyalakan hotspot.</string>
+    <string name="transfer_nobody">Tidak ada perangkat yang terhubung dalam 5 menit.</string>
+    <string name="transfer_not_reached">Perangkat lain tidak bisa dijangkau. Apakah keduanya di Wi-Fi yang sama? Sebagian jaringan tamu memisahkan perangkat; pakai hotspot kalau begitu.</string>
+    <string name="transfer_not_local">Kode itu tidak menunjuk ke perangkat di jaringan lokalmu, jadi FileKit tidak menghubunginya.</string>
+    <string name="transfer_bad_code">Itu bukan kode FileKit yang lengkap. Periksa lagi, atau pindai saja.</string>
+    <string name="transfer_wrong_code">Kodenya salah atau sudah tidak berlaku. Tampilkan kode baru lalu coba lagi.</string>
+    <string name="transfer_both_send">Kedua perangkat mau mengirim. Pilih Terima file di salah satunya.</string>
+    <string name="transfer_both_receive">Kedua perangkat mau menerima. Pilih Kirim file di salah satunya.</string>
+    <string name="transfer_too_many">Terlalu banyak file: paling banyak 10.000 sekali kirim. Kemas dulu jadi ZIP.</string>
+    <string name="transfer_nothing">Tidak ada file di pilihan ini.</string>
+    <string name="transfer_bad_name">Ada nama file yang tidak diizinkan atau terlalu panjang, jadi tidak ada yang dikirim.</string>
+    <string name="transfer_no_space">Ruang di perangkat penerima tidak cukup.</string>
+    <string name="transfer_silent">Perangkat lain tidak menjawab lagi.</string>
+    <string name="transfer_broken_off">Sambungan terputus.</string>
+    <string name="plugin_desc_transfer">Mengirim file langsung ke ponsel atau komputer lain yang memakai FileKit di Wi-Fi yang sama, terenkripsi, tanpa internet dan tanpa akun.</string>
+    <string name="plugin_facts_transfer">Sekitar %1$d MB · tanpa server · satu-satunya bagian FileKit dengan izin jaringan Android; hanya terhubung ke perangkat di jaringan lokalmu</string>
+    <string name="plugin_come_back_transfer">Setelah terpasang, kembali ke FileKit dan mulai lagi.</string>
+    <plurals name="transfer_sending">
+        <item quantity="other">Mengirim %1$d item</item>
+    </plurals>
+    <plurals name="transfer_files">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="transfer_sent">
+        <item quantity="other">%1$d file terkirim</item>
+    </plurals>
+    <plurals name="transfer_received">
+        <item quantity="other">%1$d file diterima</item>
+    </plurals>
+    <plurals name="transfer_left_out">
+        <item quantity="other">%1$d file tidak sampai utuh, jadi dilewati.</item>
     </plurals>
 </resources>

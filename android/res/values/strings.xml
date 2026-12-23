@@ -545,7 +545,7 @@
         <item quantity="one">%1$d installed</item>
         <item quantity="other">%1$d installed</item>
     </plurals>
-    <string name="plugins_note">Plugins add formats FileKit can\'t handle alone. Each one is a separate app signed by FileKit\'s developer, with no app-drawer icon and no internet permission.</string>
+    <string name="plugins_note">Plugins add formats FileKit can\'t handle alone. Each one is a separate app signed by FileKit\'s developer, without an app-drawer icon. None has internet permission except Transfer, which needs Android\'s network permission to reach devices on your Wi-Fi.</string>
     <string name="plugin_sheet_title">%1$s plugin</string>
     <string name="plugin_facts">About %1$d MB · works offline · no internet permission</string>
     <string name="plugin_desc_media">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and opens WMA, AIFF, AVI and FLV files. Uses ffmpeg, all on this phone.</string>
@@ -1056,5 +1056,82 @@
     <plurals name="job_codes">
         <item quantity="one">Create %1$d code</item>
         <item quantity="other">Create %1$d codes</item>
+    </plurals>
+    <!-- Transfer between devices (spec/TRANSFER.md) -->
+    <string name="tool_transfer">Send and receive</string>
+    <string name="transfer_send">Send to a device</string>
+    <string name="transfer_send_files">Send files</string>
+    <string name="transfer_receive_files">Receive files</string>
+    <string name="transfer_pick">Hold a file or folder to select it, then ⋮ → Send to a device.</string>
+    <string name="transfer_into">Into: %1$s</string>
+    <string name="transfer_how">One device shows a code, the other scans it. Open Send and receive on the other device too.</string>
+    <string name="transfer_show_code">Show a code</string>
+    <string name="transfer_scan_code">Scan the other device\'s code</string>
+    <string name="transfer_type_code">Type a code</string>
+    <string name="transfer_same_network">Both devices need the same Wi-Fi, or one uses the other\'s hotspot. Files go straight from device to device, encrypted, and never over the internet.</string>
+    <string name="transfer_preparing">Preparing…</string>
+    <string name="transfer_connecting">Connecting…</string>
+    <string name="transfer_asking">Connected. Waiting for a yes on the other device…</string>
+    <string name="transfer_waiting_offer">Connected. Waiting for the list of files…</string>
+    <string name="transfer_code_send">Scan this code on the device that receives.</string>
+    <string name="transfer_code_receive">Scan this code on the device that sends.</string>
+    <string name="transfer_code_picture">QR code for this transfer</string>
+    <string name="transfer_or_type">or type it there:</string>
+    <string name="transfer_code_secret">Whoever has this code can connect once. It stops working after 5 minutes, or when you leave this screen.</string>
+    <string name="transfer_copied">Copied. Give it only to the other device.</string>
+    <string name="transfer_other_device">the other device</string>
+    <string name="transfer_to">Sending to %1$s</string>
+    <string name="transfer_from">Receiving from %1$s</string>
+    <string name="transfer_keep_open">Keep this screen open until it is done.</string>
+    <string name="transfer_scan_hint">Point the camera at the code on the other device.</string>
+    <string name="transfer_stop_question">Stop the transfer? Files that already arrived stay.</string>
+    <string name="transfer_stop">Stop</string>
+    <string name="transfer_go_on">Go on</string>
+    <string name="transfer_accept_title">%1$s wants to send files</string>
+    <string name="transfer_accept">Accept</string>
+    <string name="transfer_refuse">Refuse</string>
+    <string name="transfer_more">and %1$d more</string>
+    <string name="transfer_type_hint">Code from the other device</string>
+    <string name="transfer_connect">Connect</string>
+    <string name="transfer_again">Try again</string>
+    <string name="transfer_kept">The files that arrived whole were kept.</string>
+    <string name="transfer_cancelled">Cancelled.</string>
+    <string name="transfer_refused">The other device refused the files.</string>
+    <string name="transfer_no_network">This phone is on no local network. Connect to Wi-Fi or switch on the hotspot.</string>
+    <string name="transfer_nobody">No device came within 5 minutes.</string>
+    <string name="transfer_not_reached">The other device can\'t be reached. Are both on the same Wi-Fi? Some guest networks keep devices apart; a hotspot works then.</string>
+    <string name="transfer_not_local">That code does not point to a device on your local network, so FileKit does not connect.</string>
+    <string name="transfer_bad_code">That is not a whole FileKit code. Check it, or scan it instead.</string>
+    <string name="transfer_wrong_code">The code is wrong or no longer valid. Show a new one and try again.</string>
+    <string name="transfer_both_send">Both devices want to send. Choose Receive files on one of them.</string>
+    <string name="transfer_both_receive">Both devices want to receive. Choose Send files on one of them.</string>
+    <string name="transfer_too_many">Too many files: at most 10,000 at a time. Pack them into a ZIP first.</string>
+    <string name="transfer_nothing">There are no files in the selection.</string>
+    <string name="transfer_bad_name">A file name is not allowed or too long, so nothing was transferred.</string>
+    <string name="transfer_no_space">Not enough space on the device that receives.</string>
+    <string name="transfer_silent">The other device no longer answers.</string>
+    <string name="transfer_broken_off">The connection broke off.</string>
+    <string name="plugin_desc_transfer">Sends files straight to another phone or computer with FileKit on the same Wi-Fi, encrypted, without the internet or an account.</string>
+    <string name="plugin_facts_transfer">About %1$d MB · no servers · the only part of FileKit with Android\'s network permission; it connects only to devices on your local network</string>
+    <string name="plugin_come_back_transfer">Once it\'s installed, come back to FileKit and start again.</string>
+    <plurals name="transfer_sending">
+        <item quantity="one">Sending %1$d item</item>
+        <item quantity="other">Sending %1$d items</item>
+    </plurals>
+    <plurals name="transfer_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="transfer_sent">
+        <item quantity="one">%1$d file sent</item>
+        <item quantity="other">%1$d files sent</item>
+    </plurals>
+    <plurals name="transfer_received">
+        <item quantity="one">%1$d file received</item>
+        <item quantity="other">%1$d files received</item>
+    </plurals>
+    <plurals name="transfer_left_out">
+        <item quantity="one">%1$d file could not be transferred whole and was left out.</item>
+        <item quantity="other">%1$d files could not be transferred whole and were left out.</item>
     </plurals>
 </resources>

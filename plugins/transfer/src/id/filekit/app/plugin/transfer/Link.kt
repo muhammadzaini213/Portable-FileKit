@@ -1,5 +1,6 @@
 package id.filekit.app.plugin.transfer
 
+import id.filekit.plugin.TransferException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.Closeable
@@ -45,14 +46,18 @@ object Lan {
 }
 
 /** An encrypted connection to a device that proved itself. */
-class Link(private val socket: SSLSocket) : Closeable {
+class Link(private val raw: Socket, private val socket: SSLSocket) : Closeable {
     val input = DataInputStream(BufferedInputStream(socket.inputStream, 64 * 1024))
     val output = DataOutputStream(BufferedOutputStream(socket.outputStream, 64 * 1024))
 
     /** How long to wait for the other side, in milliseconds. */
     fun patience(ms: Int) { socket.soTimeout = ms }
 
+    /** Says goodbye first. */
     override fun close() { runCatching { socket.close() } }
+
+    /** At once, also while another thread waits in it. */
+    fun abort() { runCatching { raw.close() } }
 }
 
 private val MAGIC = "FKT1".toByteArray()
@@ -117,7 +122,7 @@ class Host(
             socket.useClientMode = false
             Identity.strict(socket)
             socket.startHandshake()
-            val link = Link(socket)
+            val link = Link(raw, socket)
             val said = ByteArray(MAGIC.size + Code.SECRET).also(link.input::readFully)
             val right = MessageDigest.isEqual(said, MAGIC + secret)
             if (right && end.cancel(false) && taken.compareAndSet(false, true)) {
@@ -197,7 +202,7 @@ object Guest {
                 val socket = context.socketFactory.createSocket(raw, null, code.port, true) as SSLSocket
                 Identity.strict(socket)
                 socket.startHandshake()
-                val link = Link(socket)
+                val link = Link(raw, socket)
                 link.output.write(MAGIC + code.secret)
                 link.output.flush()
                 if (link.input.readUnsignedByte() == 0) return link

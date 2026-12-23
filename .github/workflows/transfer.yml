@@ -8,6 +8,7 @@ on:
       - "desktop/wlan/**"
       - "plugins/transfer/**"
       - "android/tests/transfer/**"
+      - "android/src/id/filekit/app/core/transfer/**"
       - ".github/workflows/transfer.yml"
   workflow_dispatch:
 

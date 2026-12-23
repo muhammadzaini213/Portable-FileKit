@@ -4,7 +4,7 @@ package id.filekit.plugin
  * The contract between FileKit and its plugins (spec/PLUGINS.md). Compiled into the core app
  * and into every plugin APK, so both sides agree on names and message codes.
  *
- * A plugin is an APK without a launcher and without permissions. It exports one service for
+ * A plugin is an APK without a launcher and without permissions (only Transfer has two, for the network). It exports one service for
  * [ACTION], protected by [PERMISSION] (signature level: only apps signed with FileKit's key can
  * bind). FileKit talks to it through a Messenger with Bundle messages:
  *
@@ -41,6 +41,25 @@ object Protocol {
     const val MSG_CANCEL = 5
     const val MSG_DONE = 6
     const val MSG_ERROR = 7
+
+    /**
+     * The Transfer plugin (spec/TRANSFER.md): LINK (job, sends, text, from, to) asks for an encrypted
+     * connection to another device. Without a text the plugin waits for one and answers CODE (text)
+     * first; with a text it calls the device that shows that code. LINKED: from now on the plugin
+     * carries bytes between the two pipes and the other device, and answers DONE when both ends
+     * are closed. It never sees a file.
+     */
+    const val MSG_LINK = 8
+    const val MSG_CODE = 9
+    const val MSG_LINKED = 10
+
+    /** Boolean: this device sends files. */
+    const val KEY_SENDS = "sends"
+    /** The code another device reads. */
+    const val KEY_TEXT = "text"
+    /** Pipe ends as ParcelFileDescriptor: what to send, and where to put what comes. */
+    const val KEY_FROM = "from"
+    const val KEY_TO = "to"
 
     const val KEY_API = "api"
     const val KEY_VERSION = "version"
