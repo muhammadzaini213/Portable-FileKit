@@ -64,34 +64,40 @@ object PdfRender {
      * [MAX_RENDER_SIDE] are scaled down to fit memory.
      */
     fun renderPages(pdf: File, dpi: Int, onPage: (pageIndex: Int, pageCount: Int, bitmap: Bitmap) -> Unit) {
-        open(pdf).use { renderer ->
+        val renderer = synchronized(LOCK) { open(pdf) }
+        try {
             val count = renderer.pageCount
             for (i in 0 until count) {
-                renderer.openPage(i).use { page ->
-                    val scale = dpi / 72f
-                    var w = (page.width * scale).roundToInt().coerceAtLeast(1)
-                    var h = (page.height * scale).roundToInt().coerceAtLeast(1)
-                    val maxSide = maxOf(w, h)
-                    if (maxSide > MAX_RENDER_SIDE) {
-                        val f = MAX_RENDER_SIDE.toFloat() / maxSide
-                        w = (w * f).roundToInt().coerceAtLeast(1)
-                        h = (h * f).roundToInt().coerceAtLeast(1)
-                    }
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(Color.WHITE)
-                    val matrix = Matrix().apply { setScale(w / page.width.toFloat(), h / page.height.toFloat()) }
-                    page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    try {
-                        onPage(i, count, bitmap)
-                    } finally {
-                        bitmap.recycle()
-                    }
+                val bitmap = synchronized(LOCK) { draw(renderer, i, dpi) }
+                try {
+                    onPage(i, count, bitmap)
+                } finally {
+                    bitmap.recycle()
                 }
             }
+        } finally {
+            synchronized(LOCK) { renderer.close() }
         }
     }
 
-    fun pageCount(pdf: File): Int = open(pdf).use { it.pageCount }
+    private fun draw(renderer: PdfRenderer, index: Int, dpi: Int): Bitmap = renderer.openPage(index).use { page ->
+        val scale = dpi / 72f
+        var w = (page.width * scale).roundToInt().coerceAtLeast(1)
+        var h = (page.height * scale).roundToInt().coerceAtLeast(1)
+        val maxSide = maxOf(w, h)
+        if (maxSide > MAX_RENDER_SIDE) {
+            val f = MAX_RENDER_SIDE.toFloat() / maxSide
+            w = (w * f).roundToInt().coerceAtLeast(1)
+            h = (h * f).roundToInt().coerceAtLeast(1)
+        }
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.WHITE)
+        val matrix = Matrix().apply { setScale(w / page.width.toFloat(), h / page.height.toFloat()) }
+        page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        bitmap
+    }
+
+    fun pageCount(pdf: File): Int = synchronized(LOCK) { open(pdf).use { it.pageCount } }
 
     /** A small preview of one page, longest side [maxSide] pixels. */
     fun thumbnail(pdf: File, pageIndex: Int, maxSide: Int): Bitmap? = runCatching {

@@ -384,6 +384,8 @@ def reader():
         folder(); tap("Shelf"); tap("A new name.pdf"); reads(5, 5)
     finally:
         sh(f"mv '{DIR}/Shelf/A new name.pdf' {DIR}/trip-report.pdf; rm -r {DIR}/Shelf")
+    start(); said("A new name")
+    folder(); tap("trip-report.pdf"); reads(5, 5)
     folder(); tap("budget.pdf"); reads(1, 2)
     start()
     for _ in range(2):  # past the section at the top, which has the same name

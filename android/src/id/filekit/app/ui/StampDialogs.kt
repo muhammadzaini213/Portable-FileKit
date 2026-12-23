@@ -24,6 +24,7 @@ import android.widget.TextView
 import android.widget.Toast
 import id.filekit.app.R
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.pdf.PdfRender
 import id.filekit.app.core.pdf.PdfStamp
 import id.filekit.app.core.pdf.RedactBox
 import id.filekit.app.core.pdf.Redaction
@@ -345,7 +346,7 @@ class RedactDialog(
         val pdfs = pdfsOf(a, files)
         if (pdfs.isEmpty()) return Toast.makeText(a, R.string.pdf_only_none, Toast.LENGTH_LONG).show()
         val descriptor = try { ParcelFileDescriptor.open(pdfs[0], ParcelFileDescriptor.MODE_READ_ONLY) } catch (e: Exception) { null }
-        val renderer = descriptor?.let { try { PdfRenderer(it) } catch (e: Exception) { null } }
+        val renderer = descriptor?.let { try { synchronized(PdfRender.LOCK) { PdfRenderer(it) } } catch (e: Exception) { null } }
         if (renderer == null) { descriptor?.close(); return Toast.makeText(a, R.string.job_error_pdf_unreadable, Toast.LENGTH_LONG).show() }
         val count = renderer.pageCount
         val boxes = HashMap<Int, MutableList<RectF>>()
@@ -368,12 +369,15 @@ class RedactDialog(
         fun turn(to: Int) {
             index = to.coerceIn(0, count - 1)
             label.text = a.getString(R.string.redact_page_of, index + 1, count, a.resources.getQuantityString(R.plurals.redact_box_count, total(), total()))
-            val page = renderer.openPage(index)
-            val scale = 1000f / maxOf(page.width, 1)
-            val bitmap = Bitmap.createBitmap(1000, maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888)
-            bitmap.eraseColor(Color.WHITE)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-            page.close()
+            val bitmap = synchronized(PdfRender.LOCK) {
+                renderer.openPage(index).use { page ->
+                    val scale = 1000f / maxOf(page.width, 1)
+                    Bitmap.createBitmap(1000, maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888).also {
+                        it.eraseColor(Color.WHITE)
+                        page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
+                }
+            }
             view.page = bitmap
             view.boxes = boxes.getOrPut(index) { ArrayList() }
         }
@@ -402,7 +406,7 @@ class RedactDialog(
             .setView(ScrollView(a).apply { addView(body) })
             .setPositiveButton(R.string.redact_go, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { renderer.close(); descriptor.close() }
+            .setOnDismissListener { synchronized(PdfRender.LOCK) { renderer.close() }; descriptor.close() }
             .show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val list = words.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }
