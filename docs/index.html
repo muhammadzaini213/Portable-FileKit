@@ -154,6 +154,7 @@
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #3a3a3a; }
   th { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   td:first-child { color: var(--text); }
+  .group th { padding-top: 26px; color: var(--accent); font-weight: 700; }
   td.y { color: var(--accent); }
   td.n { color: var(--muted); }
 
@@ -341,8 +342,8 @@
         </div>
         <div class="card dl">
           <h3>Windows, macOS, Linux</h3>
-          <p class="req">Early preview, 64-bit</p>
-          <p class="what">A file manager so far; the tools follow. Not signed, so Windows and macOS warn before the first start.</p>
+          <p class="req">64-bit</p>
+          <p class="what">The same tools as on Android, plus Office files with LibreOffice. ffmpeg, OCR and the viewer are built in. Not signed, so Windows and macOS warn before the first start.</p>
           <div class="files" data-files="desktop"></div>
         </div>
       </div>
@@ -359,48 +360,70 @@
         <table>
           <thead><tr><th>Feature</th><th>Android</th><th>Desktop</th></tr></thead>
           <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Files</th></tr>
             <tr><td>Browse folders</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Copy, move, rename, delete</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Rename many files: numbers, find and replace, preview, undo</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Trash with restore</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Convert images</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Image tools: resize, crop, rotate, flip</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Tools for everything in a folder, with subfolders</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Show and remove metadata: PDF, photos, audio, video</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Compress images, PDFs, audio and video together in one job</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Compress images: levels, target size, custom</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Show and remove metadata: PDF, photos, audio, video</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Background jobs with progress and cancel</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Clear all FileKit data in one step</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>English / Indonesian, light / dark</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">PDF</th></tr>
             <tr><td>Images to PDF, PDF to images</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Several images per sheet: paper, layout, margins and preview</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Merge, split and extract PDF pages</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Reorder, rotate and delete PDF pages</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Compress PDF at three levels</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Protect PDF with a password (AES-256), unlock PDF</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Page numbers and a text watermark on many PDFs</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Picture watermark, true redaction (words and boxes) and a drawn signature</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Clear all FileKit data in one step</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Compress PDF at three levels</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Pictures</th></tr>
+            <tr><td>Convert images</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Image tools: resize, crop, rotate, flip</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Compress images: levels, target size, custom</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Read HEIC and AVIF</td><td class="y">Android 9+ / 12+</td><td class="y">Yes</td></tr>
+            <tr><td>Write HEIC and AVIF</td><td class="y">Android 9+ / 14+, if the phone can</td><td class="n">Not yet</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Audio and video</th></tr>
+            <tr><td>Look at pictures, play audio and video</td><td class="y">With the Viewer plugin</td><td class="y">Yes, built in</td></tr>
+            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Make MP3, Ogg Vorbis, Opus and FLAC</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
+            <tr><td>Make MKV, MOV, WebM and animated GIF</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
+            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Export frames from video: every few seconds, a number, or every frame of a part (PNG, JPG)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+            <tr><td>Slideshow video from pictures (MP4 or WebM), with a song</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Archives</th></tr>
             <tr><td>ZIP create and extract (optional AES-256)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>7Z create and extract</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Extract TAR, TAR.GZ, TAR.XZ, GZ and BZ2; create TAR.GZ and TAR.XZ</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Safe extraction: paths, links and zip-bomb checks</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Convert and compress audio to AAC/M4A and WAV</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Convert, compress and trim video to MP4 (H.264)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Extract audio from video (M4A, WAV)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Export frames from video: every few seconds, a number, or every frame of a part (PNG, JPG)</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Slideshow video from pictures (MP4 or WebM), with a song</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-            <tr><td>Read HEIC and AVIF</td><td class="y">Android 9+ / 12+</td><td class="y">Yes</td></tr>
-            <tr><td>Write HEIC and AVIF</td><td class="y">Android 9+ / 14+, if the phone can</td><td class="n">Not yet</td></tr>
-            <tr><td>Make MP3, Ogg Vorbis, Opus and FLAC</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
-            <tr><td>Make MKV, MOV, WebM and animated GIF</td><td class="y">With the Media plugin</td><td class="y">Yes</td></tr>
-            <tr><td>Use ffmpeg, Tesseract or LibreOffice installed on the computer</td><td class="n">No</td><td class="y">Yes, shown in Settings</td></tr>
-            <tr><td>Document scanner: four corners, perspective fix, one PDF</td><td class="y">Camera or photos</td><td class="y">From photos</td></tr>
-            <tr><td>Read QR codes and barcodes</td><td class="y">Camera or pictures</td><td class="y">From pictures</td></tr>
-            <tr><td>Make QR codes and barcodes (PNG, SVG, PDF), one or many from a list</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Office</th></tr>
             <tr><td>Office to PDF</td><td class="n">No</td><td class="y">With LibreOffice installed</td></tr>
             <tr><td>Convert between Office formats: Word, Excel, PowerPoint, OpenDocument, RTF, CSV</td><td class="n">No</td><td class="y">With LibreOffice installed</td></tr>
-            <tr><td>Look at pictures, play audio and video</td><td class="y">With the Viewer plugin</td><td class="y">Yes, built in</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Scan, OCR and codes</th></tr>
+            <tr><td>Document scanner: four corners, perspective fix, one PDF</td><td class="y">Camera or photos</td><td class="y">From photos</td></tr>
             <tr><td>OCR: searchable PDFs from scans and photos, English and Indonesian</td><td class="y">With the OCR plugin</td><td class="y">Yes, built in</td></tr>
+            <tr><td>Read QR codes and barcodes</td><td class="y">Camera or pictures</td><td class="y">From pictures</td></tr>
+            <tr><td>Make QR codes and barcodes (PNG, SVG, PDF), one or many from a list</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="group"><th colspan="3" scope="rowgroup">Other programs</th></tr>
+            <tr><td>Use ffmpeg, Tesseract or LibreOffice installed on the computer</td><td class="n">No</td><td class="y">Yes, shown in Settings</td></tr>
           </tbody>
         </table>
       </div>
