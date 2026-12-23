@@ -87,10 +87,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "Diagnosis 21", lang: en, api: 21, image: "android-21;default" }
-          - { name: "Diagnosis 22", lang: en, api: 22, image: "android-22;default" }
-          - { name: "Diagnosis 23", lang: en, api: 23, image: "android-23;default" }
-          - { name: "Diagnosis 24", lang: en, api: 24, image: "android-24;default" }
+          - { name: "Screenshots, en", lang: en, api: 34, image: "android-34;google_apis" }
+          - { name: "Screenshots, id", lang: id, api: 34, image: "android-34;google_apis" }
+          # The oldest Android that FileKit runs on.
+          - { name: "Android 5", lang: en, api: 21, image: "android-21;default" }
     env:
       IMAGE: system-images;${{ matrix.image }};x86_64
       API: ${{ matrix.api }}
@@ -154,8 +154,7 @@ jobs:
             access allow
           fi
           for plugin in $plugins; do adb install "$apks/FileKit-$plugin.apk"; done
-          for x in READ WRITE; do adb shell pm grant "$APP" android.permission.${x}_EXTERNAL_STORAGE || true; done
-          shots light old_webm old_slideshow old_small old_video
+          shots light
           tail -1 shots.log | grep -q "reached the end"
           if grep FAILED shots.log; then exit 1; fi
       - name: What the emulator said
@@ -168,6 +167,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: guide-${{ matrix.api }}
+          name: guide-${{ matrix.api == 34 && matrix.lang || 'android-5' }}
           path: ${{ runner.temp }}/shots
           retention-days: 14
