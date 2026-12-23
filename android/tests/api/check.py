@@ -30,8 +30,9 @@ def table(path):
 
 def main():
     sdk, apks = Path(sys.argv[1]), sys.argv[2:]
-    tools = sorted((sdk / "build-tools").iterdir(), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])[-1]
-    android = table(max(sdk.glob("platforms/*/data/api-versions.xml"), key=lambda p: int(re.search(r"android-(\d+)", str(p))[1])))
+    # The versions that the APKs are built with (build.sh), whatever else is installed.
+    tools = sdk / "build-tools/34.0.0"
+    android = table(sdk / "platforms/android-34/data/api-versions.xml")
 
     def since(cls, member):
         """The first Android with this member in this class, or None if Android does not have it."""
