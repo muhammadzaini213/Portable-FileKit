@@ -68,9 +68,15 @@ def crash():
     return "\n".join(line for line in log.splitlines() if "beginning of" not in line)[-3500:]
 
 
+def plain(text):
+    """The dump of an old Android spoils letters like "…"."""
+    return re.sub(r"[^ -~]|[.?]+$", "", text.lower()) if API < 26 else text.lower()
+
+
 def pos(label, last=False, prefix=False):
+    want = plain(label)
     for turn in range(7):
-        hits = [b for t, b in nodes() if (t.lower().startswith(label.lower()) if prefix else t.lower() == label.lower())]
+        hits = [b for t, b in nodes() if (plain(t).startswith(want) if prefix else plain(t) == want)]
         if hits:
             x0, y0, x1, y1 = hits[-1 if last else 0]
             return (x0 + x1) // 2, (y0 + y1) // 2
@@ -90,6 +96,17 @@ def tap(label, fixed=False, **k):
         FIXED[label] = x, y
     sh(f"input tap {x} {y}")
     time.sleep(0.8)
+
+
+def tile(label):
+    """A tool on Home, which must not lie under the bar with the tabs."""
+    for _ in range(8):
+        hit = next((b for t, b in nodes() if plain(t) == plain(label)), None)
+        if hit and hit[3] < 1900:
+            return tap(label)
+        sh("input swipe 540 1600 540 1000 500")
+        time.sleep(0.8)
+    raise LookupError(f"no tool {label}")
 
 
 def hold(label):
@@ -239,7 +256,7 @@ def trash():
 
 def rename_many():
     pick("clouds.jpg", "provence.jpg", "monument-valley.jpg", menu="rename")
-    fill_in(L["rename_name_hint"], "Holiday"); tap(L["rename_number"]); time.sleep(1); shot("rename_many")
+    fill_in(L["rename_name_hint"], "Holiday"); tap(L["rename_number"], prefix=True); time.sleep(1); shot("rename_many")
 
 
 def folders():
@@ -298,13 +315,16 @@ def slideshow():
 
 def codes():
     pick("wifi-code.png", menu="tool_read_codes"); time.sleep(2); shot("codes_read")
-    start(); tap(L["tool_create_code"]); time.sleep(1)
+    start(); tile(L["tool_create_code"]); time.sleep(1)
     tap(L["codes_type_link"]); fill_in(L["codes_url"], "example.com/menu"); time.sleep(0.6); shot("codes_create")
 
 
 def viewer():
     folder(); tap("monument-valley.jpg"); time.sleep(3); shot("viewer_picture")
-    folder(); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
+    folder(); sh("logcat -c"); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
+    if any("be played here" in t for t, _ in nodes()):
+        lines = [x for x in sh("logcat -d -v brief").splitlines() if re.search(r"player|omx|codec|extractor|media|viewer", x, re.I)]
+        print("FAILED viewer: the film does not play\n" + "\n".join(lines[-60:]), flush=True)
     folder(); tap("voice-note.wav"); time.sleep(3); shot("viewer_audio")
 
 
@@ -321,7 +341,7 @@ def transfer():
                                 env={**os.environ, "FILEKIT_LAN": "1", "FILEKIT_NAME": "Laptop"})
         try:
             code = peer.stdout.readline().strip()
-            start(); tap(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
+            start(); tile(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
             tap(L["transfer_type_code"]); write(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
             tap(L["transfer_accept"]); time.sleep(5); shot("transfer_done")
             print("transfer: the other side ended with", peer.wait(20), flush=True)
@@ -351,7 +371,7 @@ def made(name, wait=40):
 
 
 def said(text):
-    if not any(text.lower() in t.lower() for t, _ in nodes()):
+    if not any(plain(text) in plain(t) for t, _ in nodes()):
         raise LookupError(f"text {text}")
 
 
@@ -367,7 +387,8 @@ def old_android():
     pick("voice-note.wav"); tap(L["convert"]); shot("old_convert")
     tap("MP3", prefix=True); said(needs); shot("old_plugin")
     pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
-    pick("valley-walk.mp4", menu="tool_video"); tap(L["compress"], last=True); time.sleep(20)
+    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True); time.sleep(25)
+    print(sh(f"ls -l {DIR}"), flush=True)
     start(); tap(L["history"]); shot("old_history")
     if any(t == L["state_failed"] for t, _ in nodes()):
         raise LookupError("a job failed")

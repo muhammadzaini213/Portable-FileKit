@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Framework themes only (no AndroidX). The app draws its own top bar. -->
-    <style name="Theme.FileKit" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.FileKit" parent="Base.FileKit">
         <item name="android:colorPrimary">@color/panel</item>
         <item name="android:colorPrimaryDark">@color/bg</item>
         <item name="android:colorAccent">@color/accent_text</item>
@@ -11,6 +11,17 @@
         <item name="android:navigationBarColor">@color/navigation_bar</item>
         <item name="android:windowLightStatusBar">@bool/light_bars</item>
         <item name="android:windowLightNavigationBar">@bool/light_bars</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+    </style>
+
+    <!-- Dialogs take their colours from the theme since Android 6 (values-v23). -->
+    <style name="Base.FileKit" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:alertDialogTheme">@style/Dialog.FileKit</item>
+    </style>
+    <style name="Dialog.FileKit" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/accent_text</item>
+        <item name="android:colorControlActivated">@color/accent_text</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
     </style>
