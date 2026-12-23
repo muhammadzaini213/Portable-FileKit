@@ -306,7 +306,7 @@ class MainActivity : BaseActivity() {
     // --- Shell -----------------------------------------------------------------
 
     private fun showShell() {
-        home = HomeView(this, onTool = ::onTool, onRecent = actions::open).apply {
+        home = HomeView(this, onTool = ::onTool, onRecent = { actions.open(it, listOf(it)) }).apply {
             showRecents(Recents(this@MainActivity).list())
         }
         files = FilesView(

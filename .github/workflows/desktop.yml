@@ -236,7 +236,8 @@ jobs:
         timeout-minutes: 35
         run: |
           "$GITHUB_WORKSPACE"/.github/apt-install.sh libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev patchelf poppler-utils p7zip-full ffmpeg xvfb \
-            gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core zbar-tools
+            gdb openbox xdotool x11-utils imagemagick fonts-noto-core fonts-dejavu-core zbar-tools \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-gl
           "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends libreoffice-writer-nogui
           sudo rm -f /usr/bin/soffice /usr/bin/libreoffice # the UI test starts without it
 

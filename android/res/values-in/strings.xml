@@ -503,6 +503,9 @@
     <string name="plugin_desc_media">Menambah MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM dan GIF animasi, serta membuka file WMA, AIFF, AVI dan FLV. Memakai ffmpeg, semuanya di ponsel ini.</string>
     <string name="plugin_desc_office">File Word, Excel dan PowerPoint ke PDF, dan antar format Office.</string>
     <string name="plugin_desc_ocr">Membuat PDF hasil pindaian dan foto teks bisa dicari.</string>
+    <string name="plugin_desc_viewer">Melihat gambar serta memutar audio dan video tanpa keluar dari FileKit: perbesar, putar, atur kecepatan, dan geser ke file berikutnya. Memakai kemampuan bawaan ponsel ini.</string>
+    <string name="plugin_come_back_viewer">Setelah terpasang, kembali ke FileKit lalu ketuk filenya.</string>
+    <string name="view_in_filekit">Lihat di FileKit</string>
     <string name="plugin_desc_other">Menambah format di FileKit.</string>
     <string name="plugin_coming">Belum tersedia. Hadir %1$s.</string>
     <string name="plugin_download">Unduh di browser</string>

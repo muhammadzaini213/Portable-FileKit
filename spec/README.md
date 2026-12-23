@@ -13,6 +13,7 @@ spec in the same pull request that changes the behaviour.
 | [STAMPS.md](STAMPS.md) | Page numbers, watermarks and drawn signatures on PDF pages |
 | [REDACT.md](REDACT.md) | Redaction that takes text, pictures and lines out of PDFs |
 | [PLUGINS.md](PLUGINS.md) | Optional engines (ffmpeg, LibreOffice, Tesseract) as separate packages |
+| [VIEWER.md](VIEWER.md) | Looking at pictures, playing audio and video |
 | [formats.json](formats.json) | Draft registry of formats and converters, shared by Android and desktop |
 
 ## Ground rules

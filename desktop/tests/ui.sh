@@ -301,6 +301,38 @@ scanned() { local f; f=$(find "$XDG_DATA_HOME" -name codes.json | head -1); [[ -
 check "read two codes from a picture and keep them" scanned
 keys Escape; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
+# The viewer, in a folder of its own: pictures, a song that goes on to the next one, a film, and
+# files that cannot be shown. The title of the window says which file is open.
+look="$work/look"; mkdir "$look"
+convert -size 600x400 xc:'#0000C8' "$look/a blue.png"
+convert -size 400x600 xc:'#C80000' "$look/b red.tiff"
+echo broken > "$look/c broken.jpg"
+ffmpeg -v error -f lavfi -i sine=duration=3 "$look/d song.wav"
+ffmpeg -v error -f lavfi -i sine=frequency=600:duration=60 -metadata title="Second tune" -metadata artist="Nobody" "$look/e tune.mp3"
+ffmpeg -v error -f lavfi -i color=c=0x00C800:size=640x360:rate=25:duration=60 -f lavfi -i sine=duration=60 -pix_fmt yuv420p "$look/f film.mp4"
+echo broken > "$look/g broken.mp4"
+title() { [[ $(xdotool getactivewindow getwindowname) == "$1" ]]; }
+middle() { # the strongest colour in the middle of the window: R, G or B
+    [[ $(import -window root -crop 1x1+500+340 -depth 8 rgb:- | od -An -tu1 |
+        awk '{ print ($1 > 120 && $2 < 90 && $3 < 90) ? "R" : ($2 > 120 && $1 < 90 && $3 < 90) ? "G" : ($3 > 120 && $1 < 90 && $2 < 90) ? "B" : "" }') == "$1" ]]
+}
+keys ctrl+l; typed "$look"; keys Return; sleep 1.5; keys Escape
+keys Home Return; check "a picture opens" title "a blue.png - FileKit"
+check "PNG is shown" middle B; shot 14a-picture
+keys r plus; shot 14b-turned-zoomed; middle B || fail "the turned picture is gone"
+keys Right; check "the next picture is a TIFF" title "b red.tiff - FileKit"; check "TIFF is shown" middle R
+keys Right; sleep 1; shot 14c-broken-picture
+keys Right; title "c broken.jpg - FileKit" || fail "the last picture has a next one"
+keys Escape; check "the viewer closes" title FileKit
+keys Home Down Down Down Return; check "a song opens" title "d song.wav - FileKit"; shot 14d-song
+wait=30 check "the next song follows, so the first was played" title "e tune.mp3 - FileKit"
+sleep 2; keys space; shot 14e-next-song
+keys Escape Home Down Down Down Down Down Return; check "a film opens" title "f film.mp4 - FileKit"
+wait=30 check "the film is shown" middle G; click 500 300; shot 14f-film-paused
+keys Next; check "a broken film" title "g broken.mp4 - FileKit"; sleep 1.5; shot 14g-broken-film
+keys Escape; check "the viewer closes again" title FileKit
+keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
+
 # Audio and video in Music, checked with another ffmpeg. The rows are named in the comments.
 music="$HOME/Music"
 # File, codecs, width x height ("" for sound), and length in tenths of a second.
@@ -396,6 +428,9 @@ keys Escape; keys ctrl+l; typed "$music"; keys Return; sleep 1.5; keys Escape
 tool 7 3; shot 13d-frames-dark-id # clip (frames), clip (frames) (2), clip (audio).m4a, clip (clean).mp4, … clip.mp4
 keys Escape; keys ctrl+l; typed "$show"; keys Return; sleep 1.5; keys Escape
 keys ctrl+a; tool 0 7; shot 13e-slideshow-dark-id # clip 0001 (slideshow).mp4, clip 0001.jpg …: … audio, video, frames, slideshow
+keys Escape; keys ctrl+l; typed "$look"; keys Return; sleep 1.5; keys Escape
+keys Home Down Down Down Down Return; sleep 3; shot 14h-song-dark-id
+keys Escape Home Down Down Return; sleep 1; shot 14i-broken-dark-id
 keys Escape; keys ctrl+l; typed "$docs"; keys Return; sleep 1.5; keys Escape
 # Codes, Marks, Pages, report, Scans, a letter (converted).odt, a letter (converted).pdf, a letter.docx
 click 500 160; tool 7 3; shot 13i-office-convert-dark-id

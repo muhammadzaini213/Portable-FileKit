@@ -45,7 +45,7 @@ pub fn failed(e: impl std::fmt::Display) -> ImageError {
     ImageError::Failed(e.to_string())
 }
 
-type Result<T> = std::result::Result<T, ImageError>;
+pub type Result<T> = std::result::Result<T, ImageError>;
 
 /// Pixels, with what else is worth keeping from the file.
 #[derive(Debug)]
@@ -144,6 +144,11 @@ pub fn decode(path: &Path, format: &str) -> Result<Picture> {
         return Ok(Picture { image: decode_svg(path)?, icc: None, exif: None });
     }
     with_decoder(path, format, Decode)
+}
+
+/// The cover in a song: for ffmpeg it is a picture like that in a HEIC file.
+pub fn cover(path: &Path) -> Result<DynamicImage> {
+    Ok(with_decoder(path, "heic", Decode)?.image)
 }
 
 impl Picture {

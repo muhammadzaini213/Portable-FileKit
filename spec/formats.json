@@ -72,6 +72,12 @@
       "sizeMB": 6,
       "version": "v1.14",
       "apk": "FileKit-OCR.apk"
+    },
+    "viewer": {
+      "android": "id.filekit.app.plugin.viewer",
+      "sizeMB": 1,
+      "version": "v1.22",
+      "apk": "FileKit-Viewer.apk"
     }
   },
   "formats": [

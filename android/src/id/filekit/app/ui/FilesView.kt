@@ -17,6 +17,7 @@ import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.compress.CompressAllTask
 import id.filekit.app.core.meta.Metadata
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.viewer.Viewer
 import java.io.File
 
 /**
@@ -137,7 +138,7 @@ class FilesView(
                 when {
                     isSelecting -> toggle(entry)
                     entry.isDirectory -> open(File(entry.path))
-                    else -> actions.open(File(entry.path))
+                    else -> actions.open(File(entry.path), this@FilesView.adapter.files())
                 }
             }
             setOnItemLongClickListener { _, _, position, _ ->
@@ -255,6 +256,11 @@ class FilesView(
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
             menu.add(0, 3, 2, R.string.share)
+            if (single != null && Viewer.kindOf(registry, single) != null) {
+                // Without the plugin a tap already opens another app, so the menu offers the plugin.
+                if (registry.installed[Viewer.PLUGIN]?.compatible == true) menu.add(0, 40, 2, R.string.open_with)
+                else menu.add(0, 41, 2, R.string.view_in_filekit)
+            }
             menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
@@ -262,6 +268,8 @@ class FilesView(
                     2 -> if (single != null) actions.rename(single) { clearSelection(); refresh() }
                     else RenameDialog(context as android.app.Activity) { clearSelection(); refresh() }.start(files)
                     3 -> actions.share(files)
+                    40 -> single?.let(actions::openWith)
+                    41 -> PluginSheet(context as android.app.Activity).show(Viewer.PLUGIN)
                     4 -> onTool("images", files)
                     5 -> onTool("compress", files)
                     6 -> onTool("images_to_pdf", files)

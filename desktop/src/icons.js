@@ -1,5 +1,14 @@
 // Material icons (Apache-2.0), the same set as android/res/drawable.
 const PATHS = {
+  play: "M8,5v14l11,-7z",
+  pause: "M6,19h4V5H6v14zM14,5v14h4V5h-4z",
+  next: "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z",
+  previous: "M6,6h2v12H6zM9.5,12l8.5,6V6z",
+  rewind: "M11,18V6l-8.5,6 8.5,6zM11.5,12l8.5,6V6l-8.5,6z",
+  forward_10: "M4,18l8.5,-6L4,6v12zM13,6v12l8.5,-6L13,6z",
+  open_with: "M19,19H5V5h7V3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2v-7h-2v7zM14,3v2h3.59l-9.83,9.83 1.41,1.41L19,6.41V10h2V3h-7z",
+  fullscreen: "M7,14H5v5h5v-2H7v-3zM5,10h2V7h3V5H5v5zM17,17h-3v2h5v-5h-2v3zM14,5v2h3v3h2V5h-5z",
+  minus: "M19,13H5v-2h14v2z",
   add: "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
   back: "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z",
   check: "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z",

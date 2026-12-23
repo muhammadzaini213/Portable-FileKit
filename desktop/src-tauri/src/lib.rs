@@ -29,6 +29,7 @@ mod store;
 mod system;
 mod transfer;
 mod trash;
+mod viewer;
 
 use archive::Format;
 use archive_tools::ArchiveTask;
@@ -54,6 +55,7 @@ use std::{
 };
 use tauri::{Emitter, Manager, State, WindowEvent};
 use trash::{Trash, TrashItem};
+use viewer::{Links, Song, View};
 
 struct App {
     /// Where FileKit keeps its lists, such as the codes that were read.
@@ -61,6 +63,7 @@ struct App {
     jobs: JobEngine,
     trash: Arc<Mutex<Trash>>,
     preview: Preview,
+    links: Links,
 }
 
 impl App {
@@ -121,6 +124,22 @@ fn rename_undo(moves: Vec<rename::Move>) -> Result<Vec<rename::Move>, OpError> {
 #[tauri::command(async)]
 fn open_path(path: PathBuf) -> Result<(), OpError> {
     Ok(system::open(&path)?)
+}
+
+/// A link to a picture, audio or video for the window (spec/VIEWER.md).
+#[tauri::command(async)]
+fn view_file(app: State<App>, path: PathBuf) -> Result<View, OpError> {
+    Ok(app.links.open(&path)?)
+}
+
+#[tauri::command(async)]
+fn view_closed(app: State<App>) {
+    app.links.close();
+}
+
+#[tauri::command(async)]
+fn song_about(path: PathBuf) -> Song {
+    viewer::song(&path)
 }
 
 #[tauri::command(async)]
@@ -688,6 +707,16 @@ fn ocr_files(app: State<App>, sources: Vec<PathBuf>, language: ocr::Language, te
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol(viewer::SCHEME, |context, request, responder| {
+            let handle = context.app_handle().clone();
+            std::thread::spawn(move || {
+                let range = request.headers().get("range").map(|v| v.to_str().unwrap_or_default());
+                let (path, query) = (request.uri().path(), request.uri().query());
+                if let Some(app) = handle.try_state::<App>() {
+                    responder.respond(app.links.answer(path, query, range));
+                }
+            });
+        })
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             if let Ok(resources) = app.path().resource_dir() {
@@ -702,6 +731,7 @@ pub fn run() {
                 jobs: JobEngine::start(data.clone(), notify, move || quit.exit(0)),
                 trash: Arc::new(Mutex::new(Trash::new(data))),
                 preview: Preview::default(),
+                links: Links::default(),
             });
             Ok(())
         })
@@ -724,6 +754,9 @@ pub fn run() {
             rename_many,
             rename_undo,
             open_path,
+            view_file,
+            view_closed,
+            song_about,
             reveal_path,
             trash_items,
             trash_list,

@@ -16,6 +16,7 @@ import { codeTools } from "./codes.js";
 import { scanTools } from "./scan.js";
 import { pdfTools } from "./pdf.js";
 import { askName, button, confirm, el, iconButton, openMenu, toast, toastError } from "./ui.js";
+import { canView, openViewer, openWith } from "./viewer.js";
 
 const state = {
   listing: null,
@@ -187,7 +188,8 @@ function showSelection() {
 
 function activate(entry) {
   if (entry.is_dir) open(entry.path);
-  else invoke("open_path", { path: entry.path }).catch(toastError);
+  else if (canView(entry)) openViewer(entry, entries());
+  else openWith(entry.path);
 }
 
 // --- Actions ------------------------------------------------------------------
@@ -271,6 +273,7 @@ function itemMenu(event) {
     ...(one ? [[one.is_dir ? "folder" : "file", t("open"), () => activate(one)],
       ["folder", t("reveal"), () => invoke("reveal_path", { path: one.path }).catch(toastError)], null] : []),
     ...(fitting.length ? [...fitting, null] : []),
+    ...(one && canView(one) ? [["open_with", t("open_with"), () => openWith(one.path)], null] : []),
     ["copy", t("copy"), () => pick(false)],
     ["move", t("move"), () => pick(true)],
     ["edit", t("rename"), rename],

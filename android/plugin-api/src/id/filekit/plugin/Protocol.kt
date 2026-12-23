@@ -57,6 +57,19 @@ object Protocol {
     const val KEY_CODE = "code"
     const val KEY_DETAIL = "detail"
 
+    /**
+     * The Viewer plugin's screen (spec/VIEWER.md), started by its class name. The files are the
+     * content:// URIs of the intent's ClipData, with a read grant.
+     */
+    const val VIEWER_ACTIVITY = "id.filekit.app.plugin.viewer.ViewerActivity"
+    /** String array, one for each file: "image", "audio" or "video". */
+    const val EXTRA_KINDS = "id.filekit.viewer.kinds"
+    /** Int: the file to begin with. */
+    const val EXTRA_INDEX = "id.filekit.viewer.index"
+    /** FileKit's own settings, so that the plugin looks the same: a language tag, "light" or "dark"; absent: the phone's. */
+    const val EXTRA_LANGUAGE = "id.filekit.viewer.language"
+    const val EXTRA_THEME = "id.filekit.viewer.theme"
+
     /** Error codes a plugin may send; FileKit shows each in plain words. */
     const val ERROR_UNSUPPORTED = "unsupported"
     const val ERROR_UNREADABLE = "unreadable"

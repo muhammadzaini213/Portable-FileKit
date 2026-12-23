@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugin_label">FileKit Viewer (plugin)</string>
+    <string name="back">Kembali</string>
+    <string name="open_with">Buka dengan aplikasi lain</string>
+    <string name="turn">Putar ke kanan</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="next">Berikutnya</string>
+    <string name="play">Putar</string>
+    <string name="pause">Jeda</string>
+    <string name="rewind">Mundur 10 detik</string>
+    <string name="forward">Maju 10 detik</string>
+    <string name="speed">Kecepatan</string>
+    <string name="position">Posisi</string>
+    <string name="cannot_show">Gambar ini tidak bisa ditampilkan di sini. Mungkin rusak, atau formatnya tidak dikenal ponsel ini.</string>
+    <string name="cannot_play">File ini tidak bisa diputar di sini. Mungkin rusak, atau formatnya tidak dikenal ponsel ini.</string>
+    <string name="no_app">Tidak ada aplikasi lain di ponsel ini yang membuka file ini.</string>
+</resources>

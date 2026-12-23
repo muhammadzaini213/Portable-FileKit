@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileKit Viewer plugin (spec/VIEWER.md): looks at pictures, plays audio and video. No launcher
+  activity and no <uses-permission> at all, so Android shows no app-drawer icon and the plugin
+  cannot go online. Only apps signed with FileKit's key can open its screen or bind the service.
+  The service only lets FileKit find the plugin; the screen does the work.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.filekit.app.plugin.viewer">
+
+    <permission
+        android:name="id.filekit.permission.PLUGIN"
+        android:protectionLevel="signature" />
+
+    <application
+        android:label="@string/plugin_label"
+        android:icon="@drawable/ic_plugin"
+        android:theme="@style/Theme.Viewer"
+        android:allowBackup="false"
+        android:hasCode="true">
+
+        <service
+            android:name=".ViewerPluginService"
+            android:exported="true"
+            android:permission="id.filekit.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="id.filekit.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="id.filekit.plugin.api" android:value="1" />
+        </service>
+
+        <activity
+            android:name=".ViewerActivity"
+            android:exported="true"
+            android:permission="id.filekit.permission.PLUGIN"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+    </application>
+</manifest>

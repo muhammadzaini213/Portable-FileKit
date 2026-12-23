@@ -10,6 +10,7 @@ import { announce, historyView, showActive } from "./jobs.js";
 import { getLibreOffice } from "./office.js";
 import { TOOLS } from "./tools.js";
 import { button, closeMenu, confirm, el, iconButton, toast, toastError } from "./ui.js";
+import { canView, openViewer, openWith } from "./viewer.js";
 
 const view = document.getElementById("view");
 const PAGES = { home: homeView, files: filesView, history: historyView, trash: trashView, settings: settingsView };
@@ -50,7 +51,7 @@ async function homeView() {
     recents.length === 0
       ? el("p", { class: "empty card" }, t("recent_empty"))
       : el("div", { class: "card rows" }, recents.map((file) =>
-          el("button", { type: "button", class: "row", title: file.path, onclick: () => invoke("open_path", { path: file.path }).catch(toastError) },
+          el("button", { type: "button", class: "row", title: file.path, onclick: () => (canView(file) ? openViewer(file) : openWith(file.path)) },
             icon("file"), el("span", { class: "name" }, file.name), el("span", { class: "meta" }, formatSize(file.size))))));
 }
 
