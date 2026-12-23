@@ -442,7 +442,7 @@
     <string name="job_error_not_audio">bukan file audio</string>
     <string name="job_error_not_video">bukan file video</string>
     <string name="job_error_media_no_audio">file ini tidak punya trek audio</string>
-    <string name="job_error_media_unsupported">perangkat ini tidak bisa memproses format ini (codec tidak ada atau gagal mulai)</string>
+    <string name="job_error_media_unsupported">perangkat ini tidak bisa memproses format atau ukuran ini (codec tidak ada atau gagal mulai)</string>
     <string name="job_error_media_unreadable">file media ini tidak bisa dibuka (rusak, atau tidak didukung)</string>
     <string name="audio_pick">Pilih file audio di File, lalu ketuk ⋮ › Audio.</string>
     <string name="video_pick">Pilih file video di File, lalu ketuk ⋮ › Video.</string>

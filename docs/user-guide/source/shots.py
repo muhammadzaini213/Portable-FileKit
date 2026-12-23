@@ -359,6 +359,17 @@ def plugins():
     shot("plugins")
 
 
+def cancel():
+    """A video job that is stopped halfway ends as cancelled, not as a damaged file."""
+    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True)
+    tap(L["history"])  # not start(): that would end the job
+    try:
+        tap(L["cancel_job"])
+    except LookupError:
+        return print("the video was done before it could be cancelled", flush=True)
+    time.sleep(3); shot("cancelled"); said(L["state_cancelled"]); print("cancelled", flush=True)
+
+
 def permission():
     """Run by name, after: adb shell appops set id.filekit.app MANAGE_EXTERNAL_STORAGE deny"""
     start(); shot("permission")
@@ -412,11 +423,14 @@ def old_audio():
     pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
 
 
-def job(files, menu, button, name):
-    """Runs a tool as it is and waits for its file; if it fails, says what the app and Android said."""
+def job(files, menu, button, name, first=()):
+    """Runs a tool and waits for its file. A phone may refuse a video, but then FileKit has to say why."""
     sh("logcat -c")
     before = sh(f"ls {DIR}").split("\n")
-    pick(*files, menu=menu); tap(L[button], last=True)
+    pick(*files, menu=menu)
+    for label in first:
+        tap(L[label])
+    tap(L[button], last=True)
     for _ in range(60):
         time.sleep(2)
         if new := [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]:
@@ -424,18 +438,32 @@ def job(files, menu, button, name):
             sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
             return
     log = [x for x in sh("logcat -d -v brief").splitlines()
-           if re.search(r"mediaserver|codec|omx|stagefright|muxer|extractor|graphicbuffer|DEBUG|System.err", x, re.I)]
-    start(); tap(L["history"]); shot(f"failed-{name}")
+           if re.search(r"mediaserver|codec|omx|stagefright|muxer|extractor|F/libc|I/DEBUG|AndroidRuntime", x, re.I) and "glUtils" not in x]
+    start(); tap(L["history"]); shot(f"refused-{name}")
     tap(L["state_failed"], prefix=True)
-    print(f"FAILED job {name}:", " / ".join(t for t, _ in nodes() if t), "\n" + "\n".join(log[:70]), flush=True)
+    text = " / ".join(t for t, _ in nodes() if t)
+    if plain(L["job_error_media_unsupported"]) in plain(text):
+        return print(f"refused {name}: this emulator has no encoder for it", flush=True)
+    print(f"FAILED job {name}:", text, "\n" + "\n".join(log[:50]), flush=True)
 
 
 def old_video():
     job(["valley-walk.mp4"], "tool_video", "convert", "video")
 
 
+def old_small():
+    """The software encoder of Android 5 goes up to 352x288; phones have one of their own."""
+    with tempfile.TemporaryDirectory() as there:
+        film = there + "/a small film.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=15:d=6", "-f", "lavfi", "-i", "sine=300:d=6",
+                        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-qp", "8", "-c:a", "aac", film], check=True)
+        adb("push", film, DIR + "/")
+    job(["a small film.mp4"], "tool_video", "convert", "small")
+    sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
+
+
 def old_slideshow():
-    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow")
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow", ["slideshow_hd", "slideshow_webm"])
 
 
 def old_frames():
@@ -456,9 +484,9 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_frames, old_video, old_clean] + [s for s in SCENES if s != ocr]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_frames, old_small, old_video, old_clean] + [s for s in SCENES if s not in (ocr, cancel)]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")

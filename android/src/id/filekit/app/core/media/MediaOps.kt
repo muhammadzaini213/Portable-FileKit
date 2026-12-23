@@ -9,6 +9,7 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.os.SystemClock
 import android.view.Surface
+import id.filekit.app.core.jobs.CancelledException
 import id.filekit.app.core.compress.Level
 import java.io.File
 import java.io.RandomAccessFile
@@ -269,7 +270,7 @@ object MediaOps {
                 else if (SystemClock.uptimeMillis() - lastProgress > STALL_MS) throw MediaUnsupported("audio decoder stalled")
             }
         } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
             throw MediaUnreadable("audio decode failed: ${e.message ?: e.javaClass.simpleName}")
         } finally {
             try { decoder?.stop() } catch (_: Exception) { }
@@ -566,8 +567,9 @@ object MediaOps {
             try { mux.stop() } catch (e: Exception) { throw MediaUnreadable("cannot finish video: ${e.message ?: e.javaClass.simpleName}") }
             return outFormat ?: throw MediaUnreadable("no video format")
         } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
-            if (e is RuntimeException && e.javaClass.name.startsWith("android.media.MediaCodec")) {
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            // A codec that refuses its settings says so only when it is asked for a frame; before Android 6 with a plain one.
+            if (e is IllegalStateException) {
                 throw MediaUnsupported("video codec error: ${e.message ?: e.javaClass.simpleName}")
             }
             throw MediaUnreadable("video encode failed: ${e.message ?: e.javaClass.simpleName}")
@@ -677,7 +679,7 @@ object MediaOps {
                 throw MediaUnreadable("cannot finish MP4: ${e.message ?: e.javaClass.simpleName}")
             }
         } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
             throw MediaUnreadable("cannot merge audio and video: ${e.message ?: e.javaClass.simpleName}")
         } finally {
             try { muxer?.release() } catch (_: Exception) { }
