@@ -287,7 +287,7 @@ def transfer():
                                 env={**os.environ, "FILEKIT_LAN": "1", "FILEKIT_NAME": "Laptop"})
         try:
             code = peer.stdout.readline().strip()
-            start(); tap(L["tool_transfer"]); time.sleep(1); shot("transfer_receive")
+            start(); tap(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
             tap(L["transfer_type_code"]); write(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
             tap(L["transfer_accept"]); time.sleep(5); shot("transfer_done")
             print("transfer: the other side ended with", peer.wait(20), flush=True)
