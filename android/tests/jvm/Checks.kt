@@ -1,3 +1,4 @@
+import id.filekit.plugin.eachLineUntilClosed
 import id.filekit.app.core.viewer.Viewer
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.FolderFiles
@@ -55,6 +56,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
+import java.io.InputStream
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
@@ -537,6 +540,20 @@ private fun pdftotext(pdf: File): String? = runCatching {
     val text = p.inputStream.bufferedReader().readText()
     if (p.waitFor() == 0) text else null
 }.getOrNull()
+
+private fun stopped() = check("a program that is stopped while it prints is no crash") {
+    val lines = ByteArrayInputStream("one\ntwo\n".toByteArray())
+    val output = object : InputStream() {
+        override fun read() = lines.read().also { if (it < 0) throw java.io.InterruptedIOException("read interrupted") }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = lines.read(b, off, len)
+            return if (n < 0) throw java.io.InterruptedIOException("read interrupted") else n
+        }
+    }
+    val got = mutableListOf<String>()
+    output.eachLineUntilClosed { got += it }
+    same(got, listOf("one", "two"))
+}
 
 private fun viewer() = check("the viewer gets the files around the picked one") {
     val all = (0 until 500).toList()
@@ -1050,6 +1067,7 @@ fun main() {
     redaction()
     ocr()
     viewer()
+    stopped()
     scanner()
     frames()
     codes()

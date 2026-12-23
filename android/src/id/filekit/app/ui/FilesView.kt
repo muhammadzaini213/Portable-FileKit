@@ -1,5 +1,6 @@
 package id.filekit.app.ui
 
+import android.util.TypedValue
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -70,6 +71,10 @@ class FilesView(
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(context.color(R.color.on_accent))
         setPadding(context.dp(4), 0, 0, 0)
+        // Six buttons leave little room on a small screen: smaller letters, never half a word.
+        gravity = Gravity.CENTER_VERTICAL
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP)
     }
     private fun barAction(icon: Int, label: Int, run: () -> Unit): View =
         context.iconButton(icon, context.getString(label)) { run() }
@@ -85,7 +90,7 @@ class FilesView(
         visibility = GONE
         val action = ::barAction
         addView(action(R.drawable.ic_close, R.string.close) { clearSelection() })
-        addView(countView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(countView, LayoutParams(0, context.dp(48), 1f))
         addView(action(R.drawable.ic_copy, R.string.copy) { startPaste(move = false) })
         addView(action(R.drawable.ic_move, R.string.move) { startPaste(move = true) })
         addView(action(R.drawable.ic_tool_convert, R.string.convert) { onTool("convert", selectedFiles()) })

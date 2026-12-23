@@ -250,14 +250,9 @@ Chocolatey on Windows). Snap programs are left out, as for LibreOffice.
 - Settings → Plugins shows each program: FileKit's own, and the installed one with its path.
 - `cargo test` uses only the bundled programs, so a missing sidecar is never hidden.
 
-**Planned** ([#112](https://github.com/muhammadzaini213/Portable-FileKit/issues/112)), once a real desktop plugin needs it:
-
-1. (OCR no longer needs this: `tesseract` ships inside the desktop app from v1.14, like ffmpeg.)
-2. A plugin that is not bundled gets the same sheet, which offers **Download in browser** (a `.fkplugin` file) and **Import plugin**.
-3. A `.fkplugin` is a ZIP with `plugin.json` (id, version, `plugin.api`, platform, converters), the
-   binaries, and `plugin.sig`: an ed25519 signature over the other files. FileKit checks it against
-   the public key built into the app, then unpacks it into its data folder.
-4. Plugin binaries run as separate processes (Tauri sidecars), never loaded into the app process.
+**No plugin import on desktop** ([#112](https://github.com/muhammadzaini213/Portable-FileKit/issues/112),
+not planned): everything that is a plugin on Android ships inside the desktop app, so signed packs
+to import would only add an attack surface.
 
 ## Release assets
 
@@ -265,6 +260,5 @@ Chocolatey on Windows). Snap programs are left out, as for LibreOffice.
 |---|---|
 | `FileKit.apk` | Android core |
 | `FileKit-Media.apk`, `FileKit-OCR.apk`, `FileKit-Viewer.apk` | Android plugins |
-| `FileKit-Media-<os>-<arch>.fkplugin`, … | desktop plugins |
 
 The website's download cards list the plugins under each platform.
