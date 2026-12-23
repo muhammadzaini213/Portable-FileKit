@@ -89,7 +89,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 
 > The desktop app has the same tools as Android; it reads HEIC and AVIF but does not write them. It is not signed, so Windows and macOS warn before the first start.
 
-**User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step.
+**User guide:** [English](docs/FileKit-User-Guide.pdf) · [Bahasa Indonesia](docs/FileKit-Panduan-Pengguna.pdf) — every tool step by step, on Android and the desktop.
 
 > On Android 11 and newer, turn on **Allow access to manage all files** when FileKit asks.
 

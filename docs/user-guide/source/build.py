@@ -231,7 +231,7 @@ story += [
               [U("rename_number"), t("Counts by name, date or size, from the number and with the digits you set.", "Memberi nomor menurut nama, tanggal, atau ukuran, dengan angka awal dan jumlah digit yang kamu atur.")]], [38, 62]),
     mk.P(t(f"{U('rename_preview')} shows the new names before anything happens. Extensions stay, and no file is overwritten. {B('undo')} in the message at the end brings all old names back.",
            f"{U('rename_preview')} menampilkan nama baru sebelum ada yang diubah. Ekstensi tetap, dan tidak ada file yang tertimpa. {B('undo')} pada pesan di akhir mengembalikan semua nama lama.")),
-    mk.H2F(t("Tools for whole folders", "Alat untuk seluruh folder"), fig(t("What a folder holds, and the tools for it.", "Isi sebuah folder, dan alat untuknya."), "folders", dialog=True, width=0.4)),
+    mk.H2F(t("Tools for whole folders", "Alat untuk seluruh folder"), fig(t("The tools for a folder.", "Alat untuk sebuah folder."), "folders", dialog=True, width=0.4)),
     mk.P(t(f"Select one or more folders and choose {MENU} › {U('tool_folders')}. FileKit counts the files, with those in subfolders if {U('folders_sub')} is on, and offers the tools for each kind. Every result is saved next to its original.",
            f"Pilih satu folder atau lebih, lalu pilih {MENU} › {U('tool_folders')}. FileKit menghitung filenya, termasuk yang di subfolder kalau {U('folders_sub')} aktif, dan menawarkan alat untuk tiap jenis. Setiap hasil disimpan di samping file aslinya.")),
     mk.H2F(t("Deleting and restoring", "Menghapus dan memulihkan"), fig(t("The trash, with one deleted video.", "Sampah, dengan satu video yang dihapus."), "trash", bottom=760, width=0.5,
@@ -244,7 +244,7 @@ story += [
     mk.P(t("Deleted items go to FileKit’s own trash and still take up space there. They are removed for good after 30 days.", "Item yang dihapus masuk ke sampah milik FileKit dan masih memakan ruang. Setelah 30 hari, item dihapus permanen.")),
     mk.note("caution", t(f"The trash is a hidden folder, {C('.FileKit')}, in the phone’s storage. If you delete that folder with another file manager, its contents cannot be restored.",
                          f"Sampah adalah folder tersembunyi, {C('.FileKit')}, di penyimpanan ponsel. Kalau folder itu dihapus lewat pengelola file lain, isinya tidak bisa dipulihkan.")),
-    mk.H2F(t("Looking and listening", "Melihat dan mendengarkan"), fig(t("A picture (left) and a film (right) in the viewer.", "Gambar (kiri) dan film (kanan) di penampil."), "viewer_picture", "viewer_video", width=0.6)),
+    mk.H2F(t("Looking and listening", "Melihat dan mendengarkan"), fig(t("A picture (left) and a recording (right) in the viewer.", "Gambar (kiri) dan rekaman (kanan) di penampil."), "viewer_picture", "viewer_audio", width=0.6, bottom=2340)),
     mk.P(t("With the Viewer plugin (chapter 14), tap a picture, a song or a film to open it. Swipe a picture sideways for the next one in the folder, spread two fingers to enlarge it, and use the button to turn it; the file does not change. Audio and video have a position bar, steps of 10 seconds and a speed from 0.5 to 2. Songs of a folder play one after another.",
            "Dengan plugin Viewer (bab 14), ketuk gambar, lagu, atau film untuk membukanya. Geser gambar ke samping untuk melihat gambar berikutnya di folder, renggangkan dua jari untuk memperbesar, dan pakai tombolnya untuk memutar; filenya tidak berubah. Audio dan video punya bilah posisi, lompatan 10 detik, dan kecepatan 0,5 sampai 2. Lagu di satu folder diputar bergantian.")),
     mk.P(t(f"What plays depends on the phone. If a file does not open, choose {MENU} › {U('open_with')} to use another application.", f"Yang bisa diputar bergantung pada ponsel. Kalau sebuah file tidak terbuka, pilih {MENU} › {U('open_with')} untuk memakai aplikasi lain.")),
@@ -288,7 +288,7 @@ story += [
 story += mk.chapter("5", t("Converting Files", "Mengonversi File"),
                     t("Turn a file into another format, or many files at once.", "Mengubah file ke format lain, satu atau banyak sekaligus."), t("Tool · Convert", "Alat · Konversi"))
 story += [
-    mk.H2F(t("Converting", "Melakukan konversi"), fig(t("The formats offered for two JPG photos, and a warning before converting to PNG.", "Format yang tersedia untuk dua foto JPG, dan peringatan sebelum mengonversi ke PNG."), "convert", "convert_warn", dialog=True)),
+    mk.H2F(t("Converting", "Melakukan konversi"), fig(t("The formats offered for two JPG photos, and a warning before converting to PNG.", "Format yang tersedia untuk dua foto JPG, dan peringatan sebelum mengonversi ke PNG."), "convert", "convert_warn", dialog=True, width=0.62)),
     *mk.steps([
         t(f"Select one or more files and tap {U('convert')} in the yellow bar.", f"Pilih satu file atau lebih, lalu ketuk {U('convert')} di bilah kuning."),
         t(f"Choose a format under {U('convert_to')} Only formats that every selected file can be turned into are listed.", f"Pilih format di {U('convert_to')} Hanya format yang bisa dicapai semua file terpilih yang ditampilkan."),
@@ -310,7 +310,7 @@ story += [
 story += mk.chapter("6", t("Compressing Files", "Mengompres File"),
                     t("Make photos, PDFs, audio and video smaller for sending or storing.", "Memperkecil foto, PDF, audio, dan video untuk dikirim atau disimpan."), t("Tool · Compress", "Alat · Kompres"))
 story += [
-    mk.H2F(t("Compressing images", "Mengompres gambar"), fig(t("Compressing two photos by level (left) or to a target size (right).", "Mengompres dua foto menurut tingkat (kiri) atau ke ukuran tertentu (kanan)."), "compress", "compress_target", dialog=True)),
+    mk.H2F(t("Compressing images", "Mengompres gambar"), fig(t("Compressing two photos by level (left) or to a target size (right).", "Mengompres dua foto menurut tingkat (kiri) atau ke ukuran tertentu (kanan)."), "compress", "compress_target", dialog=True, width=0.7)),
     *mk.steps([
         t(f"Select JPG, PNG or WebP images and choose {MENU} › {U('tool_compress')}.", f"Pilih gambar JPG, PNG, atau WebP, lalu pilih {MENU} › {U('tool_compress')}."),
         t("Choose a quality. The size at the right is an estimate for all selected files together.", "Pilih kualitas. Ukuran di sebelah kanan adalah perkiraan untuk semua file terpilih."),
@@ -370,7 +370,7 @@ story += [
               [U("pdf_split_every"), t("PDFs of the same number of pages; the last one may be shorter.", "Beberapa PDF dengan jumlah halaman sama; yang terakhir bisa lebih pendek.")],
               [U("pdf_split_extract"), t(f"One PDF with only the pages you type, for example {C('1-3,5')}.", f"Satu PDF berisi halaman yang kamu ketik saja, misalnya {C('1-3,5')}.")]], [34, 66]),
     mk.H2F(t("Editing pages", "Mengedit halaman"), fig(t("The pages of a PDF, ready to be rearranged.", "Halaman PDF, siap ditata ulang."), "pages", dialog=True,
-        marks=[(0, 555, 605), (0, 669, 605), (0, 783, 605), (0, 900, 605)],
+        marks=[(0, 555, 627), (0, 669, 627), (0, 783, 627), (0, 900, 627)],
         legend=[U("pdf_rotate") + ".", U("pdf_move_up") + ".", U("pdf_move_down") + ".", U("pdf_delete_page") + "."], width=0.46)),
     mk.P(t(f"Select one PDF and choose {MENU} › {U('tool_pdf_pages')}. Make the changes and tap {B('pdf_apply')}. The original stays as it was, so a page deleted by mistake is not lost.",
            f"Pilih satu PDF lalu pilih {MENU} › {U('tool_pdf_pages')}. Lakukan perubahan, lalu ketuk {B('pdf_apply')}. File asli tidak berubah, jadi halaman yang terhapus tanpa sengaja tidak hilang.")),
@@ -389,8 +389,8 @@ story += [
     ]),
     mk.note("warn", t("Words are found only in real text. In a scanned page the words are part of a picture; draw boxes over them. The original PDF still holds everything, so pass on the copy.", "Kata hanya ditemukan di teks sungguhan. Di halaman hasil pindai, kata adalah bagian dari gambar; gambar kotak di atasnya. PDF asli masih memuat semuanya, jadi berikan salinannya.")),
     mk.H2(t("Signing", "Menandatangani")),
-    mk.P(t(f"{MENU} › {U('tool_sign_pdf')} places a drawn signature on a PDF. Draw it with a finger, choose the position and the width, and tap {B('sign_go')}. Without a page number it goes on the last page. {U('sign_remember')} keeps it on this phone for the next time. It is a picture of your signature, not a digital signature with a certificate.",
-           f"{MENU} › {U('tool_sign_pdf')} menaruh tanda tangan yang digambar di PDF. Gambar dengan jari, pilih posisi dan lebarnya, lalu ketuk {B('sign_go')}. Tanpa nomor halaman, tanda tangan ditaruh di halaman terakhir. {U('sign_remember')} menyimpannya di ponsel ini untuk lain kali. Ini gambar tanda tanganmu, bukan tanda tangan digital dengan sertifikat.")),
+    mk.P(t(f"{MENU} › {U('tool_sign_pdf')} places a drawn signature on a PDF; Figure 8.5 shows the dialog. Draw it with a finger, choose the position and the width, and tap {B('sign_go')}. Without a page number it goes on the last page. {U('sign_remember')} keeps it on this phone for the next time. It is a picture of your signature, not a digital signature with a certificate.",
+           f"{MENU} › {U('tool_sign_pdf')} menaruh tanda tangan yang digambar di PDF; dialognya ada di Gambar 8.5. Gambar dengan jari, pilih posisi dan lebarnya, lalu ketuk {B('sign_go')}. Tanpa nomor halaman, tanda tangan ditaruh di halaman terakhir. {U('sign_remember')} menyimpannya di ponsel ini untuk lain kali. Ini gambar tanda tanganmu, bukan tanda tangan digital dengan sertifikat.")),
     mk.H2F(t("Protecting and unlocking", "Mengunci dan membuka kunci"), fig(t("Locking a PDF (left) and removing a known password (right).", "Mengunci PDF (kiri) dan menghapus kata sandi yang diketahui (kanan)."), "protect", "unlock", dialog=True)),
     *mk.steps([
         t(f"Select the PDFs and choose {MENU} › {U('tool_protect_pdf')}.", f"Pilih PDF, lalu pilih {MENU} › {U('tool_protect_pdf')}."),
@@ -439,7 +439,7 @@ story += [
            f"Di {U('video_trim')}, ketik awal dan akhir dalam detik. Untuk mengambil 0:30 sampai 1:15, ketik {C('30')} dan {C('75')}. Kolom kosong berarti awal atau akhir klip.")),
     mk.H3(t("Taking out the sound", "Mengambil suaranya")),
     mk.P(t(f"Under {U('video_output')}, choose {U('video_audio_m4a')} or {U('video_audio_wav')}. The video itself is not changed.", f"Di {U('video_output')}, pilih {U('video_audio_m4a')} atau {U('video_audio_wav')}. Videonya sendiri tidak berubah.")),
-    mk.H2F(t("Frames and slideshows", "Frame dan slideshow"), fig(t("Exporting frames (left) and making a slideshow (right).", "Mengekspor frame (kiri) dan membuat slideshow (kanan)."), "frames", "slideshow", dialog=True, width=0.72)),
+    mk.H2F(t("Frames and slideshows", "Frame dan slideshow"), fig(t("Exporting frames (left) and making a slideshow (right).", "Mengekspor frame (kiri) dan membuat slideshow (kanan)."), "frames", "slideshow", dialog=True, width=0.52)),
     mk.P(t(f"{MENU} › {U('tool_frames')} saves pictures from videos: one every few seconds, a number of them spread over the video, or every frame of a short part. Each video gets a folder of its own.",
            f"{MENU} › {U('tool_frames')} menyimpan gambar dari video: satu setiap beberapa detik, sejumlah gambar yang tersebar merata, atau semua frame dari satu bagian pendek. Tiap video mendapat folder sendiri.")),
     mk.P(t(f"{MENU} › {U('tool_slideshow')} turns selected pictures into a video. Set their order, the seconds per picture and the size; for music, select a song together with the pictures.",
@@ -450,7 +450,7 @@ story += [
 story += mk.chapter("11", t("Scanning, Text and Codes", "Pindai, Teks, dan Kode"),
                     t("Turn paper into a PDF, make scans searchable, and read or make QR codes and barcodes.", "Mengubah kertas menjadi PDF, membuat hasil pindai bisa dicari, serta membaca atau membuat kode QR dan barcode."), t("Camera and pictures", "Kamera dan gambar"))
 story += [
-    mk.H2F(t("Scanning a document", "Memindai dokumen"), fig(t("The corners of a photographed letter (left), and saving the straightened page (right).", "Sudut surat yang difoto (kiri), dan menyimpan halaman yang sudah diluruskan (kanan)."), "scan_corners", "scan_save", width=0.6)),
+    mk.H2F(t("Scanning a document", "Memindai dokumen"), fig(t("The corners of a photographed letter (left), and saving the straightened page (right).", "Sudut surat yang difoto (kiri), dan menyimpan halaman yang sudah diluruskan (kanan)."), "scan_corners", "scan_save", width=0.54, bottom=2340)),
     *mk.steps([
         t(f"On the Home screen, tap {U('tool_scan')} and photograph a page. Or select photos of pages and choose {MENU} › {U('tool_scan')}.", f"Di layar Beranda, ketuk {U('tool_scan')} lalu foto satu halaman. Atau pilih foto halaman, lalu pilih {MENU} › {U('tool_scan')}."),
         t(f"FileKit marks the corners of the page. Drag any that are wrong, then tap {U('scan_keep')}.", f"FileKit menandai sudut halaman. Seret yang belum tepat, lalu ketuk {U('scan_keep')}."),
@@ -552,7 +552,7 @@ story += [
         t("Return to FileKit. The conversion you started continues by itself.", "Kembali ke FileKit. Konversi yang tadi dimulai berlanjut sendiri."),
     ]),
     mk.P(t(f"For a phone without internet, {U('plugin_show_qr')} lets another device download the file.", f"Untuk ponsel tanpa internet, {U('plugin_show_qr')} membantu perangkat lain mengunduh filenya.")),
-    mk.H2F(t("Managing plugins", "Mengelola plugin"), fig(t("The Plugins screen.", "Layar Plugin."), "plugins", bottom=1760)),
+    mk.H2F(t("Managing plugins", "Mengelola plugin"), fig(t("The Plugins screen.", "Layar Plugin."), "plugins", bottom=2140)),
     mk.P(t(f"{U('plugin_check_updates')} opens the download page in the browser, since FileKit itself cannot go online. {U('plugin_remove')} uninstalls a plugin; your files are not affected.",
            f"{U('plugin_check_updates')} membuka halaman unduhan di browser, karena FileKit sendiri tidak bisa terhubung ke internet. {U('plugin_remove')} mencopot plugin; file kamu tidak terpengaruh.")),
 ]
@@ -652,19 +652,19 @@ story += mk.chapter("A", t("Supported Formats", "Format yang Didukung"),
 F = [t("Format", "Format"), t("Reads", "Membaca"), t("Writes", "Menulis")]
 W = [40, 30, 36]
 story += [
-    mk.H2(t("Images and PDF", "Gambar dan PDF")),
+    mk.H3(t("Images and PDF", "Gambar dan PDF")),
     mk.table([F, ["JPG, PNG, WebP, GIF, BMP, TIFF, ICO", yes, yes],
               ["HEIC / HEIF", "Android 9+", t("Android 9+, if the phone has the encoder", "Android 9+, kalau ponsel punya encodernya")],
               ["AVIF", "Android 12+", t("Android 14+, if the phone has the encoder", "Android 14+, kalau ponsel punya encodernya")],
               ["PDF", yes, t("From images and scans", "Dari gambar dan hasil pindai")],
               [t("SVG", "SVG"), no, t("QR codes and barcodes", "Kode QR dan barcode")]], W),
-    mk.H2("Audio"),
+    mk.H3("Audio"),
     mk.table([F, ["M4A / AAC, WAV", yes, yes], ["MP3, Ogg Vorbis, Opus, FLAC", yes, plug], ["AMR", yes, no], ["WMA, AIFF", plug, no]], W),
-    mk.H2("Video"),
+    mk.H3("Video"),
     mk.table([F, ["MP4", yes, yes], ["MKV, MOV, WebM", yes, plug], ["3GP", yes, no], ["AVI, FLV", plug, no], [t("Animated GIF", "GIF animasi"), plug, plug]], W),
-    mk.H2(t("Archives", "Arsip")),
+    mk.H3(t("Archives", "Arsip")),
     mk.table([F, ["ZIP, 7Z", yes, t("Yes, with optional password", "Ya, kata sandi opsional")], ["TAR.GZ, TAR.XZ", yes, yes], ["TAR", yes, t("With Convert only", "Hanya lewat Konversi")], ["GZ, BZ2", yes, no]], W),
-    mk.H2("Office"),
+    mk.H3("Office"),
     mk.P(t("Only on a computer, with LibreOffice installed: DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT and ODP, to PDF or to another format of the same kind.", "Hanya di komputer, dengan LibreOffice terpasang: DOCX, DOC, ODT, RTF, XLSX, XLS, ODS, CSV, PPTX, PPT, dan ODP, ke PDF atau ke format lain yang sejenis.")),
     mk.P(t("The tables in this appendix describe the Android application. On a computer, everything marked “Media plugin” is built in.", "Tabel di lampiran ini menjelaskan aplikasi Android. Di komputer, semua yang bertanda “Plugin Media” sudah bawaan.")),
     mk.note("note", t("Whether a video opens also depends on the phone: the file may use a codec that the phone does not have.", "Terbuka atau tidaknya sebuah video juga bergantung pada ponsel: file bisa memakai codec yang tidak dimiliki ponsel.")),
