@@ -11,6 +11,7 @@ installed there ([Desktop](#desktop)). Building LibreOffice for Android is too h
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~13 MB (arm64, 32-bit ARM, x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
 | OCR | `id.filekit.app.plugin.ocr` | ~6 MB (arm64, 32-bit ARM) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
+| Viewer | `id.filekit.app.plugin.viewer` | below 1 MB (any phone) | no engine: a screen that shows pictures and plays audio and video with Android's decoders ([VIEWER.md](VIEWER.md)) | v1.22 |
 
 ## Android
 
@@ -171,12 +172,19 @@ the plugin is installed.
   `pdftotext` must find the words on the page FileKit made. (The phone binary itself cannot run on
   the CI machine.)
 
+### Viewer plugin: a screen, not a converter
+
+The one plugin with an activity of its own. FileKit starts it by name with the files in `ClipData`;
+the signature permission keeps every other app out, and without `MAIN` + `LAUNCHER` it still has no
+icon. Its service only answers `DESCRIBE`. [VIEWER.md](VIEWER.md) has the rest.
+
 ### Building a plugin
 
 ```bash
 plugins/build-plugin.sh plugins/media            # plugins/media/build/FileKit-Media.apk
 plugins/build-plugin.sh plugins/media install    # adb install
 plugins/build-plugin.sh plugins/ocr              # plugins/ocr/build/FileKit-OCR.apk
+plugins/build-plugin.sh plugins/viewer           # plugins/viewer/build/FileKit-Viewer.apk
 ```
 
 Each plugin folder has its own `VERSION`, `AndroidManifest.xml`, `res/` and `src/`. The script signs
@@ -184,9 +192,9 @@ with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` a
 `native/out/assets/` when present: run `plugins/media/native/build-ffmpeg.sh` or
 `plugins/ocr/native/build-tesseract.sh` first (needs the Android NDK in `~/SDKs/android/ndk`).
 
-GitHub Actions (`.github/workflows/android.yml`) builds both plugins on every change, signs them
-with the release key on `main` and tags, and attaches `FileKit-Media.apk` and `FileKit-OCR.apk` to
-the release. It checks that each APK holds its program for every ABI, that the programs need no
+GitHub Actions (`.github/workflows/android.yml`) builds the plugins on every change, signs them
+with the release key on `main` and tags, and attaches `FileKit-Media.apk`, `FileKit-OCR.apk` and
+`FileKit-Viewer.apk` to the release. It checks that each APK holds its program for every ABI, that the programs need no
 library a phone does not have, and that the plugins ask for no permission.
 
 One APK holds every ABI, so there is one file to download whatever the phone is: `arm64-v8a`,
@@ -256,7 +264,7 @@ Chocolatey on Windows). Snap programs are left out, as for LibreOffice.
 | Asset | Platform |
 |---|---|
 | `FileKit.apk` | Android core |
-| `FileKit-Media.apk`, `FileKit-OCR.apk` | Android plugins |
+| `FileKit-Media.apk`, `FileKit-OCR.apk`, `FileKit-Viewer.apk` | Android plugins |
 | `FileKit-Media-<os>-<arch>.fkplugin`, … | desktop plugins |
 
 The website's download cards list the plugins under each platform.

@@ -17,6 +17,7 @@ import id.filekit.app.R
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.OpError
 import id.filekit.app.core.Trash
+import id.filekit.app.core.viewer.Viewer
 import java.io.File
 
 /** Dialogs and intents for the quick file operations. */
@@ -24,7 +25,12 @@ class FileActions(private val activity: Activity) {
 
     val trash = Trash(Environment.getExternalStorageDirectory())
 
-    fun open(file: File) {
+    /** Pictures, audio and video open in the Viewer plugin if it is there; everything else in another app. */
+    fun open(file: File, folder: List<File>) {
+        if (!Viewer.open(activity, file, folder)) openWith(file)
+    }
+
+    fun openWith(file: File) {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(FilesProvider.uriFor(file), FilesProvider.mimeOf(file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

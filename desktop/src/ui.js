@@ -39,7 +39,7 @@ export const toastError = (e) => {
   toast(text[0].toUpperCase() + text.slice(1));
 };
 
-function show(dialog) {
+export function show(dialog) {
   closeMenu();
   document.body.append(dialog);
   dialog.addEventListener("close", () => dialog.remove());

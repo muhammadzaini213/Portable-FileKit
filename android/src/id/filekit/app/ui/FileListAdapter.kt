@@ -44,6 +44,9 @@ class FileListAdapter(private val context: Context) : BaseAdapter() {
         notifyDataSetChanged()
     }
 
+    /** The files of the folder as they are listed, without its folders. */
+    fun files(): List<java.io.File> = items.filterNot { it.isDirectory }.map { java.io.File(it.path) }
+
     fun selectedEntries(): List<FileEntry> = items.filter { it.path in selected }
 
     override fun getCount() = items.size

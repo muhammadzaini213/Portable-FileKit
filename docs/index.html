@@ -315,15 +315,21 @@
         </div>
         <div class="card dl">
           <h3>Media plugin</h3>
-          <p class="req">Optional, for 64-bit ARM phones</p>
+          <p class="req">Optional, for 64-bit and 32-bit ARM phones</p>
           <p class="what">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF; opens WMA, AIFF, AVI and FLV. No icon, no internet permission.</p>
           <div class="files" data-files="media"></div>
         </div>
         <div class="card dl">
           <h3>OCR plugin</h3>
-          <p class="req">Optional, for 64-bit ARM phones</p>
+          <p class="req">Optional, for 64-bit and 32-bit ARM phones</p>
           <p class="what">Makes scanned PDFs and photos of text searchable, in English and Indonesian. Reads on the phone: no icon, no internet permission.</p>
           <div class="files" data-files="ocr"></div>
+        </div>
+        <div class="card dl">
+          <h3>Viewer plugin</h3>
+          <p class="req">Optional, for any phone</p>
+          <p class="what">Shows pictures and plays audio and video inside FileKit, with what the phone can already play. No icon, no internet permission.</p>
+          <div class="files" data-files="viewer"></div>
         </div>
         <div class="card dl">
           <h3>User guide</h3>
@@ -393,6 +399,7 @@
             <tr><td>Make QR codes and barcodes (PNG, SVG, PDF), one or many from a list</td><td class="y">Yes</td><td class="y">Yes</td></tr>
             <tr><td>Office to PDF</td><td class="n">No</td><td class="y">With LibreOffice installed</td></tr>
             <tr><td>Convert between Office formats: Word, Excel, PowerPoint, OpenDocument, RTF, CSV</td><td class="n">No</td><td class="y">With LibreOffice installed</td></tr>
+            <tr><td>Look at pictures, play audio and video</td><td class="y">With the Viewer plugin</td><td class="y">Yes, built in</td></tr>
             <tr><td>OCR: searchable PDFs from scans and photos, English and Indonesian</td><td class="y">With the OCR plugin</td><td class="y">Yes, built in</td></tr>
           </tbody>
         </table>
@@ -455,6 +462,9 @@
     ],
     ocr: [
       { test: /^FileKit-OCR\.apk$/i, label: 'OCR plugin' }
+    ],
+    viewer: [
+      { test: /^FileKit-Viewer\.apk$/i, label: 'Viewer plugin' }
     ],
     desktop: [
       { test: /-setup\.exe$/i, label: 'Windows' },

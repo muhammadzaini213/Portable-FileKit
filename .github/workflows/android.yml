@@ -1,8 +1,8 @@
-# Builds the Android app and the Media and OCR plugins, and runs their checks that need no phone.
+# Builds the Android app and the Media, OCR and Viewer plugins, and runs their checks that need no phone.
 #
 # Pull requests: build and check, signed with a throwaway key.
 # main:          the same, signed with the release key; the APKs are kept for 7 days.
-# Tags v*:       the same, then attach the three APKs to the GitHub release.
+# Tags v*:       the same, then attach the four APKs to the GitHub release.
 name: Android
 
 on:
@@ -14,6 +14,7 @@ on:
       - "plugins/build-plugin.sh"
       - "plugins/media/**"
       - "plugins/ocr/**"
+      - "plugins/viewer/**"
       - "spec/formats.json"
       - "VERSION"
       - ".github/workflows/android.yml"
@@ -242,10 +243,65 @@ jobs:
           retention-days: 7
       - *remove-key
 
+  # The Viewer plugin (spec/VIEWER.md): one screen, no program of its own.
+  viewer:
+    name: Viewer plugin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+      CERTIFICATE: 40425aa711b03c9235373c41a9cdba9d776757c65e938c15b0c9c424a500fea3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *toolchain
+      - *release-key
+      - name: Build FileKit and the plugin
+        run: |
+          android/build.sh # also makes the throwaway key on pull requests
+          plugins/build-plugin.sh plugins/viewer
+      - name: Only FileKit can open the plugin, and it asks for no permission
+        run: |
+          apk=plugins/viewer/build/FileKit-Viewer.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$apk" | tee badging.txt
+          ! grep -q "uses-permission" badging.txt
+          ! grep -q "launchable-activity" badging.txt
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tee manifest.txt
+          # The service and the screen: both open to other apps, both only with the permission.
+          [[ $(grep -c 'android:exported.*=true' manifest.txt) == 2 ]]
+          [[ $(grep -c 'android:permission(.*="id.filekit.permission.PLUGIN"' manifest.txt) == 2 ]]
+          ls -l "$apk"
+      # Signed with a throwaway key on pull requests: FileKit from the same run finds it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: try-viewer
+          path: |
+            plugins/viewer/build/FileKit-Viewer.apk
+            android/build/FileKit-debug.apk
+          retention-days: 7
+      - name: The APK has the release certificate
+        if: github.event_name != 'pull_request'
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs plugins/viewer/build/FileKit-Viewer.apk | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certs.txt
+          mkdir out && cp plugins/viewer/build/FileKit-Viewer.apk out/
+          cd out && sha256sum FileKit-Viewer.apk | tee SHA256SUMS-android-viewer.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: android-viewer
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+      - *remove-key
+
   release:
     name: Attach to the release
     if: github.ref_type == 'tag'
-    needs: [build, ocr, media]
+    needs: [build, ocr, media, viewer]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

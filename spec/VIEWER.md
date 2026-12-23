@@ -1,0 +1,65 @@
+# Viewer
+
+Pictures, audio and video open inside FileKit (since `v1.22.0`,
+[#120](https://github.com/muhammadzaini213/Portable-FileKit/issues/120)). The viewer only looks and
+plays: it never changes a file.
+
+| | Pictures | Audio | Video |
+|---|---|---|---|
+| Shows | the picture upright, moving GIFs | title, artist and cover, or the file name | the film as large as fits |
+| Controls | zoom up to 8×, move, turn (not saved) | play, pause, position, ±10 s, speed 0.5–2× | the same, and full screen |
+| Neighbours | the other pictures of the folder, in its order | the next song follows by itself | the other films, by hand |
+
+- **What opens:** the kinds `image`, `audio` and `video` of [formats.json](formats.json). Every other
+  file opens in another app, as before.
+- **Open with another app** is in the viewer and in the menu of the file.
+- **A file that cannot be shown** gets a message and that same button. There is no conversion behind
+  the user's back.
+- **Nothing is kept:** no history, no thumbnails, no last position.
+
+## Android: a plugin
+
+`FileKit-Viewer.apk` (`id.filekit.app.plugin.viewer`, below 1 MB) holds one screen and no engine: it
+uses the decoders of the phone, so what plays depends on the phone. Without the plugin a tap opens
+another app as before, and the menu of the file offers the plugin ("View in FileKit").
+
+- **Found** like every plugin ([PLUGINS.md](PLUGINS.md#discovery-and-versions)): a service with
+  `plugin.api` and no converters. The service runs no jobs.
+- **Protected:** the screen needs `id.filekit.permission.PLUGIN` (signature), so only FileKit can
+  open it. It has no launcher entry and asks for no permission.
+- **Files:** FileKit sends `content://` URIs in the intent's `ClipData` with a read grant that ends
+  with the screen: the picked file and up to 100 of the same kind before and after it. More would not
+  fit in one message between apps. Language and theme of FileKit come along.
+- **Sound** pauses for a call, when the headphones are pulled out, and when the screen is left; with
+  the phone's screen off a song goes on to its end. Playing in the background needs a permission,
+  and a plugin with a permission would get an icon in the app drawer.
+- **Memory:** pictures are read at most 4096 pixels wide or high, 2048 on small phones.
+
+## Desktop: built in
+
+The web view shows and plays; [`viewer.rs`](../desktop/src-tauri/src/viewer.rs) gives it the files.
+
+- **Links, not paths:** opening a file makes a link with a random 128-bit name
+  (`viewer://localhost/<name>`) that works for this one file. Only the last three links work, and none
+  once the viewer is closed. A path in a request is never looked at. Nothing listens on the network.
+- **Pieces:** players ask for byte ranges; one answer holds at most 4 MB.
+- **Linux:** WebKitGTK plays nothing from a scheme of the app, so the window fetches audio and video
+  into memory first, up to 512 MB; larger files open in another app. It plays through GStreamer: the
+  `.deb` and `.rpm` recommend the packages with the common codecs. Without them the message appears.
+- **HEIC, AVIF and TIFF** are read by FileKit and shown as JPEG (WebP if transparent), at most
+  4096 pixels.
+- **Keys:** arrows for the next picture or ±10 s, Page Up / Page Down for the next file, Space to
+  play, F for full screen, R to turn, + and − to zoom, Esc to close.
+
+## Checks
+
+- `cargo test`: a link gives its own file and nothing else, old links stop working, byte ranges,
+  long files in pieces, damaged files.
+- `desktop/tests/ui.sh`: PNG and TIFF are on the screen, turning and zooming, a song that ends and
+  goes on to the next, a film that shows its picture, damaged files.
+- `android/tests/jvm`: which neighbours go along. CI builds the plugin and checks its key, that it
+  asks for no permission, has no launcher entry, and that its screen is protected.
+
+## Not planned
+
+Playlists, subtitles, equaliser, playing in the background, streams from the network, and editing.

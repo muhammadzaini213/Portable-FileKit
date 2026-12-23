@@ -112,23 +112,16 @@ tools come to both platforms together:
 | `v1.19.0` | true PDF redaction (words and boxes), a drawn signature, and a picture watermark ([REDACT.md](REDACT.md), [STAMPS.md](STAMPS.md)) | #40 |
 | `v1.20.0` | desktop only: Office files between formats of the same kind, with the installed LibreOffice | #37 |
 | `v1.21.0` | Android plugins for 32-bit phones (`armeabi-v7a`); the Media plugin is built in CI too | #117 |
+| `v1.22.0` | look at pictures and play audio and video: Viewer plugin on Android, built into desktop ([VIEWER.md](VIEWER.md)) | #120 |
 
-## After v1.0
+## Planned, without a version yet
 
-In rough order of value:
+Each has a milestone of its own on GitHub. There is no "After v1.0" milestone any more.
 
-1. ~~**Office between formats**~~: done in `v1.20.0` (#37) on desktop: DOCX ↔ DOC ↔ ODT ↔ RTF,
-   XLSX ↔ XLS ↔ ODS ↔ CSV, PPTX ↔ PPT ↔ ODP with the installed LibreOffice. There is no Office
-   plugin for Android.
-2. ~~**OCR plugin**~~: done in `v1.14.0` (#38): Tesseract 5 with English and Indonesian
-   models, searchable PDFs from scans and pictures, as a plugin on Android and built into desktop.
-3. ~~Document scanner~~: done in `v1.16.0` (#39): camera (Android) or photos (both),
-   four-corner crop and perspective fix, colour, grey or black and white.
-4. ~~**PDF redaction and drawn signature**~~: done in `v1.19.0` (#40), with a picture watermark;
-   page numbers and the text watermark came in `v1.13.0`.
-5. ~~Video → frames, images → slideshow video~~: done in `v1.17.0` (#41).
-6. Desktop: importing signed `.fkplugin` packs and running plugin binaries as sidecars (#112),
-   once a real desktop plugin needs it. Finding installed programs came in `v1.15.0` (#28).
+- **WLAN transfer** (#119): files between two devices on the same network, encrypted, without the
+  internet. On Android a plugin of its own, so FileKit itself stays without network access. The
+  security plan comes before any code.
+- **Desktop plugins** (#112): importing signed `.fkplugin` packs, once a real desktop plugin needs it.
 
 ## Out of scope
 

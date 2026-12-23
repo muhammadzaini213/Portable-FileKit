@@ -1,3 +1,4 @@
+import id.filekit.app.core.viewer.Viewer
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.FolderFiles
 import id.filekit.app.core.Rename
@@ -537,6 +538,14 @@ private fun pdftotext(pdf: File): String? = runCatching {
     if (p.waitFor() == 0) text else null
 }.getOrNull()
 
+private fun viewer() = check("the viewer gets the files around the picked one") {
+    val all = (0 until 500).toList()
+    same(Viewer.around(all, 250, 100), (150..350).toList() to 100)
+    same(Viewer.around(all, 0, 100), (0..100).toList() to 0)
+    same(Viewer.around(all, 499, 100), (399..499).toList() to 100)
+    same(Viewer.around(listOf(7), 0, 100), listOf(7) to 0)
+}
+
 private fun ocr() {
     fun apply(m: DoubleArray, x: Double, y: Double) = Pair(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
     check("the text layer lands on the part of the page that shows, turned like it") {
@@ -1040,6 +1049,7 @@ fun main() {
     stamps()
     redaction()
     ocr()
+    viewer()
     scanner()
     frames()
     codes()

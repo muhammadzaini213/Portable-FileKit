@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light theme tokens (spec/ROADMAP.md, "Theme tokens"). Dark values live in values-night/. -->
+<resources>
+    <color name="bg">#F7F7F5</color>
+    <color name="panel">#FFFFFF</color>
+    <color name="panel2">#ECECEA</color>
+    <color name="border">#D6D6D2</color>
+    <color name="accent">#FED001</color>
+    <color name="accent_text">#8A6D00</color>
+    <color name="accent_bg">#FFF6C2</color>
+    <color name="on_accent">#1A1A00</color>
+    <color name="text">#1D1D1B</color>
+    <color name="muted">#6B6B66</color>
+    <color name="error">#B3261E</color>
+</resources>

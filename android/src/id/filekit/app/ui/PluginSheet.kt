@@ -17,6 +17,7 @@ import id.filekit.app.R
 import id.filekit.app.core.convert.Registry
 import id.filekit.app.core.plugins.PluginInstaller
 import id.filekit.app.core.plugins.Plugins
+import id.filekit.app.core.viewer.Viewer
 
 /**
  * The sheet a locked conversion opens (spec/PLUGINS.md#ux): what the plugin adds, its size,
@@ -49,14 +50,17 @@ class PluginSheet(private val activity: Activity) {
         }
         lateinit var dialog: AlertDialog
         val url = Plugins.downloadUrl(info.apk)
-        body.addView(action(ctx.getString(R.string.plugin_download)) { dialog.dismiss(); openBrowser(url) })
+        body.addView(action(ctx.getString(R.string.plugin_download)) { dialog.dismiss(); openBrowser(url, comeBack(pluginId)) })
         body.addView(action(ctx.getString(R.string.plugin_install_file)) { dialog.dismiss(); PluginInstaller.pick(activity) })
         body.addView(action(ctx.getString(R.string.plugin_show_qr)) { dialog.dismiss(); showQr(url) })
-        body.addView(text(ctx.getString(R.string.plugin_come_back), 13f, R.color.muted).apply {
+        body.addView(text(ctx.getString(comeBack(pluginId)), 13f, R.color.muted).apply {
             setPadding(0, ctx.dp(12), 0, 0)
         })
         dialog = builder.setNegativeButton(R.string.plugin_not_now, null).show()
     }
+
+    /** Nothing waits for the Viewer, unlike a conversion. */
+    private fun comeBack(id: String) = if (id == Viewer.PLUGIN) R.string.plugin_come_back_viewer else R.string.plugin_come_back
 
     private fun showQr(url: String) {
         val ctx = activity
@@ -81,10 +85,10 @@ class PluginSheet(private val activity: Activity) {
             .show()
     }
 
-    private fun openBrowser(url: String) {
+    private fun openBrowser(url: String, then: Int) {
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            Toast.makeText(activity, R.string.plugin_come_back, Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, then, Toast.LENGTH_LONG).show()
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(activity, R.string.plugin_no_browser, Toast.LENGTH_LONG).show()
         }
@@ -95,6 +99,7 @@ class PluginSheet(private val activity: Activity) {
             "media" -> R.string.plugin_desc_media
             "office" -> R.string.plugin_desc_office
             "ocr" -> R.string.plugin_desc_ocr
+            "viewer" -> R.string.plugin_desc_viewer
             else -> R.string.plugin_desc_other
         },
     )

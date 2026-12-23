@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plugin_label">FileKit Viewer (plugin)</string>
+    <string name="back">Back</string>
+    <string name="open_with">Open with another app</string>
+    <string name="turn">Turn right</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="rewind">Back 10 seconds</string>
+    <string name="forward">Forward 10 seconds</string>
+    <string name="speed">Speed</string>
+    <string name="position">Position</string>
+    <string name="cannot_show">This picture can\'t be shown here. It may be damaged, or in a format this phone does not know.</string>
+    <string name="cannot_play">This file can\'t be played here. It may be damaged, or in a format this phone does not know.</string>
+    <string name="no_app">No other app on this phone opens this file.</string>
+</resources>

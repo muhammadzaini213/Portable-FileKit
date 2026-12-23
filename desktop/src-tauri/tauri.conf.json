@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FileKit",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "identifier": "id.filekit.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset:"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: viewer: http://viewer.localhost; media-src 'self' blob: viewer: http://viewer.localhost; connect-src 'self' viewer:"
     }
   },
   "bundle": {
@@ -46,6 +46,20 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "linux": {
+      "deb": {
+        "recommends": [
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-libav"
+        ]
+      },
+      "rpm": {
+        "recommends": [
+          "gstreamer1-plugins-good",
+          "gstreamer1-plugin-libav"
+        ]
+      }
+    },
     "macOS": {
       "signingIdentity": "-"
     }

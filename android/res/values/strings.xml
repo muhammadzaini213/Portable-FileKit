@@ -551,6 +551,9 @@
     <string name="plugin_desc_media">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and opens WMA, AIFF, AVI and FLV files. Uses ffmpeg, all on this phone.</string>
     <string name="plugin_desc_office">Word, Excel and PowerPoint files to PDF, and between Office formats.</string>
     <string name="plugin_desc_ocr">Makes scanned PDFs and photos of text searchable.</string>
+    <string name="plugin_desc_viewer">Looks at pictures and plays audio and video without leaving FileKit: zoom, turn, speed, and swipe to the next file. Uses what this phone can already play.</string>
+    <string name="plugin_come_back_viewer">Once it\'s installed, come back to FileKit and tap the file.</string>
+    <string name="view_in_filekit">View in FileKit</string>
     <string name="plugin_desc_other">Adds more formats to FileKit.</string>
     <string name="plugin_coming">Not available yet. Coming %1$s.</string>
     <string name="plugin_download">Download in browser</string>
