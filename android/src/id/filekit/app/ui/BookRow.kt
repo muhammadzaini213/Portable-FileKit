@@ -46,7 +46,9 @@ fun Context.bookRow(books: Books, book: Book, onOpen: () -> Unit, onRemove: (() 
             setPadding(0, dp(2), 0, 0)
         })
         addView(TextView(context).apply {
-            text = DateUtils.getRelativeTimeSpanString(book.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+            val now = System.currentTimeMillis()
+            text = if (now - book.at in 0 until DateUtils.MINUTE_IN_MILLIS) getString(R.string.book_just_now)
+            else DateUtils.getRelativeTimeSpanString(book.at, now, DateUtils.MINUTE_IN_MILLIS)
             textSize = 12f
             setTextColor(color(R.color.muted))
         })

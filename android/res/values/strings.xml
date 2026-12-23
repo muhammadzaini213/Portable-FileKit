@@ -1146,6 +1146,7 @@
     <string name="book_page">Page %1$d of %2$d</string>
     <string name="book_place">%1$d / %2$d</string>
     <string name="book_page_broken">Page %1$d can\'t be shown.</string>
+    <string name="book_just_now">Just now</string>
     <string name="book_go_to">Go to page</string>
     <string name="book_go">Go</string>
     <string name="book_remove">Remove from the list</string>

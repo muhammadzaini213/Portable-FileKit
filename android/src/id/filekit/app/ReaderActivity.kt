@@ -25,6 +25,8 @@ import android.widget.TextView
 import id.filekit.app.core.books.Book
 import id.filekit.app.core.books.Books
 import id.filekit.app.core.books.PageSource
+import id.filekit.app.core.pdf.PdfDoc
+import id.filekit.app.core.pdf.PdfEncrypted
 import id.filekit.app.core.pdf.PdfRender
 import id.filekit.app.ui.BaseActivity
 import id.filekit.app.ui.FileActions
@@ -72,7 +74,13 @@ class ReaderActivity : BaseActivity() {
                     ?: throw FileNotFoundException(path)
             }
             val known = Books.idOf(file)
-            val pages = source.open(file)
+            val pages = try {
+                source.open(file)
+            } catch (e: IOException) {
+                // Old Androids say the same about a password as about a damaged file.
+                if (runCatching { PdfDoc(file) }.exceptionOrNull() is PdfEncrypted) throw SecurityException(e)
+                throw e
+            }
             if (pages < 1) throw IOException("no pages")
             Opened(file, if (uri == null) file.path else books.byId(known)?.path ?: file.path, known, pages, books.pageOf(known, file, pages))
         }) { result -> result.fold(::start) { fail(it) } }

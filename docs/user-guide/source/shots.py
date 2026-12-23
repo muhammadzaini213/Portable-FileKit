@@ -127,6 +127,17 @@ def write(text):
     time.sleep(0.6)
 
 
+def write_all(text):
+    """A slow emulator can lose letters of a long text."""
+    bare = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+    for _ in range(3):
+        write(text)
+        if any(bare(t) == bare(text) for t, _ in nodes()):
+            return
+        sh("input keyevent MOVE_END; input keyevent " + "DEL " * (len(text) + 12))
+    raise LookupError(f"all of {len(text)} letters; there is {[t for t, _ in nodes() if t]}")
+
+
 def fill_in(hint, text):
     tap(hint, prefix=True)
     write(text)
@@ -367,8 +378,8 @@ def reader():
     start(); said(fill(L["book_page"], 3, 5)); shot("home_book")
     sh(f"mkdir -p {DIR}/Shelf && mv {DIR}/trip-report.pdf '{DIR}/Shelf/A new name.pdf'")
     try:
-        tap(fill(L["book_page"], 3, 5)); reads(3, 5)
-        sh("input tap 540 1200"); time.sleep(1); tap("3 / 5"); time.sleep(1); shot("reader_go"); write("5"); tap(L["book_go"]); reads(5, 5); shot("reader_bars")
+        tap(fill(L["book_page"], 3, 5)); time.sleep(2); reads(3, 5)
+        tap("3 / 5"); time.sleep(1); shot("reader_go"); write("5"); tap(L["book_go"]); reads(5, 5); shot("reader_bars")
         sh("input tap 540 700; input tap 540 700"); time.sleep(2.5); shot("reader_zoom")
         folder(); tap("Shelf"); tap("A new name.pdf"); reads(5, 5)
     finally:
@@ -430,7 +441,7 @@ def transfer():
         try:
             code = peer.stdout.readline().strip()
             start(); tile(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
-            tap(L["transfer_type_code"]); write(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
+            tap(L["transfer_type_code"]); write_all(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
             tap(L["transfer_accept"]); time.sleep(5); shot("transfer_done")
             print("transfer: the other side ended with", peer.wait(20), flush=True)
         except subprocess.TimeoutExpired:
@@ -444,7 +455,7 @@ def plugins():
     shot("plugins")
 
 
-def cancel():
+def cancel(again=True):
     """A video job that is stopped halfway ends as cancelled, not as a damaged file."""
     pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True)
     tap(L["history"])  # not start(): that would end the job
@@ -457,6 +468,8 @@ def cancel():
     began = time.time()
     while time.time() - began < 60 and not (state := ended()):
         time.sleep(2)
+    if state == "done" and again:  # the tap came too late
+        return cancel(again=False)
     shot("cancelled")
     print("cancelled" if state == "cancelled" else f"FAILED cancel: {state}", flush=True)
 

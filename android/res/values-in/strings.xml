@@ -1060,6 +1060,7 @@
     <string name="book_page">Halaman %1$d dari %2$d</string>
     <string name="book_place">%1$d / %2$d</string>
     <string name="book_page_broken">Halaman %1$d tidak bisa ditampilkan.</string>
+    <string name="book_just_now">Baru saja</string>
     <string name="book_go_to">Ke halaman</string>
     <string name="book_go">Buka</string>
     <string name="book_remove">Hapus dari daftar</string>
