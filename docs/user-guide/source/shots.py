@@ -412,17 +412,40 @@ def old_audio():
     pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
 
 
-def old_video():
+def job(files, menu, button, name):
+    """Runs a tool as it is and waits for its file; if it fails, says what the app and Android said."""
+    sh("logcat -c")
     before = sh(f"ls {DIR}").split("\n")
-    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True)
-    for _ in range(90):
+    pick(*files, menu=menu); tap(L[button], last=True)
+    for _ in range(60):
         time.sleep(2)
         if new := [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]:
-            made(new[0]); break
-    start(); tap(L["history"]); shot("old_history")
-    said(L["state_done"])
-    if any(plain(L["state_failed"]) in plain(t) for t, _ in nodes()):
-        raise LookupError("only good jobs")
+            made(new[0])
+            sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
+            return
+    log = [x for x in sh("logcat -d -v brief").splitlines()
+           if re.search(r"mediaserver|codec|omx|stagefright|muxer|extractor|graphicbuffer|DEBUG|System.err", x, re.I)]
+    start(); tap(L["history"]); shot(f"failed-{name}")
+    tap(L["state_failed"], prefix=True)
+    print(f"FAILED job {name}:", " / ".join(t for t, _ in nodes() if t), "\n" + "\n".join(log[:70]), flush=True)
+
+
+def old_video():
+    job(["valley-walk.mp4"], "tool_video", "convert", "video")
+
+
+def old_slideshow():
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow")
+
+
+def old_frames():
+    job(["valley-walk.mp4"], "tool_frames", "frames_go", "frames")
+
+
+def old_clean():
+    """The other scenes know where their files are in the list."""
+    sh(f"cd {DIR} && rm -r budget*archive* documents clouds*converted* voice-note*converted*")
+    start(); tap(L["settings"]); tap(L["clear_data"]); tap(L["clear_data_confirm"]); time.sleep(4)
 
 
 def locked():
@@ -435,7 +458,7 @@ SCENES = [settings, home, files, select, convert, compress, images, images_to_pd
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
           redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_video] + [s for s in SCENES if s != ocr]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_frames, old_video, old_clean] + [s for s in SCENES if s != ocr]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
