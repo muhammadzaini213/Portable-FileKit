@@ -2,6 +2,7 @@ package id.filekit.app.plugin.media
 
 import android.content.Context
 import android.net.Uri
+import id.filekit.plugin.eachLineUntilClosed
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -70,11 +71,11 @@ class Ffmpeg(private val context: Context) {
         val p = ProcessBuilder(cmd).start()
         val err = StringBuilder()
         val errThread = Thread {
-            p.errorStream.bufferedReader().forEachLine { if (err.length < 4000) err.appendLine(it) }
+            p.errorStream.eachLineUntilClosed { if (err.length < 4000) err.appendLine(it) }
         }.apply { start() }
         var frames = 0L
         val outThread = Thread {
-            p.inputStream.bufferedReader().forEachLine { line ->
+            p.inputStream.eachLineUntilClosed { line ->
                 when {
                     line.startsWith("frame=") -> frames = line.substringAfter('=').trim().toLongOrNull() ?: frames
                     line.startsWith("out_time_us=") && durationUs > 0 ->

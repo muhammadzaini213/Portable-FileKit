@@ -2,6 +2,7 @@ package id.filekit.app.plugin.ocr
 
 import android.content.Context
 import android.net.Uri
+import id.filekit.plugin.eachLineUntilClosed
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
@@ -80,7 +81,7 @@ class Tesseract(private val context: Context) {
         val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
         val log = StringBuilder()
         val reader = Thread {
-            p.inputStream.bufferedReader().forEachLine { if (log.length < 4000) log.appendLine(it) }
+            p.inputStream.eachLineUntilClosed { if (log.length < 4000) log.appendLine(it) }
         }.apply { start() }
         while (!p.waitFor(200, TimeUnit.MILLISECONDS)) {
             if (isCancelled()) {
