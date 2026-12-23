@@ -162,7 +162,8 @@ class VideoDialog(
         val skipped = files.size - videos.size
         if (videos.isEmpty()) return mediaToast(activity, activity.getString(R.string.video_none))
         val ctx = activity
-        var mode = VideoTask.Mode.MP4
+        val modes = VideoTask.Mode.values().filter { it != VideoTask.Mode.MP4 || MediaOps.CAN_MAKE_VIDEO }
+        var mode = modes.first()
         var level = Level.MEDIUM
         val body = mediaBody(ctx)
         ctx.skippedNote(skipped, R.plurals.media_skipped)?.let(body::addView)
@@ -178,14 +179,17 @@ class VideoDialog(
         qualityBox.addView(quality)
         selectLevel(Level.MEDIUM)
 
-        body.addView(ctx.chipGroup(listOf(
-            ctx.getString(R.string.video_mp4),
-            ctx.getString(R.string.video_audio_m4a),
-            ctx.getString(R.string.video_audio_wav),
-        ), 0) { i ->
-            mode = VideoTask.Mode.values()[i]
+        body.addView(ctx.chipGroup(modes.map {
+            ctx.getString(when (it) {
+                VideoTask.Mode.MP4 -> R.string.video_mp4
+                VideoTask.Mode.AUDIO_M4A -> R.string.video_audio_m4a
+                VideoTask.Mode.AUDIO_WAV -> R.string.video_audio_wav
+            })
+        }, 0) { i ->
+            mode = modes[i]
             qualityBox.visibility = if (mode == VideoTask.Mode.AUDIO_WAV) View.GONE else View.VISIBLE
         })
+        if (!MediaOps.CAN_MAKE_VIDEO) body.addView(mediaMuted(ctx, ctx.getString(R.string.video_needs_android)))
         body.addView(qualityBox)
 
         // Trim: optional start and end in seconds.

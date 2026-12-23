@@ -1053,5 +1053,6 @@
     <!-- Android 5 to 7 -->
     <string name="convert_needs_android">butuh Android %1$s</string>
     <string name="needs_android">Butuh Android %1$s atau lebih baru.</string>
+    <string name="video_needs_android">Membuat video butuh Android 8.0 atau lebih baru. Mengambil suara atau gambar dari video bisa di sini.</string>
     <string name="archive_needs_android">7Z, TAR, GZ, dan BZ2 butuh Android 8.0 atau lebih baru. ZIP bisa dipakai di sini.</string>
 </resources>

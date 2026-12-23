@@ -8,6 +8,7 @@ import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.convert.Format
 import id.filekit.app.core.convert.Planner
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.media.MediaOps
 import id.filekit.app.core.convert.Route
 import id.filekit.app.core.plugins.Plugins
 import java.io.File
@@ -68,7 +69,8 @@ class ConvertFlow(
                 .filter { (_, some) -> some.isNotEmpty() && Planner(registry).commonTargets(some.values.toList()).isNotEmpty() }
             if (kinds.isEmpty()) {
                 val old = sources.values.any { f -> ArchiveOps.formatOf(f.id)?.let { !ArchiveOps.canUse(it) } == true }
-                return toast(activity.getString(if (old) R.string.archive_needs_android else R.string.convert_none))
+                val video = !MediaOps.CAN_MAKE_VIDEO && sources.values.any { it.kind == "video" }
+                return toast(activity.getString(if (old) R.string.archive_needs_android else if (video) R.string.video_needs_android else R.string.convert_none))
             }
             return chooseKind(kinds.map { (title, some) -> title to some.keys.toList() })
         }

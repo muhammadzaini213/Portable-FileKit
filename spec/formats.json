@@ -600,6 +600,7 @@
           "android",
           "desktop"
         ],
+        "androidMinApi": 26,
         "lossy": true
       },
       "options": "video-quality"

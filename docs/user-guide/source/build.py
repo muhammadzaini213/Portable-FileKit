@@ -161,8 +161,8 @@ story += mk.chapter("2", t("Getting Started", "Memulai"),
                     t("Installation and orientation", "Pemasangan dan pengenalan"))
 story += [
     mk.H2(t("Requirements", "Kebutuhan")),
-    mk.P(t("FileKit runs on Android 5.0 or newer. 7Z, TAR, GZ and BZ2 archives and the plugins Media and OCR need Android 8.0. The application is about 3 MB. Four optional plugins add between 1 and 13 MB each; see chapter 14. For a computer, see chapter 15.",
-           "FileKit berjalan di Android 5.0 atau lebih baru. Arsip 7Z, TAR, GZ, dan BZ2 serta plugin Media dan OCR butuh Android 8.0. Ukuran aplikasinya sekitar 3 MB. Empat plugin opsional menambah masing-masing 1 sampai 13 MB; lihat bab 14. Untuk komputer, lihat bab 15.")),
+    mk.P(t("FileKit runs on Android 5.0 or newer. Making videos, 7Z, TAR, GZ and BZ2 archives, and the plugins Media and OCR need Android 8.0. The application is about 3 MB. Four optional plugins add between 1 and 13 MB each; see chapter 14. For a computer, see chapter 15.",
+           "FileKit berjalan di Android 5.0 atau lebih baru. Membuat video, arsip 7Z, TAR, GZ, dan BZ2, serta plugin Media dan OCR butuh Android 8.0. Ukuran aplikasinya sekitar 3 MB. Empat plugin opsional menambah masing-masing 1 sampai 13 MB; lihat bab 14. Untuk komputer, lihat bab 15.")),
     mk.H2(t("Installing", "Memasang")),
     *mk.steps([
         t(f"On the phone, open {C('muhammadzaini213.github.io/Portable-FileKit')} and download {C('FileKit.apk')}.", f"Di ponsel, buka {C('muhammadzaini213.github.io/Portable-FileKit')} lalu unduh {C('FileKit.apk')}."),

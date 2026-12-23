@@ -477,26 +477,38 @@ def job(files, menu, button, name, first=()):
     print(f"FAILED job {name}:", state, text, flush=True)
 
 
-def old_video():
-    job(["valley-walk.mp4"], "tool_video", "convert", "video")
-
-
-def old_small():
-    """The software codecs of Android 5 do small Baseline films only; phones have codecs of their own."""
+def small_film():
+    """The software codecs of old emulators read small Baseline films only; phones have codecs of their own."""
     with tempfile.TemporaryDirectory() as there:
         film = there + "/a small film.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=15:d=6", "-f", "lavfi", "-i", "sine=300:d=6",
                         "-pix_fmt", "yuv420p", "-c:v", "libx264", "-profile:v", "baseline", "-qp", "12", "-c:a", "aac", film], check=True)
         adb("push", film, DIR + "/")
+
+
+def old_sound():
+    """Before Android 8 the video tool only takes the sound out of a film."""
+    small_film()
+    pick("a small film.mp4", menu="tool_video"); said(L["video_needs_android"]); shot("old_video")
+    job(["a small film.mp4"], "tool_video", "convert", "sound")
+    sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
+
+
+def make_small():
+    small_film()
     job(["a small film.mp4"], "tool_video", "convert", "small")
     sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
 
 
-def old_slideshow():
+def make_video():
+    job(["valley-walk.mp4"], "tool_video", "convert", "video")
+
+
+def make_slideshow():
     job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow", ["slideshow_hd"])
 
 
-def old_webm():
+def make_webm():
     job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "webm", ["slideshow_hd", "slideshow_webm"])
 
 
@@ -520,7 +532,7 @@ SCENES = [settings, home, files, select, convert, compress, images, images_to_pd
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
           redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_slideshow, old_webm, old_frames, old_small, old_video, old_clean] + [s for s in SCENES if s not in (ocr, cancel)]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel)]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")

@@ -179,6 +179,7 @@ class SlideshowDialog(
     fun start(files: List<File>) {
         val registry = Registry.get(activity)
         val kinds = files.associateWith { if (it.isFile) registry.formatOf(it)?.kind else null }
+        if (!MediaOps.CAN_MAKE_VIDEO) return Toast.makeText(activity, R.string.video_needs_android, Toast.LENGTH_LONG).show()
         val pictures = files.filter { kinds[it] == "image" }.toMutableList()
         val sounds = files.filter { kinds[it] == "audio" || kinds[it] == "video" }
         if (pictures.isEmpty()) return Toast.makeText(activity, R.string.slideshow_none, Toast.LENGTH_LONG).show()

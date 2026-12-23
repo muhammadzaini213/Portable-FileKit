@@ -39,6 +39,7 @@ internal fun placeMedia(
 private fun jobError(source: File, e: Exception): JobError = when (e) {
     is MediaNoAudio -> JobError(source.name, "media_no_audio")
     is MediaUnsupported -> JobError(source.name, "media_unsupported", e.message.orEmpty())
+    is VideoNeedsAndroid -> JobError(source.name, "video_needs_android")
     is MediaUnreadable -> JobError(source.name, "media_unreadable", e.message.orEmpty())
     else -> JobError(source.name, "failed", e.message ?: e.javaClass.simpleName)
 }
