@@ -121,7 +121,6 @@ Each has a milestone of its own on GitHub. There is no "After v1.0" milestone an
 - **WLAN transfer** (#119): files between two devices on the same network, encrypted, without the
   internet. On Android a plugin of its own, so FileKit itself stays without network access. The
   security plan comes before any code.
-- **Desktop plugins** (#112): importing signed `.fkplugin` packs, once a real desktop plugin needs it.
 
 ## Out of scope
 
