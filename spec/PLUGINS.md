@@ -12,6 +12,7 @@ installed there ([Desktop](#desktop)). Building LibreOffice for Android is too h
 | Media | `id.filekit.app.plugin.media` | ~13 MB (arm64, 32-bit ARM, x86_64) | ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
 | OCR | `id.filekit.app.plugin.ocr` | ~6 MB (arm64, 32-bit ARM) | Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
 | Viewer | `id.filekit.app.plugin.viewer` | below 1 MB (any phone) | no engine: a screen that shows pictures and plays audio and video with Android's decoders ([VIEWER.md](VIEWER.md)) | v1.22 |
+| Transfer | `id.filekit.app.plugin.transfer` | below 1 MB (any phone) | no engine: an encrypted connection to a device on the same network, with Android's own TLS ([TRANSFER.md](TRANSFER.md)). **The only plugin with network permissions** | v1.23 |
 
 ## Android
 
@@ -185,6 +186,7 @@ plugins/build-plugin.sh plugins/media            # plugins/media/build/FileKit-M
 plugins/build-plugin.sh plugins/media install    # adb install
 plugins/build-plugin.sh plugins/ocr              # plugins/ocr/build/FileKit-OCR.apk
 plugins/build-plugin.sh plugins/viewer           # plugins/viewer/build/FileKit-Viewer.apk
+plugins/build-plugin.sh plugins/transfer         # plugins/transfer/build/FileKit-Transfer.apk
 ```
 
 Each plugin folder has its own `VERSION`, `AndroidManifest.xml`, `res/` and `src/`. The script signs
@@ -194,7 +196,7 @@ with the same key as `android/build.sh`, and packs `native/out/lib/<abi>/*.so` a
 
 GitHub Actions (`.github/workflows/android.yml`) builds the plugins on every change, signs them
 with the release key on `main` and tags, and attaches `FileKit-Media.apk`, `FileKit-OCR.apk` and
-`FileKit-Viewer.apk` to the release. It checks that each APK holds its program for every ABI, that the programs need no
+`FileKit-Viewer.apk` and `FileKit-Transfer.apk` to the release. It checks that each APK holds its program for every ABI, that the programs need no
 library a phone does not have, and that the plugins ask for no permission.
 
 One APK holds every ABI, so there is one file to download whatever the phone is: `arm64-v8a`,
@@ -259,6 +261,6 @@ to import would only add an attack surface.
 | Asset | Platform |
 |---|---|
 | `FileKit.apk` | Android core |
-| `FileKit-Media.apk`, `FileKit-OCR.apk`, `FileKit-Viewer.apk` | Android plugins |
+| `FileKit-Media.apk`, `FileKit-OCR.apk`, `FileKit-Viewer.apk`, `FileKit-Transfer.apk` | Android plugins |
 
 The website's download cards list the plugins under each platform.

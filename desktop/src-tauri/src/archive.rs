@@ -787,7 +787,7 @@ impl<R: Read> Read for Metered<'_, R> {
 
 /// The path of an entry inside the target folder; nothing if it is that folder itself. Names that
 /// this system cannot have, or gives a second meaning such as "file:stream" on Windows, are changed.
-fn safe_name(raw: &str) -> Result<Option<String>, Stop> {
+pub fn safe_name(raw: &str) -> Result<Option<String>, Stop> {
     let refuse = |why: &str| Err(Stop::Problem("archive_unsafe", why.into()));
     let name = raw.replace('\\', "/");
     let mut start = name.chars();

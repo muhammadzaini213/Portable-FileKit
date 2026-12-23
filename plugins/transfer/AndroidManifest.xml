@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileKit Transfer plugin (spec/TRANSFER.md): files between two devices on the same network. The only
+  part of FileKit with network access: Android has no permission for "local network only", so INTERNET
+  it is; the code connects only to private addresses. No screen and no launcher activity. Only apps
+  signed with FileKit's key can bind the service.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.filekit.app.plugin.transfer">
+
+    <permission
+        android:name="id.filekit.permission.PLUGIN"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To use the Wi-Fi even when Android prefers mobile data. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:label="@string/plugin_label"
+        android:icon="@drawable/ic_plugin"
+        android:allowBackup="false"
+        android:hasCode="true">
+
+        <service
+            android:name=".TransferPluginService"
+            android:exported="true"
+            android:permission="id.filekit.permission.PLUGIN">
+            <intent-filter>
+                <action android:name="id.filekit.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="id.filekit.plugin.api" android:value="1" />
+        </service>
+    </application>
+</manifest>

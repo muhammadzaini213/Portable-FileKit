@@ -3,6 +3,7 @@ package id.filekit.app
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
@@ -41,6 +42,8 @@ class CodeScanActivity : BaseActivity() {
     /** True while results are shown: frames are not read then. */
     @Volatile private var paused = false
     private var frame = 0
+    /** Looks only for the code of a transfer (spec/TRANSFER.md), which stays out of the history: it holds a secret. */
+    private val forTransfer by lazy { intent.getBooleanExtra(EXTRA_FOR_TRANSFER, false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,14 +54,14 @@ class CodeScanActivity : BaseActivity() {
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(topBar(getString(R.string.tool_scan_code), wordmark = false) { finish() }.apply {
-                addView(iconButton(R.drawable.ic_history, getString(R.string.codes_history)) { showHistory(this@CodeScanActivity) })
+                if (!forTransfer) addView(iconButton(R.drawable.ic_history, getString(R.string.codes_history)) { showHistory(this@CodeScanActivity) })
             })
             addView(FrameLayout(context).apply {
                 setBackgroundColor(0xFF000000.toInt())
                 addView(texture)
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
             addView(TextView(context).apply {
-                text = getString(R.string.codes_scan_hint)
+                text = getString(if (forTransfer) R.string.transfer_scan_hint else R.string.codes_scan_hint)
                 gravity = Gravity.CENTER
                 textSize = 14f
                 setTextColor(color(R.color.text))
@@ -96,6 +99,15 @@ class CodeScanActivity : BaseActivity() {
         if (paused) return
         val found = runCatching { Codes.read(grey, width, height, harder = frame++ % 2 == 1) }.getOrDefault(emptyList())
         if (found.isEmpty() || paused) return
+        if (forTransfer) {
+            val code = found.firstOrNull { it.text.startsWith(TRANSFER_PREFIX) } ?: return
+            paused = true
+            main.post {
+                setResult(RESULT_OK, Intent().putExtra(EXTRA_TEXT, code.text))
+                finish()
+            }
+            return
+        }
         paused = true
         main.post {
             CodeHistory(this).add(found)
@@ -105,6 +117,9 @@ class CodeScanActivity : BaseActivity() {
 
     companion object {
         private const val REQUEST_CAMERA = 1
+        const val EXTRA_FOR_TRANSFER = "for_transfer"
+        const val EXTRA_TEXT = "text"
+        private const val TRANSFER_PREFIX = "FILEKIT:"
 
         /** Reads codes in [files] off the main thread, then shows them; also called from Files. */
         fun readPictures(activity: Activity, files: List<File>) {

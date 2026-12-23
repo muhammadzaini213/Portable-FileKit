@@ -311,7 +311,10 @@ jobs:
 
       - name: Use the app and take screenshots
         if: runner.os == 'Linux'
-        run: xvfb-run -a -s "-screen 0 1000x700x24" tests/ui.sh src-tauri/target/${{ matrix.target }}/release/filekit shots
+        run: |
+          cargo build --locked --release --example peer --manifest-path wlan/Cargo.toml
+          export PEER=wlan/target/release/examples/peer
+          xvfb-run -a -s "-screen 0 1000x700x24" tests/ui.sh src-tauri/target/${{ matrix.target }}/release/filekit shots
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

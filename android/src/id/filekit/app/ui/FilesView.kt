@@ -261,6 +261,7 @@ class FilesView(
             menu.add(0, 11, 2, R.string.archive_menu)
             if (hasArchive && files.none { it.isDirectory }) menu.add(0, 12, 2, R.string.tool_extract)
             menu.add(0, 3, 2, R.string.share)
+            menu.add(0, 42, 2, R.string.transfer_send)
             if (single != null && Viewer.kindOf(registry, single) != null) {
                 // Without the plugin a tap already opens another app, so the menu offers the plugin.
                 if (registry.installed[Viewer.PLUGIN]?.compatible == true) menu.add(0, 40, 2, R.string.open_with)
@@ -274,6 +275,7 @@ class FilesView(
                     else RenameDialog(context as android.app.Activity) { clearSelection(); refresh() }.start(files)
                     3 -> actions.share(files)
                     40 -> single?.let(actions::openWith)
+                    42 -> onTool("transfer", files)
                     41 -> PluginSheet(context as android.app.Activity).show(Viewer.PLUGIN)
                     4 -> onTool("images", files)
                     5 -> onTool("compress", files)

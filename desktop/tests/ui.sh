@@ -443,6 +443,26 @@ click 500 160; tool 0 9; sleep 2; shot 13g-codes-dark-id
 keys Escape; keys ctrl+1; click 97 620; sleep 1.5; shot 13h-create-code-dark-id
 keys Escape; keys ctrl+2; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape # back to the list
 
+# Send and receive with another program that speaks the same protocol, over this machine's own network.
+if [[ -n ${PEER:-} ]]; then
+    peer=$(realpath "$PEER"); mkdir -p "$HOME/Inbox" "$work/there" "$work/back"
+    head -c 3000000 /dev/urandom > "$work/there/data.bin"
+    host() { FILEKIT_LAN=1 "$peer" "$1" "$2" > "$work/code" & pids+=($!); check "the other device has a code" test -s "$work/code"; }
+    keys ctrl+l; typed "$HOME/Inbox"; keys Return; sleep 1.5; keys Escape
+    click 600 500 3; keys Down Return; sleep 1; shot 15a-receive
+    host host-send "$work/there"; typed "$(cat "$work/code")"; keys Return
+    sleep 2; shot 15c-offer; keys Return
+    check "receive" same "$work/there/data.bin" "$HOME/Inbox/data.bin"
+    sleep 1; shot 15d-received
+    keys Escape; click 500 160; click 500 160 3; keys Up Up Return; sleep 1; shot 15e-send
+    host host-receive "$work/back"; typed "$(cat "$work/code")"; keys Return
+    check "send" same "$HOME/Inbox/data.bin" "$work/back/data.bin"
+    sleep 1; shot 15f-sent
+    keys Escape; click 500 160; click 500 160 3; keys Up Up Return; sleep 1
+    keys shift+Tab Return; sleep 2; shot 15g-code
+    keys Escape; sleep 1; keys ctrl+l; typed "$HOME"; keys Return; sleep 1.5; keys Escape
+fi
+
 # Everything FileKit remembers goes, the files stay.
 data=$(dirname "$(find "$XDG_DATA_HOME" -name history.json)")
 [[ -s $data/recents.json && -s $data/codes.json && -n $(ls "$data/trash") ]] || fail "there is nothing to clear"

@@ -44,6 +44,7 @@ object Tools {
         Tool("scan", R.string.tool_scan, R.drawable.ic_tool_scan, "1.16", available = true),
         Tool("scan_code", R.string.tool_scan_code, R.drawable.ic_tool_qr, "1.18", available = true),
         Tool("create_code", R.string.tool_create_code, R.drawable.ic_tool_qr, "1.18", available = true),
+        Tool("transfer", R.string.tool_transfer, R.drawable.ic_tool_transfer, "1.23", available = true),
         Tool("office_to_pdf", R.string.tool_office_to_pdf, R.drawable.ic_tool_office, AFTER_V1),
     )
 }

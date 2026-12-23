@@ -29,7 +29,7 @@ You should get a first reply within 7 days. Once the issue is confirmed, a fix g
 Keep these in mind when deciding whether something is a vulnerability:
 
 - **FileKit has full access to your files.** On Android 11 and newer it asks for *All files access*; on desktop it runs with your user's permissions. That is how a file manager works, not a bug.
-- **FileKit works offline.** It makes no network requests. Any network traffic from the app is a bug worth reporting.
+- **FileKit works offline, with one exception.** *Send and receive* connects two devices on the same local network, encrypted, after you show or enter a code ([spec/TRANSFER.md](spec/TRANSFER.md) has the threat model). On Android that is a separate plugin; FileKit itself has no network permission. FileKit never contacts a server. Any other network traffic is a bug worth reporting, and so is a way to receive, read or change files of a transfer without its code.
 - **Builds are not code-signed** with a release key yet. The APK is signed with a debug key. Download the APK and installers only from this repository's Releases page.
 - **Archives and conversions** (when they land) handle untrusted files. Path traversal when extracting (`../` entries), zip bombs, and crashes or code execution from crafted files are in scope.
 

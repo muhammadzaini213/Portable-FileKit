@@ -68,7 +68,9 @@
 
 **Viewer (desktop built in; Android with the Viewer plugin):** open a picture to zoom, turn and go through the others in the folder, or play a song or a film with position, ±10 seconds, speed and full screen. What the device cannot play gets a clear message and a button for another app. It only looks: files are never changed, and nothing is kept.
 
-**Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission, signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 13 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 5 MB) makes scanned PDFs and photos of text searchable. The **Viewer plugin** (below 1 MB) shows pictures and plays audio and video. Manage plugins in Settings → Plugins.
+**Send and receive (desktop built in; Android with the Transfer plugin):** files and folders go straight to another phone or computer on the same Wi-Fi. One device shows a QR code, the other scans or types it, and the receiver says yes. Encrypted, no server, no account ([how it works](spec/TRANSFER.md)).
+
+**Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission (except Transfer, which needs it to reach devices on your Wi-Fi), signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 13 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 5 MB) makes scanned PDFs and photos of text searchable. The **Viewer plugin** (below 1 MB) shows pictures and plays audio and video. Manage plugins in Settings → Plugins.
 
 **Programs on the computer (desktop):** the desktop app needs no plugins: ffmpeg and Tesseract come with it, and Office files use the installed LibreOffice. Settings → Plugins also shows an `ffmpeg`, `tesseract` or `soffice` found on the PATH or in the usual folders (Homebrew, MacPorts, Program Files, WinGet, Scoop, Chocolatey), and FileKit falls back to an installed one if its own copy is missing.
 
@@ -99,10 +101,11 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 |---|---|
 | [CONVERSIONS.md](spec/CONVERSIONS.md) | format graph, path planning, jobs |
 | [COMPRESSION.md](spec/COMPRESSION.md) | High / Medium / Low, target size, custom |
-| [PLUGINS.md](spec/PLUGINS.md) | Media, OCR and Viewer as separate Android packages; the engines of the desktop app |
+| [PLUGINS.md](spec/PLUGINS.md) | Media, OCR, Viewer and Transfer as separate Android packages; the engines of the desktop app |
 | [SCANNER.md](spec/SCANNER.md) | document scanner: finding the page, straightening, colour |
 | [CODES.md](spec/CODES.md) | QR codes and barcodes: formats, contents, checks, reading |
 | [VIEWER.md](spec/VIEWER.md) | looking at pictures, playing audio and video |
+| [TRANSFER.md](spec/TRANSFER.md) | Files between two devices: protocol and security |
 | [formats.json](spec/formats.json) | draft format and converter registry |
 
 > PDF → Office and RAR are out of scope on purpose.
@@ -209,13 +212,15 @@ Portable-FileKit/
 │       ├── src/scan.rs              # document scanner: finds the corners, straightens the page
 │       ├── src/codes.rs             # QR codes and barcodes: makes and reads them (rxing)
 │       ├── src/viewer.rs            # links to files for the viewer in the window
+│       ├── src/nearby.rs            # sends and receives files; the connection is desktop/wlan/
 │       ├── src/fs.rs, trash.rs      # listing, rename, new folder; trash with restore
 │       └── tauri.conf.json          # identifier id.filekit.desktop
 ├── plugins/
 │   ├── build-plugin.sh              # Gradle-free plugin build, same key as the app
 │   ├── media/                       # Media plugin: MediaCodec + ffmpeg (native/build-ffmpeg.sh)
 │   ├── ocr/                         # OCR plugin: tesseract + Leptonica + models (native/build-tesseract.sh)
-│   └── viewer/                      # Viewer plugin: pictures, audio and video with Android's decoders
+│   ├── viewer/                      # Viewer plugin: pictures, audio and video with Android's decoders
+│   └── transfer/                    # Transfer plugin: the encrypted connection, the only part with network access
 ├── docs/                            # GitHub Pages site, user guide, README previews
 ├── spec/                            # roadmap, conversions, compression, plugins
 ├── scripts/version.py               # bump / sync / check the version

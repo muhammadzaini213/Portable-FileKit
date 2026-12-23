@@ -26,6 +26,7 @@ export const TOOLS = [
   { id: "scan", icon: "tool_scan", hint: "scan_pick" },
   { id: "scan_code", icon: "tool_qr", hint: "codes_pick", run: "history" },
   { id: "create_code", icon: "tool_qr", run: "create" },
+  { id: "transfer", icon: "tool_transfer", hint: "transfer_pick", run: "transfer" },
   { id: "office_to_pdf", icon: "tool_office", hint: "office_pick" },
   { id: "office_convert", icon: "tool_office", hint: "office_pick" },
 ];

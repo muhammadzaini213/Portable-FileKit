@@ -288,6 +288,11 @@ impl JobEngine {
         found
     }
 
+    /// Files that came another way than through a job.
+    pub fn remember(&self, files: &[PathBuf]) {
+        self.shared.add_recents(files);
+    }
+
     /// Files that jobs made, newest first; the ones that are gone are left out.
     pub fn recents(&self) -> Vec<PathBuf> {
         let _guard = lock(&self.shared.recents);

@@ -11,7 +11,7 @@
         android:maxSdkVersion="29" />
     <!-- Android 11+: full file access for a file manager -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <!-- Jobs keep running with a progress notification (no network permission, ever) -->
+    <!-- Jobs keep running with a progress notification (no network permission, ever: only the Transfer plugin has one) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -81,6 +81,12 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|keyboardHidden"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".TransferActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:parentActivityName=".MainActivity" />
 
         <activity

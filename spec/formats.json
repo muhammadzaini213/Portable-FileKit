@@ -78,6 +78,12 @@
       "sizeMB": 1,
       "version": "v1.22",
       "apk": "FileKit-Viewer.apk"
+    },
+    "transfer": {
+      "android": "id.filekit.app.plugin.transfer",
+      "sizeMB": 1,
+      "version": "v1.23",
+      "apk": "FileKit-Transfer.apk"
     }
   },
   "formats": [

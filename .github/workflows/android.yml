@@ -15,6 +15,7 @@ on:
       - "plugins/media/**"
       - "plugins/ocr/**"
       - "plugins/viewer/**"
+      - "plugins/transfer/**"
       - "spec/formats.json"
       - "VERSION"
       - ".github/workflows/android.yml"
@@ -298,10 +299,70 @@ jobs:
           retention-days: 7
       - *remove-key
 
+  # The Transfer plugin (spec/TRANSFER.md): the only part with network access. Its protocol has a
+  # workflow of its own, transfer.yml.
+  transfer:
+    name: Transfer plugin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KOTLIN_VERSION: "2.5.0"
+      KOTLIN_SHA256: eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27
+      CERTIFICATE: 40425aa711b03c9235373c41a9cdba9d776757c65e938c15b0c9c424a500fea3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *toolchain
+      - *release-key
+      - name: Build FileKit and the plugin
+        run: |
+          android/build.sh # also makes the throwaway key on pull requests
+          plugins/build-plugin.sh plugins/transfer
+      - name: Only FileKit can use the plugin, and it asks for the network and nothing else
+        run: |
+          apk=plugins/transfer/build/FileKit-Transfer.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$apk" | tee badging.txt
+          grep -o "uses-permission: name='[^']*'" badging.txt | cut -d"'" -f2 | sort > asked.txt
+          printf 'android.permission.ACCESS_NETWORK_STATE\nandroid.permission.INTERNET\n' | diff - asked.txt
+          ! grep -q "launchable-activity" badging.txt
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tee manifest.txt
+          [[ $(grep -c 'android:exported.*=true' manifest.txt) == 1 ]]
+          [[ $(grep -c 'android:permission(.*="id.filekit.permission.PLUGIN"' manifest.txt) == 1 ]]
+          ls -l "$apk"
+      - name: FileKit itself stays without network access
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging android/build/FileKit*.apk | tee badging.txt
+          ! grep -qE "android.permission.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE)" badging.txt
+      # Signed with a throwaway key on pull requests: FileKit from the same run finds it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: try-transfer
+          path: |
+            plugins/transfer/build/FileKit-Transfer.apk
+            android/build/FileKit-debug.apk
+          retention-days: 7
+      - name: The APK has the release certificate
+        if: github.event_name != 'pull_request'
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs plugins/transfer/build/FileKit-Transfer.apk | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE" certs.txt
+          mkdir out && cp plugins/transfer/build/FileKit-Transfer.apk out/
+          cd out && sha256sum FileKit-Transfer.apk | tee SHA256SUMS-android-transfer.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: android-transfer
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+      - *remove-key
+
   release:
     name: Attach to the release
     if: github.ref_type == 'tag'
-    needs: [build, ocr, media, viewer]
+    needs: [build, ocr, media, viewer, transfer]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

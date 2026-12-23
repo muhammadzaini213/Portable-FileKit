@@ -113,14 +113,7 @@ tools come to both platforms together:
 | `v1.20.0` | desktop only: Office files between formats of the same kind, with the installed LibreOffice | #37 |
 | `v1.21.0` | Android plugins for 32-bit phones (`armeabi-v7a`); the Media plugin is built in CI too | #117 |
 | `v1.22.0` | look at pictures and play audio and video: Viewer plugin on Android, built into desktop ([VIEWER.md](VIEWER.md)) | #120 |
-
-## Planned, without a version yet
-
-Each has a milestone of its own on GitHub. There is no "After v1.0" milestone any more.
-
-- **WLAN transfer** (#119): files between two devices on the same network, encrypted, without the
-  internet. On Android a plugin of its own, so FileKit itself stays without network access. The
-  security plan comes before any code.
+| `v1.23.0` | send and receive files between devices on the same network, encrypted: Transfer plugin on Android, built into desktop ([TRANSFER.md](TRANSFER.md)) | #119 |
 
 ## Out of scope
 
