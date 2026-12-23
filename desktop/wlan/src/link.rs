@@ -89,6 +89,9 @@ pub fn lan_addresses() -> Vec<Ipv4Addr> {
 // --- TLS ---------------------------------------------------------------------------------
 
 fn provider() -> Arc<CryptoProvider> {
+    // Deprecated in rustls only because ring has no post-quantum algorithms. Android's TLS has none
+    // either, so another library would change nothing (spec/TRANSFER.md#limits).
+    #[allow(deprecated)]
     let mut provider = ring::default_provider();
     // Fresh keys for every session and an ECDSA certificate, nothing else.
     provider.cipher_suites.retain(|s| !format!("{:?}", s.suite()).contains("ECDHE_RSA"));
@@ -498,7 +501,7 @@ mod tests {
         let code = Code::parse(&host.code.to_string()).unwrap();
         let there = waiting(host);
         let contents =
-            vec![Vec::new(), b"small".to_vec(), (0..3_000_000u32).map(|i| (i * 7 >> 3) as u8).collect()];
+            vec![Vec::new(), b"small".to_vec(), (0..3_000_000u32).map(|i| ((i * 7) >> 3) as u8).collect()];
         let mut from = files("phone", contents.clone());
         from.0.items[1].size = 9; // changed since it was offered
         let sender = thread::spawn(move || {
