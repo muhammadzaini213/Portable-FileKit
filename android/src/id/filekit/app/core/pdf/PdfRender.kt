@@ -43,6 +43,9 @@ object PageRanges {
 /** Renderers and writers for PDF pages: [ImagePdf] and Android's PdfRenderer. */
 object PdfRender {
 
+    /** Old Androids crash in their PDF engine when two threads use it at once, even for two files. */
+    internal val LOCK = Any()
+
     // --- Images → PDF ---------------------------------------------------------
 
     /** Writes [images] into [out], laid out as [sheet] says. [onImage] runs per image (for cancel checks). */
@@ -92,7 +95,7 @@ object PdfRender {
 
     /** A small preview of one page, longest side [maxSide] pixels. */
     fun thumbnail(pdf: File, pageIndex: Int, maxSide: Int): Bitmap? = runCatching {
-        open(pdf).use { renderer ->
+        synchronized(LOCK) { open(pdf).use { renderer ->
             if (pageIndex !in 0 until renderer.pageCount) return null
             renderer.openPage(pageIndex).use { page ->
                 val f = maxSide.toFloat() / maxOf(page.width, page.height)
@@ -104,7 +107,7 @@ object PdfRender {
                 page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 bitmap
             }
-        }
+        } }
     }.getOrNull()
 
     internal fun open(pdf: File): PdfRenderer {

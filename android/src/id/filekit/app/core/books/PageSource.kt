@@ -37,7 +37,7 @@ class PageSource {
     }
 
     /** Only inside [run]. Returns the number of pages. */
-    fun open(file: File): Int = PdfRender.open(file).also { renderer = it }.pageCount
+    fun open(file: File): Int = synchronized(PdfRender.LOCK) { PdfRender.open(file).also { renderer = it }.pageCount }
 
     /** All of [page], sharp enough for a screen of [width] x [height], if it is still [wanted]. */
     fun page(page: Int, width: Int, height: Int, wanted: () -> Boolean, done: (Drawn?) -> Unit) = draw(page, wanted, done) {
@@ -55,14 +55,14 @@ class PageSource {
     /** [done] gets nothing if the page cannot be drawn, and is not called if nobody wants it any more. */
     private fun draw(index: Int, wanted: () -> Boolean, done: (Drawn?) -> Unit, part: (PdfRenderer.Page) -> Part) = run({
         if (!wanted()) return@run false to null
-        true to renderer!!.openPage(index).use { page ->
+        true to synchronized(PdfRender.LOCK) { renderer!!.openPage(index).use { page ->
             val p = part(page)
             val bitmap = Bitmap.createBitmap(maxOf(1, p.width), maxOf(1, p.height), Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(Color.WHITE)
             val matrix = Matrix().apply { setScale(p.scale, p.scale); postTranslate(-p.left * p.scale, -p.top * p.scale) }
             page.render(bitmap, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             Drawn(index, bitmap, p.scale, p.left, p.top, page.width, page.height)
-        }
+        } }
     }) { result ->
         val (asked, drawn) = result.getOrElse { true to null }
         if (asked) done(drawn)
@@ -71,7 +71,7 @@ class PageSource {
     fun close() {
         if (closed) return
         closed = true
-        worker.execute { runCatching { renderer?.close() } }
+        worker.execute { synchronized(PdfRender.LOCK) { runCatching { renderer?.close() } } }
         worker.shutdown()
     }
 }
