@@ -457,11 +457,17 @@ def job(files, menu, button, name, first=()):
     pick(*files, menu=menu)
     for label in first:
         tap(L[label])
+    watch = open(out / f"{name}.mem.txt", "w")
+    sampler = subprocess.Popen(["adb", "shell", """n=0; while [ $n -lt 25 ]; do n=$((n+1)); echo "== $n $(date)"; grep -E 'MemTotal|MemFree|^Cached' /proc/meminfo;
+        ps | grep -E 'filekit|mediaserver|media.codec|surfaceflinger|system_server'; top -t -n 1 -d 0 -m 6 | tail -8;
+        p=$(ps | grep 'id.filekit.app$' | awk '{print $2}'); [ -n "$p" ] || p=$(pidof id.filekit.app); grep -E 'VmRSS|Threads' /proc/$p/status;
+        case $n in 3|5|7) su 0 debuggerd -b $p;; esac; sleep 0.3; done"""], stdout=watch, stderr=watch)
     tap(L[button], last=True)
     tap(L["history"])
     began = time.time()
     while time.time() - began < 420 and not (state := ended()):
         time.sleep(3)
+    sampler.kill()
     shot(f"{state or 'running'}-{name}")
     (out / f"{name}.log.txt").write_text(sh("logcat -d -v threadtime"))
     new = [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]
