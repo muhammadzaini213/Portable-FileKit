@@ -39,16 +39,33 @@ def sh(cmd):
 API = int(sh("getprop ro.build.version.sdk"))
 
 
+def fetch(path):
+    """A file from the emulator. Not with exec-out, which Android 5 may not have."""
+    with tempfile.TemporaryDirectory() as there:
+        to = Path(there) / "file"
+        adb("pull", path, str(to))
+        return to.read_bytes() if to.exists() else b""
+
+
 def nodes():
-    for _ in range(4):
-        sh("uiautomator dump /sdcard/ui.xml")
+    said = ""
+    for _ in range(6):
+        sh("rm -f /sdcard/ui.xml")
+        said = sh("uiautomator dump /sdcard/ui.xml 2>&1")
         try:
-            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml"))
+            root = ET.fromstring(fetch("/sdcard/ui.xml"))
             return [(n.get("text") or n.get("content-desc") or "", [int(v) for v in re.findall(r"\d+", n.get("bounds"))])
                     for n in root.iter("node")]
         except ET.ParseError:
-            time.sleep(0.5)
-    raise SystemExit("no UI dump")
+            time.sleep(1)
+    raise LookupError(f"UI dump: {said.strip()[-600:]}")
+
+
+def crash():
+    """What the last crash was, once."""
+    log = sh("logcat -d -v brief AndroidRuntime:E '*:S'")
+    sh("logcat -c")
+    return "\n".join(line for line in log.splitlines() if "beginning of" not in line)[-3500:]
 
 
 def pos(label, last=False, prefix=False):
@@ -94,7 +111,8 @@ def fill_in(hint, text):
 
 def shot(name):
     time.sleep(0.4)
-    (out / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    sh("screencap -p /sdcard/shot.png")
+    (out / f"{name}.png").write_bytes(fetch("/sdcard/shot.png"))
     print(name, flush=True)
 
 
@@ -377,6 +395,7 @@ for f in sorted(data.iterdir()):
     adb("push", str(f), DIR + "/")  # with the folder Photos
 sh("settings put secure show_ime_with_hard_keyboard 0")  # no keyboard over the dialogs
 
+sh("logcat -c")
 if "permission" not in only:  # language, theme, and a clean history
     start()
     x, y = next(((b[0] + b[2]) // 2, (b[1] + b[3]) // 2) for t, b in nodes() if t in [load(l)["settings"] for l in ("en", "id")])
@@ -389,5 +408,6 @@ for scene in [globals()[n] for n in only] if only else SCENES:
     try:
         scene()
     except LookupError as e:
-        print("FAILED", scene.__name__, e, flush=True)
+        print("FAILED", scene.__name__, e, crash(), flush=True)
         shot("failed-" + scene.__name__)
+print("reached the end", flush=True)
