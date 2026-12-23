@@ -310,6 +310,7 @@ class TransferActivity : BaseActivity() {
             "nothing_to_send" -> R.string.transfer_nothing
             "name_too_long", "bad_name" -> R.string.transfer_bad_name
             "no_space" -> R.string.transfer_no_space
+            "cannot_write" -> R.string.transfer_cannot_write
             "silent" -> R.string.transfer_silent
             else -> R.string.transfer_broken_off
         },

@@ -116,7 +116,7 @@ Greeting 10 s, code 5 min, the answer of the receiver 5 min, no byte moved 60 s.
 
 `no_network`, `nobody_came`, `not_reached`, `not_local`, `bad_code`, `wrong_device`, `code_refused`,
 `too_many_wrong`, `both_send`, `both_receive`, `too_many_files`, `nothing_to_send`, `name_too_long`, `bad_name`,
-`no_space`, `refused`, `refused_here`, `silent`, `broken_off`, `cancelled`. Each has a sentence in both languages.
+`no_space`, `cannot_write`, `refused`, `refused_here`, `silent`, `broken_off`, `cancelled`. Each has a sentence in both languages.
 
 ## Checks
 

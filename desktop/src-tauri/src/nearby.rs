@@ -238,15 +238,23 @@ fn run(
             let mut inbox = Incoming::new(folder, ask, |bytes| shared.moved(bytes));
             let got = wire::receive(&mut link, &mut inbox);
             inbox.tidy();
-            let (count, wrong) = (inbox.paths.len(), inbox.wrong.take());
+            let (count, wrong, unwritten) = (inbox.paths.len(), inbox.wrong.take(), inbox.unwritten);
             *results = inbox.results;
             match (got, wrong) {
                 (_, Some(name)) => Err(Problem::new("bad_name", name)),
+                (Err(p), _) if unwritten && p.code != "no_space" => {
+                    Err(Problem::new("cannot_write", p.detail))
+                }
                 (got, None) => Ok((got? as usize, count)),
             }
         }
         (None, Job::Send(_)) => Err(Problem::code("nothing_to_send")),
     }
+}
+
+/// Nothing is left out silently: a folder that cannot be read ends it before it begins.
+fn unreadable(path: &Path, e: io::Error) -> Problem {
+    Problem::new(files::OpError::from(e).code, outputs::file_name(path))
 }
 
 /// The files to send: the chosen ones and everything inside the folders among them.
@@ -260,7 +268,7 @@ impl Outgoing {
     fn new(device: String, sources: &[PathBuf], shared: Arc<Shared>) -> Result<Self, Problem> {
         let mut all = Self { files: Vec::new(), offer: Offer { device, items: Vec::new() }, shared };
         for path in sources {
-            let about = fs::metadata(path)?;
+            let about = fs::metadata(path).map_err(|e| unreadable(path, e))?;
             all.add(path, outputs::file_name(path), &about)?;
         }
         if all.files.is_empty() {
@@ -271,11 +279,12 @@ impl Outgoing {
 
     fn add(&mut self, path: &Path, name: String, about: &fs::Metadata) -> Result<(), Problem> {
         if about.is_dir() {
-            let mut inside: Vec<_> = fs::read_dir(path)?.collect::<Result<_, _>>()?;
+            let inside = fs::read_dir(path).and_then(Iterator::collect::<Result<Vec<_>, _>>);
+            let mut inside = inside.map_err(|e| unreadable(path, e))?;
             inside.sort_by_key(fs::DirEntry::file_name);
             for entry in inside {
                 // Does not follow links: they can loop or reach outside the selection.
-                let about = entry.metadata()?;
+                let about = entry.metadata().map_err(|e| unreadable(&entry.path(), e))?;
                 self.add(&entry.path(), format!("{name}/{}", entry.file_name().to_string_lossy()), &about)?;
             }
         } else if about.is_file() {
@@ -342,6 +351,8 @@ struct Incoming<A, M> {
     part: Option<PathBuf>,
     /// The name that made us refuse.
     wrong: Option<String>,
+    /// This computer could not write, which is not the other device's fault.
+    unwritten: bool,
     /// What arrived: files, or the folders they are in.
     results: Vec<PathBuf>,
 }
@@ -349,7 +360,17 @@ struct Incoming<A, M> {
 impl<A: FnMut(&Offer) -> bool, M: FnMut(u64)> Incoming<A, M> {
     fn new(folder: PathBuf, ask: A, on_moved: M) -> Self {
         let (paths, results) = (Vec::new(), Vec::new());
-        Self { folder, ask, on_moved, paths, tops: HashMap::new(), part: None, wrong: None, results }
+        Self {
+            folder,
+            ask,
+            on_moved,
+            paths,
+            tops: HashMap::new(),
+            part: None,
+            wrong: None,
+            unwritten: false,
+            results,
+        }
     }
 
     /// Removes folders that stayed empty because the transfer ended early.
@@ -381,6 +402,26 @@ impl<A: FnMut(&Offer) -> bool, M: FnMut(u64)> Inbox for Incoming<A, M> {
     }
 
     fn create(&mut self, index: usize) -> io::Result<Box<dyn Write>> {
+        self.unwritten = true;
+        let file = self.start(index)?;
+        self.unwritten = false;
+        Ok(file)
+    }
+
+    fn finish(&mut self, index: usize, whole: bool) -> io::Result<()> {
+        self.unwritten = true;
+        self.end(index, whole)?;
+        self.unwritten = false;
+        Ok(())
+    }
+
+    fn moved(&mut self, bytes: u64) {
+        (self.on_moved)(bytes);
+    }
+}
+
+impl<A, M> Incoming<A, M> {
+    fn start(&mut self, index: usize) -> io::Result<Box<dyn Write>> {
         let path = &self.paths[index];
         let mut dir = self.folder.clone();
         if let [top, middle @ .., _] = &path[..] {
@@ -396,7 +437,7 @@ impl<A: FnMut(&Offer) -> bool, M: FnMut(u64)> Inbox for Incoming<A, M> {
         Ok(Box::new(BufWriter::new(file)))
     }
 
-    fn finish(&mut self, index: usize, whole: bool) -> io::Result<()> {
+    fn end(&mut self, index: usize, whole: bool) -> io::Result<()> {
         let Some(part) = self.part.take() else { return Ok(()) };
         if !whole {
             return fs::remove_file(part);
@@ -413,10 +454,6 @@ impl<A: FnMut(&Offer) -> bool, M: FnMut(u64)> Inbox for Incoming<A, M> {
             self.results.push(result);
         }
         Ok(())
-    }
-
-    fn moved(&mut self, bytes: u64) {
-        (self.on_moved)(bytes);
     }
 }
 

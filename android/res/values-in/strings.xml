@@ -1028,6 +1028,7 @@
     <string name="transfer_nothing">Tidak ada file di pilihan ini.</string>
     <string name="transfer_bad_name">Ada nama file yang tidak diizinkan atau terlalu panjang, jadi tidak ada yang dikirim.</string>
     <string name="transfer_no_space">Ruang di perangkat penerima tidak cukup.</string>
+    <string name="transfer_cannot_write">Tidak bisa menulis ke folder yang dipilih.</string>
     <string name="transfer_silent">Perangkat lain tidak menjawab lagi.</string>
     <string name="transfer_broken_off">Sambungan terputus.</string>
     <string name="plugin_desc_transfer">Mengirim file langsung ke ponsel atau komputer lain yang memakai FileKit di Wi-Fi yang sama, terenkripsi, tanpa internet dan tanpa akun.</string>

@@ -1109,6 +1109,7 @@
     <string name="transfer_nothing">There are no files in the selection.</string>
     <string name="transfer_bad_name">A file name is not allowed or too long, so nothing was transferred.</string>
     <string name="transfer_no_space">Not enough space on the device that receives.</string>
+    <string name="transfer_cannot_write">Can\'t write into the chosen folder.</string>
     <string name="transfer_silent">The other device no longer answers.</string>
     <string name="transfer_broken_off">The connection broke off.</string>
     <string name="plugin_desc_transfer">Sends files straight to another phone or computer with FileKit on the same Wi-Fi, encrypted, without the internet or an account.</string>

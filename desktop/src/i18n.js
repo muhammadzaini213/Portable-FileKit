@@ -790,6 +790,7 @@ const TEXT = {
   transfer_error_too_many_files: ["Too many files: at most 10,000 at a time. Pack them into an archive first.", "Terlalu banyak file: paling banyak 10.000 sekali kirim. Kemas dulu jadi arsip."],
   transfer_error_nothing_to_send: ["There are no files in the selection.", "Tidak ada file di pilihan ini."],
   transfer_error_no_space: ["Not enough space on the device that receives.", "Ruang di perangkat penerima tidak cukup."],
+  transfer_error_cannot_write: ["Can't write into the chosen folder.", "Tidak bisa menulis ke folder yang dipilih."],
   transfer_error_silent: ["The other device no longer answers.", "Perangkat lain tidak menjawab lagi."],
   transfer_error_broken_off: ["The connection broke off.", "Sambungan terputus."],
   transfer_error_wrong_device: ["The code is wrong or no longer valid. Show a new one and try again.", "Kodenya salah atau sudah tidak berlaku. Tampilkan kode baru lalu coba lagi."],

@@ -321,8 +321,8 @@ impl Host {
             // Not only silent ones: a device that sends a byte now and then is cut off too.
             if let Ok(mut list) = guests.lock() {
                 list.retain(|(since, socket)| {
-                    let stay = since.elapsed() < GREETING;
-                    if !stay && !taken.load(Ordering::SeqCst) {
+                    let stay = since.elapsed() < GREETING || taken.load(Ordering::SeqCst);
+                    if !stay {
                         let _ = socket.shutdown(Shutdown::Both);
                     }
                     stay
@@ -341,6 +341,13 @@ impl Host {
                 Err(_) => {}
             }
         };
+        // Nobody else stays connected, however slowly they talk.
+        let kept = result.as_ref().ok().and_then(|link| link.socket().peer_addr().ok());
+        if let Ok(list) = guests.lock() {
+            for (_, socket) in list.iter().filter(|(_, s)| s.peer_addr().ok() != kept) {
+                let _ = socket.shutdown(Shutdown::Both);
+            }
+        }
         // Nobody who is still greeting gets in after this.
         if result.is_err() && taken.swap(true, Ordering::SeqCst) {
             if let Ok(Greeting::Right(link)) = hear.recv_timeout(Duration::from_millis(200)) {

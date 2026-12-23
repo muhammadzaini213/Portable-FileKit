@@ -160,6 +160,7 @@ class Host(
     override fun close() {
         if (closed) return
         closed = true
+        taken.set(true) // whoever is still greeting is told no, not left waiting
         listeners.forEach { runCatching { it.close() } }
         clock.shutdown()
         threads.shutdown()

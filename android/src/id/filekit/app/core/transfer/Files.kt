@@ -57,11 +57,12 @@ class Incoming(
         return ask(offer)
     }
 
-    override fun create(index: Int): OutputStream {
-        val dir = target(index)
-        val file = File.createTempFile(".filekit-", ".part", dir)
+    override fun create(index: Int): OutputStream = try {
+        val file = File.createTempFile(".filekit-", ".part", target(index))
         part = file
-        return file.outputStream()
+        file.outputStream()
+    } catch (e: IOException) {
+        throw TransferException("cannot_write", e.message)
     }
 
     private fun target(index: Int): File {
@@ -83,7 +84,7 @@ class Incoming(
             return
         }
         file.delete()
-        if (whole) throw IOException("cannot create ${target.name}")
+        if (whole) throw TransferException("cannot_write", target.name)
     }
 
     override fun moved(bytes: Long) = onMoved(bytes)
