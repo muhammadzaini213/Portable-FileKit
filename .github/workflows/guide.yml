@@ -124,11 +124,12 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd" PATH="$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$tools/avdmanager" create avd --name guide --package "$IMAGE" --device pixel_6
+          echo no | "$tools/avdmanager" create avd --name guide --package "$IMAGE" --device pixel_6 --sdcard 1024M # Android 5 has no storage without a card
           sed -i '/^hw.keyboard/d' "$ANDROID_AVD_HOME/guide.avd/config.ini" && echo "hw.keyboard=yes" >> "$ANDROID_AVD_HOME/guide.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd guide -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 600 adb wait-for-device
           timeout 600 bash -c 'until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 3; done'
+          timeout 120 bash -c 'until [[ $(adb shell "mkdir -p /sdcard/Download && echo ok" | tr -d "\r") == ok ]]; do sleep 2; done'
           adb shell settings put global hide_error_dialogs 1
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
           adb shell wm size; adb shell wm density

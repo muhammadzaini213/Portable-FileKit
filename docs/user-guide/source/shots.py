@@ -50,10 +50,10 @@ def fetch(path):
 def nodes():
     said = ""
     for _ in range(6):
-        sh("rm -f /sdcard/ui.xml")
-        said = sh("uiautomator dump /sdcard/ui.xml 2>&1")
+        sh("rm -f /data/local/tmp/ui.xml")
+        said = sh("uiautomator dump /data/local/tmp/ui.xml 2>&1")
         try:
-            root = ET.fromstring(fetch("/sdcard/ui.xml"))
+            root = ET.fromstring(fetch("/data/local/tmp/ui.xml"))
             return [(n.get("text") or n.get("content-desc") or "", [int(v) for v in re.findall(r"\d+", n.get("bounds"))])
                     for n in root.iter("node")]
         except ET.ParseError:
@@ -111,8 +111,8 @@ def fill_in(hint, text):
 
 def shot(name):
     time.sleep(0.4)
-    sh("screencap -p /sdcard/shot.png")
-    (out / f"{name}.png").write_bytes(fetch("/sdcard/shot.png"))
+    sh("screencap -p /data/local/tmp/shot.png")
+    (out / f"{name}.png").write_bytes(fetch("/data/local/tmp/shot.png"))
     print(name, flush=True)
 
 
