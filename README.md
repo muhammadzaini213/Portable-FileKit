@@ -82,7 +82,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 
 | Platform | File | Requires |
 |---|---|---|
-| Android | `FileKit.apk` | Android 8.0 (API 26) or newer |
+| Android | `FileKit.apk` | Android 5.0 (API 21) or newer; making videos, 7Z, TAR, GZ, BZ2 and the Media and OCR plugins need Android 8.0 |
 | Windows (preview) | `FileKit_…-setup.exe` or `.msi` | Windows 10 or newer, 64-bit |
 | macOS (preview) | `FileKit_…_universal.dmg` | Intel or Apple silicon |
 | Linux (preview) | `.AppImage`, `.deb` or `.rpm` | 64-bit; `.deb` and `.rpm` need `webkit2gtk-4.1` |

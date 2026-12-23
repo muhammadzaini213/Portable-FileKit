@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 from labels import fill, load
@@ -36,21 +37,47 @@ def sh(cmd):
     return adb("shell", cmd).decode()
 
 
+API = int(sh("getprop ro.build.version.sdk"))
+
+
+def fetch(path):
+    """A file from the emulator. Not with exec-out, which Android 5 may not have."""
+    with tempfile.TemporaryDirectory() as there:
+        to = Path(there) / "file"
+        adb("pull", path, str(to))
+        return to.read_bytes() if to.exists() else b""
+
+
 def nodes():
-    for _ in range(4):
-        sh("uiautomator dump /sdcard/ui.xml")
+    said = ""
+    for _ in range(6):
+        sh("rm -f /data/local/tmp/ui.xml")
+        said = sh("uiautomator dump /data/local/tmp/ui.xml 2>&1")
         try:
-            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml"))
+            root = ET.fromstring(fetch("/data/local/tmp/ui.xml"))
             return [(n.get("text") or n.get("content-desc") or "", [int(v) for v in re.findall(r"\d+", n.get("bounds"))])
                     for n in root.iter("node")]
         except ET.ParseError:
-            time.sleep(0.5)
-    raise SystemExit("no UI dump")
+            time.sleep(1)
+    raise LookupError(f"UI dump: {said.strip()[-600:]}")
+
+
+def crash():
+    """What the last crash was, once: of Java, or of native code (libc, DEBUG)."""
+    log = sh("logcat -d -v brief AndroidRuntime:E libc:F DEBUG:V '*:S'")
+    sh("logcat -c")
+    return "\n".join(line for line in log.splitlines() if "beginning of" not in line)[-3500:]
+
+
+def plain(text):
+    """The dump of an old Android spoils letters like "…"."""
+    return re.sub(r"[^a-z0-9:()/-]", "", text.lower()) if API < 26 else text.lower()
 
 
 def pos(label, last=False, prefix=False):
+    want = plain(label)
     for turn in range(7):
-        hits = [b for t, b in nodes() if (t.lower().startswith(label.lower()) if prefix else t.lower() == label.lower())]
+        hits = [b for t, b in nodes() if (plain(t).startswith(want) if prefix else plain(t) == want)]
         if hits:
             x0, y0, x1, y1 = hits[-1 if last else 0]
             return (x0 + x1) // 2, (y0 + y1) // 2
@@ -72,8 +99,25 @@ def tap(label, fixed=False, **k):
     time.sleep(0.8)
 
 
+def tile(label):
+    """A tool on Home, which must not lie under the bar with the tabs."""
+    for _ in range(8):
+        hit = next((b for t, b in nodes() if plain(t) == plain(label)), None)
+        if hit and hit[3] < 1900:
+            return tap(label)
+        sh("input swipe 540 1600 540 1000 500")
+        time.sleep(0.8)
+    raise LookupError(f"no tool {label}")
+
+
 def hold(label):
     x, y = pos(label)
+    for _ in range(4):
+        if y < 1900:
+            break
+        sh("input swipe 540 1600 540 1200 500")  # the last row may lie under the bars at the bottom
+        time.sleep(0.8)
+        x, y = pos(label)
     sh(f"input swipe {x} {y} {x} {y} 900")
     time.sleep(0.6)
 
@@ -91,7 +135,8 @@ def fill_in(hint, text):
 
 def shot(name):
     time.sleep(0.4)
-    (out / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    sh("screencap -p /data/local/tmp/shot.png")
+    (out / f"{name}.png").write_bytes(fetch("/data/local/tmp/shot.png"))
     print(name, flush=True)
 
 
@@ -104,13 +149,19 @@ def folder():
     start(); tap(L["files"], fixed=True, last=True); tap("Download", fixed=True); tap("Trip", fixed=True)
 
 
-def pick(*files, menu=None):
+def pick(*files, menu=None, again=True):
     folder()
     hold(files[0])
     for f in files[1:]:
         tap(f)
     if menu:
-        tap(L["more"], fixed=True); tap(L[menu])
+        tap(L["more"], fixed=True)
+        try:
+            tap(L[menu])
+        except LookupError:  # a slow emulator can miss a long press
+            if not again:
+                raise
+            return pick(*files, menu=menu, again=False)
         time.sleep(0.8)
 
 
@@ -133,6 +184,8 @@ def select():
 
 def convert():
     pick("clouds.jpg", "provence.jpg"); tap(L["convert"]); shot("convert")
+    if wrong := [t for t, _ in nodes() if t.split(" ")[0] in ("MP4", "AAC", "WAV", "MP3")]:
+        raise LookupError(f"only formats for pictures, but {wrong}")
     tap("PNG")
     shot("convert_warn")
 
@@ -218,7 +271,7 @@ def trash():
 
 def rename_many():
     pick("clouds.jpg", "provence.jpg", "monument-valley.jpg", menu="rename")
-    fill_in(L["rename_name_hint"], "Holiday"); tap(L["rename_number"]); time.sleep(1); shot("rename_many")
+    fill_in(L["rename_name_hint"], "Holiday"); tap(L["rename_number"], prefix=True); time.sleep(1); shot("rename_many")
 
 
 def folders():
@@ -250,6 +303,10 @@ def sign():
     path = [(300 + i * 7, y + 170 - 80 * math.exp(-i / 40) * math.sin(i / 3.2)) for i in range(70)]
     path += [(790 - i * 15, y + 235 + i % 3) for i in range(30)]
     events = ["DOWN"] + ["MOVE"] * (len(path) - 2) + ["UP"]
+    if API < 26:  # no "input motionevent": two strokes will do
+        sh(f"input swipe 300 {y + 170} 700 {y + 90} 400; input swipe 350 {y + 90} 760 {y + 200} 400")
+        time.sleep(1)
+        return shot("sign")
     sh("; ".join(f"input motionevent {e} {int(px)} {int(py)}" for e, (px, py) in zip(events, path)))
     time.sleep(1); shot("sign")
 
@@ -273,13 +330,18 @@ def slideshow():
 
 def codes():
     pick("wifi-code.png", menu="tool_read_codes"); time.sleep(2); shot("codes_read")
-    start(); tap(L["tool_create_code"]); time.sleep(1)
+    start(); tile(L["tool_create_code"]); time.sleep(1)
     tap(L["codes_type_link"]); fill_in(L["codes_url"], "example.com/menu"); time.sleep(0.6); shot("codes_create")
 
 
 def viewer():
     folder(); tap("monument-valley.jpg"); time.sleep(3); shot("viewer_picture")
-    folder(); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
+    folder(); sh("logcat -c"); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
+    if any("be played here" in t for t, _ in nodes()):
+        lines = [x for x in sh("logcat -d -v brief").splitlines() if re.search(r"mediaserver|player|omx|codec|extractor|media|viewer", x, re.I)]
+        # The media service of the Android 5 emulator itself crashes on films (>>> /system/bin/mediaserver <<<).
+        known = API < 26 and any("mediaserver <<<" in x for x in lines)
+        print("no film on this emulator" if known else "FAILED viewer: the film does not play\n" + "\n".join(lines[-60:]), flush=True)
     folder(); tap("voice-note.wav"); time.sleep(3); shot("viewer_audio")
 
 
@@ -296,7 +358,7 @@ def transfer():
                                 env={**os.environ, "FILEKIT_LAN": "1", "FILEKIT_NAME": "Laptop"})
         try:
             code = peer.stdout.readline().strip()
-            start(); tap(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
+            start(); tile(L["tool_transfer"]); tap(L["transfer_receive_files"]); shot("transfer_receive")
             tap(L["transfer_type_code"]); write(code); tap(L["transfer_connect"]); time.sleep(3); shot("transfer_offer")
             tap(L["transfer_accept"]); time.sleep(5); shot("transfer_done")
             print("transfer: the other side ended with", peer.wait(20), flush=True)
@@ -311,9 +373,161 @@ def plugins():
     shot("plugins")
 
 
+def cancel():
+    """A video job that is stopped halfway ends as cancelled, not as a damaged file."""
+    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True)
+    tap(L["history"])  # not start(): that would end the job
+    try:
+        tap(L["cancel_job"])
+    except LookupError:
+        return print("the video was done before it could be cancelled", flush=True)
+    if any(L["close"].lower() == t.lower() for t, _ in nodes()):
+        return print("the video was done just before it could be cancelled", flush=True)
+    began = time.time()
+    while time.time() - began < 60 and not (state := ended()):
+        time.sleep(2)
+    shot("cancelled")
+    print("cancelled" if state == "cancelled" else f"FAILED cancel: {state}", flush=True)
+
+
 def permission():
     """Run by name, after: adb shell appops set id.filekit.app MANAGE_EXTERNAL_STORAGE deny"""
     start(); shot("permission")
+
+
+def made(name, wait=40):
+    """A file or folder that a job makes, with something in it."""
+    for _ in range(wait):
+        if any(int(v) > 0 for v in re.findall(r"\s(\d+)\s+\d{4}-\d\d-\d\d", sh(f"ls -l {shlex.quote(DIR + '/' + name)}"))):
+            return print("made", name, flush=True)
+        time.sleep(1)
+    raise LookupError(f"file {name}; there is {sh(f'ls {DIR}').split(chr(10))}")
+
+
+def said(text):
+    if not any(plain(text) in plain(t) for t, _ in nodes()):
+        raise LookupError(f"text {text}")
+
+
+def password(text):
+    """The dump of Android 5 leaves password fields out, but the only field of a dialog has the cursor."""
+    write(text) if API < 26 else fill_in(L["archive_password"], text)
+
+
+# Android 5 to 7: jobs that take another way there, and what says that it needs a newer Android.
+def old_zip():
+    pick("budget.pdf", "trip-report.pdf", menu="archive_menu"); said(L["archive_needs_android"]); shot("old_archive")
+    password("secret"); shot("old_password"); tap(L["archive_create"]); made("budget (archive).zip")
+    with tempfile.TemporaryDirectory() as there:
+        adb("pull", f"{DIR}/budget (archive).zip", there + "/a.zip")
+        if not all(e.flag_bits & 1 for e in zipfile.ZipFile(there + "/a.zip").infolist()):
+            raise LookupError("password in the ZIP")
+    pick("budget (archive).zip", menu="tool_extract"); password("secret"); tap(L["tool_extract"], last=True)
+    made("budget (archive)/trip-report.pdf")
+
+
+def old_unzip():
+    pick("documents.zip", menu="tool_extract"); tap(L["tool_extract"], last=True); made("documents/budget.pdf")
+
+
+def old_picture():
+    pick("clouds.jpg"); tap(L["convert"]); tap("WebP", prefix=True); tap(L["convert"], last=True); made("clouds (converted).webp")
+
+
+def old_locked():
+    pick("voice-note.wav"); tap(L["convert"]); shot("old_convert")
+    tap("MP3", prefix=True); said(fill(L["needs_android"], "8.0")); shot("old_plugin")
+
+
+def old_audio():
+    pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
+
+
+def ended():
+    """How the newest job in the open history ended, or nothing while it runs."""
+    try:
+        texts = [t for t, _ in nodes()]
+    except LookupError:  # no dump while a progress bar moves
+        return ""
+    if any(plain(t) == plain(L["cancel_job"]) for t in texts):
+        return ""
+    for t in texts:
+        for state in ("done", "failed", "cancelled"):
+            if plain(t).startswith(plain(L["state_" + state])):
+                return state
+    return ""
+
+
+def job(files, menu, button, name, first=()):
+    """Runs a tool to its end. A phone may refuse a video, but then FileKit has to say why."""
+    sh("logcat -c")
+    before = sh(f"ls {DIR}").split("\n")
+    pick(*files, menu=menu)
+    for label in first:
+        tap(L[label])
+    tap(L[button], last=True)
+    tap(L["history"])
+    began = time.time()
+    while time.time() - began < 420 and not (state := ended()):
+        time.sleep(3)
+    shot(f"{state or 'running'}-{name}")
+    (out / f"{name}.log.txt").write_text(sh("logcat -d -v threadtime"))
+    new = [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]
+    if state == "done" and new:
+        made(new[0])
+        sh(f"rm -r {shlex.quote(DIR + '/' + new[0])}")
+        return print(f"done {name} in {time.time() - began:.0f} s", flush=True)
+    if state:
+        tap(L["state_" + state], prefix=True)
+    text = " / ".join(t for t, _ in nodes() if t)
+    if plain(L["job_error_media_unsupported"]) in plain(text):
+        return print(f"refused {name}: this emulator has no encoder for it", flush=True)
+    print(f"FAILED job {name}:", state, text, flush=True)
+
+
+def small_film():
+    """The software codecs of old emulators read small Baseline films only; phones have codecs of their own."""
+    with tempfile.TemporaryDirectory() as there:
+        film = there + "/a small film.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x240:r=15:d=6", "-f", "lavfi", "-i", "sine=300:d=6",
+                        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-profile:v", "baseline", "-qp", "12", "-c:a", "aac", film], check=True)
+        adb("push", film, DIR + "/")
+
+
+def old_sound():
+    """Before Android 8 the video tool only takes the sound out of a film."""
+    small_film()
+    pick("a small film.mp4", menu="tool_video"); said(L["video_needs_android"]); shot("old_video")
+    job(["a small film.mp4"], "tool_video", "convert", "sound")
+    sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
+
+
+def make_small():
+    small_film()
+    job(["a small film.mp4"], "tool_video", "convert", "small")
+    sh(f"rm {shlex.quote(DIR + '/a small film.mp4')}")
+
+
+def make_video():
+    job(["valley-walk.mp4"], "tool_video", "convert", "video")
+
+
+def make_slideshow():
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "slideshow", ["slideshow_hd"])
+
+
+def make_webm():
+    job(["clouds.jpg", "provence.jpg"], "tool_slideshow", "slideshow_go", "webm", ["slideshow_hd", "slideshow_webm"])
+
+
+def old_frames():
+    job(["valley-walk.mp4"], "tool_frames", "frames_go", "frames")
+
+
+def old_clean():
+    """The other scenes know where their files are in the list."""
+    sh(f"cd {DIR} && rm -r budget*archive* documents clouds*converted* voice-note*converted*")
+    start(); tap(L["settings"]); tap(L["clear_data"]); tap(L["clear_data_confirm"]); time.sleep(4)
 
 
 def locked():
@@ -324,7 +538,9 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel]
+if API < 26:  # OCR and Media cannot be installed there
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel)]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
@@ -336,8 +552,11 @@ for f in sorted(data.iterdir()):
     adb("push", str(f), DIR + "/")  # with the folder Photos
 sh("settings put secure show_ime_with_hard_keyboard 0")  # no keyboard over the dialogs
 
+sh("logcat -c")
 if "permission" not in only:  # language, theme, and a clean history
-    start(); sh("input tap 996 211"); time.sleep(1.2)
+    start()
+    x, y = next(((b[0] + b[2]) // 2, (b[1] + b[3]) // 2) for t, b in nodes() if t in [load(l)["settings"] for l in ("en", "id")])
+    sh(f"input tap {x} {y}"); time.sleep(1.2)
     tap(L["language_id" if lang == "id" else "language_en"]); time.sleep(1)
     tap(L["theme_" + theme]); time.sleep(1)
     tap(L["clear_data"]); tap(L["clear_data_confirm"]); time.sleep(4)  # until the message is gone
@@ -346,5 +565,7 @@ for scene in [globals()[n] for n in only] if only else SCENES:
     try:
         scene()
     except LookupError as e:
-        print("FAILED", scene.__name__, e, flush=True)
+        (out / f"failed-{scene.__name__}.log.txt").write_text(sh("logcat -d -v threadtime -b main -b system -b crash"))
+        print("FAILED", scene.__name__, e, crash(), flush=True)
         shot("failed-" + scene.__name__)
+print("reached the end", flush=True)

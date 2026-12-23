@@ -31,7 +31,7 @@ A pull request copies the labels and milestone of the issue it closes.
 
 | Part | Path | Language |
 | --- | --- | --- |
-| Android app | `android/` | Kotlin, framework views only, no Gradle, API 26+ |
+| Android app | `android/` | Kotlin, framework views only, no Gradle, API 21+ (`android/tests/api/` finds calls that are too new) |
 | Desktop app | `desktop/src-tauri/` | Rust (Tauri 2) |
 | Desktop UI | `desktop/index.html`, `desktop/src/` | vanilla JS + Vite |
 | Website | `docs/index.html` | one static HTML file (GitHub Pages) |

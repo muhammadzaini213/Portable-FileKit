@@ -197,6 +197,7 @@ class SlideshowTask(
             }
         }
         val first = slides.firstOrNull()?.file ?: return JobResult(emptyList(), errors)
+        if (!MediaOps.CAN_MAKE_VIDEO) return JobResult(emptyList(), errors + JobError(first.name, "video_needs_android"))
         val ext = if (webm) "webm" else "mp4"
         val name = "${baseName(first)} (slideshow).$ext"
         val each = FramePlan.framesPerSlide(seconds)

@@ -1,9 +1,9 @@
 package id.filekit.app.core.jobs
 
 import id.filekit.app.core.FileOps
+import id.filekit.app.core.Links
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
 
 /**
  * Copy or move files and folders into [destination]. Never overwrites: a taken name
@@ -77,7 +77,7 @@ class TransferTask(
     private fun copyTree(source: File, target: File, ctx: JobContext, onBytes: (Long) -> Unit) {
         ctx.checkCancelled()
         // Links are skipped: following them can loop or reach outside the selection.
-        if (Files.isSymbolicLink(source.toPath())) return
+        if (Links.isLink(source)) return
         if (source.isDirectory) {
             if (!target.mkdirs() && !target.isDirectory) throw IOException("cannot create ${target.name}")
             source.listFiles()?.forEach { copyTree(it, File(target, it.name), ctx, onBytes) }

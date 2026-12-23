@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -25,49 +24,51 @@ import android.widget.Toast
 import id.filekit.app.core.Recents
 import id.filekit.app.core.Tool
 import id.filekit.app.core.Tools
-import id.filekit.app.ui.BaseActivity
+import id.filekit.app.core.archive.CreateArchiveTask
+import id.filekit.app.core.archive.ExtractArchiveTask
+import id.filekit.app.core.compress.CompressAllTask
 import id.filekit.app.core.convert.ConvertTask
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.image.ImageEditTask
 import id.filekit.app.core.jobs.JobEngine
 import id.filekit.app.core.jobs.JobTask
-import id.filekit.app.ui.ConvertFlow
-import id.filekit.app.core.plugins.PluginInstaller
-import id.filekit.app.core.plugins.Plugins
-import id.filekit.app.ui.CompressDialog
-import id.filekit.app.core.compress.CompressAllTask
+import id.filekit.app.core.jobs.TransferTask
+import id.filekit.app.core.media.AudioTask
+import id.filekit.app.core.media.VideoTask
+import id.filekit.app.core.ocr.OcrTask
 import id.filekit.app.core.pdf.ImagesToPdfTask
 import id.filekit.app.core.pdf.MergePdfTask
 import id.filekit.app.core.pdf.PdfEditTask
 import id.filekit.app.core.pdf.PdfToImagesTask
 import id.filekit.app.core.pdf.SplitPdfTask
-import id.filekit.app.core.archive.CreateArchiveTask
-import id.filekit.app.core.archive.ExtractArchiveTask
-import id.filekit.app.core.media.AudioTask
-import id.filekit.app.core.media.VideoTask
-import id.filekit.app.ui.AudioDialog
-import id.filekit.app.ui.VideoDialog
+import id.filekit.app.core.plugins.PluginInstaller
+import id.filekit.app.core.plugins.Plugins
 import id.filekit.app.ui.ArchiveCreateDialog
+import id.filekit.app.ui.AudioDialog
+import id.filekit.app.ui.BaseActivity
+import id.filekit.app.ui.CompressDialog
+import id.filekit.app.ui.ConvertFlow
 import id.filekit.app.ui.ExtractArchiveDialog
-import id.filekit.app.ui.MergePdfDialog
-import id.filekit.app.ui.PdfEditDialog
-import id.filekit.app.ui.PdfToImagesDialog
-import id.filekit.app.ui.OcrDialog
-import id.filekit.app.core.ocr.OcrTask
-import id.filekit.app.ui.SplitPdfDialog
-import id.filekit.app.ui.ImageToolsDialog
-import id.filekit.app.core.image.ImageEditTask
-import id.filekit.app.core.jobs.TransferTask
 import id.filekit.app.ui.FileActions
-import id.filekit.app.ui.JobText
 import id.filekit.app.ui.FilesView
 import id.filekit.app.ui.FoldersDialog
 import id.filekit.app.ui.HomeView
+import id.filekit.app.ui.ImageToolsDialog
+import id.filekit.app.ui.JobText
+import id.filekit.app.ui.MergePdfDialog
+import id.filekit.app.ui.OcrDialog
+import id.filekit.app.ui.PdfEditDialog
+import id.filekit.app.ui.PdfToImagesDialog
 import id.filekit.app.ui.SheetsDialog
+import id.filekit.app.ui.SplitPdfDialog
+import id.filekit.app.ui.VideoDialog
+import id.filekit.app.ui.allowed
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
 import id.filekit.app.ui.iconButton
 import id.filekit.app.ui.milestoneLabel
 import id.filekit.app.ui.rounded
+import id.filekit.app.ui.showTouch
 import id.filekit.app.ui.topBar
 import java.io.File
 
@@ -378,7 +379,7 @@ class MainActivity : BaseActivity() {
         gravity = Gravity.CENTER
         isClickable = true
         contentDescription = label
-        foreground = getDrawable(android.R.drawable.list_selector_background)
+        showTouch()
         setOnClickListener { onClick() }
         addView(ImageView(context).apply { setImageResource(icon) },
             LinearLayout.LayoutParams(dp(24), dp(24)))
@@ -551,7 +552,7 @@ class MainActivity : BaseActivity() {
     private fun submit(task: JobTask) {
         // Progress lives in a notification; ask once on Android 13+, the job runs either way.
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            !allowed(Manifest.permission.POST_NOTIFICATIONS)
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
@@ -564,8 +565,7 @@ class MainActivity : BaseActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
         } else {
-            checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED
+            allowed(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
 
     private fun requestStorageAccess() {
@@ -579,7 +579,7 @@ class MainActivity : BaseActivity() {
             } catch (e: ActivityNotFoundException) {
                 startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
             }
-        } else {
+        } else if (Build.VERSION.SDK_INT >= 23) {
             requestPermissions(
                 arrayOf(
                     Manifest.permission.READ_EXTERNAL_STORAGE,

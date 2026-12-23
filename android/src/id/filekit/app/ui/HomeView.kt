@@ -105,7 +105,7 @@ class HomeView(
         setPadding(context.dp(8), context.dp(14), context.dp(8), context.dp(12))
         isClickable = true
         isFocusable = true
-        foreground = context.getDrawable(android.R.drawable.list_selector_background)
+        showTouch()
         contentDescription = context.getString(tool.name)
         setOnClickListener { onTool(tool) }
 
@@ -143,7 +143,7 @@ class HomeView(
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
         isClickable = true
-        foreground = context.getDrawable(android.R.drawable.list_selector_background)
+        showTouch()
         setOnClickListener { onRecent(file) }
         addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_file)

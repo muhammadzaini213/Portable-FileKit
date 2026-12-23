@@ -2,6 +2,7 @@ package id.filekit.app.core.jobs
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -77,7 +78,8 @@ object JobEngine {
         synchronized(this) { active += job }
         history.put(record)
         // The service keeps the process alive and shows progress; it stops itself when idle.
-        appContext.startForegroundService(Intent().setClassName(appContext, SERVICE))
+        val service = Intent().setClassName(appContext, SERVICE)
+        if (Build.VERSION.SDK_INT >= 26) appContext.startForegroundService(service) else appContext.startService(service)
         post(null)
         executor.execute { run(job) }
         return record.id

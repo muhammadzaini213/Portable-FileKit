@@ -38,7 +38,9 @@ data class Edge(
 }
 
 /** A plugin from formats.json: [apk] is its release asset name, empty until it is published. */
-data class PluginInfo(val id: String, val sizeMb: Int, val version: String, val apk: String = "") {
+data class PluginInfo(val id: String, val sizeMb: Int, val version: String, val apk: String = "", val minApi: Int = 0) {
+    /** This Android is new enough for the plugin. */
+    val fits get() = Build.VERSION.SDK_INT >= minApi
     val released get() = apk.isNotEmpty()
 }
 
@@ -60,7 +62,7 @@ class Registry(
 
     /** First declared wins: ".gif" is the still image, not "gif-anim" (a video-kind format that also uses .gif). */
     private val byExtension: Map<String, Format> = LinkedHashMap<String, Format>().apply {
-        formats.values.forEach { f -> f.extensions.forEach { putIfAbsent(it.lowercase(), f) } }
+        formats.values.forEach { f -> f.extensions.forEach { getOrPut(it.lowercase()) { f } } }
     }
 
     /** Format of a file by extension; longest match first, so "a.tar.gz" is tar.gz, not gz. */
@@ -81,6 +83,9 @@ class Registry(
     companion object {
         /** Engines this build can run. Grows with each milestone. */
         val IMPLEMENTED_ENGINES = setOf("image", "pdf-writer", "pdf-renderer", "zip", "commons-compress", "mediacodec", "pcm-writer", "heif")
+
+        /** Steps with a screen of their own (options of the edge): Convert cannot run them and does not offer them. */
+        private val TOOLS = setOf("frames", "slideshow")
 
         @Volatile private var base: Registry? = null
         @Volatile private var cached: Registry? = null
@@ -145,7 +150,7 @@ class Registry(
             val extra = root.getJSONArray("edges")
             for (i in 0 until extra.length()) {
                 val e = extra.getJSONObject(i)
-                if (!usable(e)) continue
+                if (!usable(e) || e.optString("options") in TOOLS) continue
                 edges += Edge(
                     from = e.getString("from"),
                     to = e.getString("to"),
@@ -160,7 +165,7 @@ class Registry(
             val plugins = root.optJSONObject("plugins")?.let { p ->
                 p.keys().asSequence().associateWith { id ->
                     val o = p.getJSONObject(id)
-                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"), o.optString("apk"))
+                    PluginInfo(id, o.optInt("sizeMB"), o.optString("version"), o.optString("apk"), o.optInt("androidMinApi"))
                 }
             } ?: emptyMap()
             return Registry(formats, edges, plugins)

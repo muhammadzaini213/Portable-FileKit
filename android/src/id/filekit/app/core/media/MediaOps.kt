@@ -7,8 +7,10 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
+import android.os.Build
 import android.os.SystemClock
 import android.view.Surface
+import id.filekit.app.core.jobs.CancelledException
 import id.filekit.app.core.compress.Level
 import java.io.File
 import java.io.RandomAccessFile
@@ -28,6 +30,9 @@ class MediaNoAudio : RuntimeException("no audio track")
 /** This device has no codec for the format, or the codec cannot start. */
 class MediaUnsupported(message: String) : RuntimeException(message)
 
+/** Making a video needs a newer Android: see [MediaOps.CAN_MAKE_VIDEO]. */
+class VideoNeedsAndroid : RuntimeException("making a video needs Android 8.0")
+
 /** Naming of the two audio targets of spec/formats.json. */
 enum class AudioTarget(val id: String, val ext: String) {
     AAC("aac", "m4a"),
@@ -40,6 +45,12 @@ enum class AudioTarget(val id: String, val ext: String) {
  * Video goes out as H.264 + AAC in MP4; audio goes out as AAC in M4A or as PCM in WAV.
  */
 object MediaOps {
+
+    /**
+     * Encoding pictures from a surface ran out of memory or ended in nothing on Android 5 and 6 (seen
+     * with the software encoders of the emulator); 8.0 is the oldest that this is known to work on.
+     */
+    val CAN_MAKE_VIDEO = Build.VERSION.SDK_INT >= 26
 
     private const val TIMEOUT_US = 10_000L
     private const val STALL_MS = 20_000L
@@ -269,7 +280,7 @@ object MediaOps {
                 else if (SystemClock.uptimeMillis() - lastProgress > STALL_MS) throw MediaUnsupported("audio decoder stalled")
             }
         } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
             throw MediaUnreadable("audio decode failed: ${e.message ?: e.javaClass.simpleName}")
         } finally {
             try { decoder?.stop() } catch (_: Exception) { }
@@ -324,6 +335,7 @@ object MediaOps {
         workDir: File,
         check: () -> Unit,
     ) {
+        if (!CAN_MAKE_VIDEO) throw VideoNeedsAndroid()
         val extractor = MediaExtractor()
         try {
             try {
@@ -407,6 +419,75 @@ object MediaOps {
 
     private fun even(v: Int) = max(16, v and 1.inv())
 
+    /**
+     * Takes what the encoder made to the muxer, on a thread of its own: an encoder whose output is
+     * not collected takes no more pictures, and the thread that shows them to it would wait forever.
+     * Also the one that notices a cancel or a stall while that thread waits.
+     */
+    private class EncoderOutput(
+        private val encoder: MediaCodec, private val mux: MediaMuxer,
+        private val startUs: Long, private val endUs: Long, private val check: () -> Unit,
+    ) : Thread("filekit-encoder") {
+        @Volatile var failure: Exception? = null
+            private set
+        @Volatile var format: MediaFormat? = null
+            private set
+        @Volatile var wrote = false
+            private set
+        @Volatile private var quit = false
+        @Volatile private var lastMove = SystemClock.uptimeMillis()
+
+        fun moved() { lastMove = SystemClock.uptimeMillis() }
+
+        /** Ends the thread, so that the codec and the muxer can be released. */
+        fun finish() {
+            quit = true
+            join()
+        }
+
+        override fun run() {
+            try {
+                collect()
+            } catch (e: Exception) {
+                failure = e
+                // Without its encoder, a thread that waits for a free place in the queue goes on.
+                try { encoder.release() } catch (_: Exception) { }
+            }
+        }
+
+        private fun collect() {
+            val info = MediaCodec.BufferInfo()
+            var track = -1
+            while (!quit) {
+                check()
+                val index = encoder.dequeueOutputBuffer(info, TIMEOUT_US)
+                if (index == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                    if (SystemClock.uptimeMillis() - lastMove > STALL_MS) throw MediaUnsupported("video encoder stalled")
+                    continue
+                }
+                moved()
+                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED && track < 0) {
+                    format = encoder.outputFormat
+                    track = mux.addTrack(encoder.outputFormat)
+                    mux.start()
+                }
+                if (index < 0) continue
+                val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+                val time = info.presentationTimeUs - startUs
+                if (info.size > 0 && !config && track >= 0 && time in 0..endUs - startUs) {
+                    val buf = encoder.getOutputBuffer(index)!!
+                    buf.position(info.offset)
+                    buf.limit(info.offset + info.size)
+                    info.presentationTimeUs = time
+                    mux.writeSampleData(track, buf, info)
+                    wrote = true
+                }
+                encoder.releaseOutputBuffer(index, false)
+                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+            }
+        }
+    }
+
     private fun encodeVideoOnly(
         source: File, videoTrack: Int, vFormat: MediaFormat,
         outW: Int, outH: Int, outFps: Int, bitrate: Int,
@@ -418,6 +499,7 @@ object MediaOps {
         var encoder: MediaCodec? = null
         var surface: Surface? = null
         var muxer: MediaMuxer? = null
+        var output: EncoderOutput? = null
         try {
             try {
                 extractor.setDataSource(source.absolutePath)
@@ -466,23 +548,16 @@ object MediaOps {
             }
             muxer = mux
             val decInfo = MediaCodec.BufferInfo()
-            val encInfo = MediaCodec.BufferInfo()
+            val out = EncoderOutput(encoder, mux, startUs, endUs, check).also { output = it; it.start() }
             var inputDone = false
             var decoderDone = false
-            var encoderEos = false
-            var encoderDone = false
-            var muxerStarted = false
-            var wroteAny = false
-            var trackIndex = -1
-            var outFormat: MediaFormat? = null
-            var lastProgress = SystemClock.uptimeMillis()
-            while (!encoderDone) {
+            while (!decoderDone) {
                 check()
-                var progress = false
-                if (!inputDone && !decoderDone) {
+                out.failure?.let { throw it }
+                if (!inputDone) {
                     val inIdx = decoder.dequeueInputBuffer(TIMEOUT_US)
                     if (inIdx >= 0) {
-                        progress = true
+                        out.moved()
                         val buf = decoder.getInputBuffer(inIdx)!!
                         val size = extractor.readSampleData(buf, 0)
                         val time = extractor.sampleTime
@@ -495,83 +570,36 @@ object MediaOps {
                         }
                     }
                 }
-                if (!decoderDone) {
-                    var again = true
-                    while (again) {
-                        val outIdx = decoder.dequeueOutputBuffer(decInfo, if (inputDone) TIMEOUT_US else 0L)
-                        when {
-                            outIdx == MediaCodec.INFO_TRY_AGAIN_LATER -> again = false
-                            outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> progress = true
-                            outIdx == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED -> Unit
-                            outIdx >= 0 -> {
-                                progress = true
-                                val eos = decInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                                val render = decInfo.size > 0 && decInfo.presentationTimeUs >= startUs && decInfo.presentationTimeUs < endUs
-                                decoder.releaseOutputBuffer(outIdx, render)
-                                if (eos) {
-                                    decoderDone = true
-                                    again = false
-                                }
-                            }
-                        }
-                    }
+                while (!decoderDone) {
+                    val outIdx = decoder.dequeueOutputBuffer(decInfo, if (inputDone) TIMEOUT_US else 0L)
+                    if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) break
+                    out.moved()
+                    if (outIdx < 0) continue
+                    val eos = decInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                    val render = decInfo.size > 0 && decInfo.presentationTimeUs >= startUs && decInfo.presentationTimeUs < endUs
+                    decoder.releaseOutputBuffer(outIdx, render) // waits while the encoder's queue is full
+                    if (eos) decoderDone = true
                 }
-                if (decoderDone && !encoderEos) {
-                    encoder.signalEndOfInputStream()
-                    encoderEos = true
-                }
-                var encAgain = true
-                while (encAgain) {
-                    val outIdx = encoder.dequeueOutputBuffer(encInfo, if (decoderDone) TIMEOUT_US else 0L)
-                    when {
-                        outIdx == MediaCodec.INFO_TRY_AGAIN_LATER -> encAgain = false
-                        outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            progress = true
-                            if (!muxerStarted) {
-                                val fmt = encoder.outputFormat
-                                outFormat = fmt
-                                trackIndex = mux.addTrack(fmt)
-                                mux.start()
-                                muxerStarted = true
-                            }
-                        }
-                        outIdx == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED -> Unit
-                        outIdx >= 0 -> {
-                            progress = true
-                            val eos = encInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                            val config = encInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-                            if (encInfo.size > 0 && !config && muxerStarted) {
-                                val adjusted = encInfo.presentationTimeUs - startUs
-                                if (adjusted >= 0 && adjusted <= endUs - startUs) {
-                                    val buf = encoder.getOutputBuffer(outIdx)!!
-                                    buf.position(encInfo.offset)
-                                    buf.limit(encInfo.offset + encInfo.size)
-                                    encInfo.presentationTimeUs = adjusted
-                                    mux.writeSampleData(trackIndex, buf, encInfo)
-                                    wroteAny = true
-                                }
-                            }
-                            encoder.releaseOutputBuffer(outIdx, false)
-                            if (eos) {
-                                encoderDone = true
-                                encAgain = false
-                            }
-                        }
-                    }
-                }
-                if (progress) lastProgress = SystemClock.uptimeMillis()
-                else if (SystemClock.uptimeMillis() - lastProgress > STALL_MS) throw MediaUnsupported("video encoder stalled")
             }
+            encoder.signalEndOfInputStream()
+            out.join()
+            out.failure?.let { throw it }
+            val wroteAny = out.wrote
+            val outFormat = out.format
             if (!wroteAny) throw MediaUnreadable("no video frames were written")
             try { mux.stop() } catch (e: Exception) { throw MediaUnreadable("cannot finish video: ${e.message ?: e.javaClass.simpleName}") }
             return outFormat ?: throw MediaUnreadable("no video format")
-        } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
-            if (e is RuntimeException && e.javaClass.name.startsWith("android.media.MediaCodec")) {
+        } catch (caught: Exception) {
+            // When the encoder's side failed, this side only notices that the encoder is gone.
+            val e = output?.failure ?: caught
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            // A codec that refuses its settings says so only when it is asked for a frame; before Android 6 with a plain one.
+            if (e is IllegalStateException) {
                 throw MediaUnsupported("video codec error: ${e.message ?: e.javaClass.simpleName}")
             }
             throw MediaUnreadable("video encode failed: ${e.message ?: e.javaClass.simpleName}")
         } finally {
+            output?.finish()
             try { decoder?.stop() } catch (_: Exception) { }
             try { decoder?.release() } catch (_: Exception) { }
             try { encoder?.stop() } catch (_: Exception) { }
@@ -677,7 +705,7 @@ object MediaOps {
                 throw MediaUnreadable("cannot finish MP4: ${e.message ?: e.javaClass.simpleName}")
             }
         } catch (e: Exception) {
-            if (e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
+            if (e is CancelledException || e is MediaUnreadable || e is MediaUnsupported || e is MediaNoAudio) throw e
             throw MediaUnreadable("cannot merge audio and video: ${e.message ?: e.javaClass.simpleName}")
         } finally {
             try { muxer?.release() } catch (_: Exception) { }

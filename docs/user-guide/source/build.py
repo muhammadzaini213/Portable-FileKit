@@ -98,15 +98,15 @@ mk.setup(
     series=t("Offline file tools", "Alat file offline"),
     tagline=t(["Convert, compress and edit your files", "on your own device, without the internet"],
               ["Mengonversi, mengompres, dan mengedit file", "di perangkat sendiri, tanpa internet"]),
-    edition="2.0", date=t("December 2026", "Desember 2026"),
+    edition="2.1", date=t("December 2026", "Desember 2026"),
     url="muhammadzaini213.github.io/Portable-FileKit", author="Muhammad Zaini",
     subject=t("User Guide for Portable FileKit", "Panduan Pengguna Portable FileKit"))
 
 mk.CFG["work"] = work  # annotated figures: one folder per language, or the two books mix them up
 
 story = mk.cover_and_front_matter(imprint=[
-    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.0, December 2026",
-      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.0, Desember 2026"),
+    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.1, December 2026",
+      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.1, Desember 2026"),
     t(f"This edition describes FileKit {VERSION} for Android with its four plugins, and for Windows, macOS and Linux in chapter 15. New since edition 1.0: tools for folders and mixed selections, renaming many files, page numbers, watermarks, redaction, signatures, frames, slideshows, the document scanner, text recognition, QR codes and barcodes, the viewer, sending and receiving, and the desktop application.",
       f"Edisi ini menjelaskan FileKit {VERSION} untuk Android dengan keempat pluginnya, dan untuk Windows, macOS, dan Linux di bab 15. Yang baru sejak edisi 1.0: alat untuk folder dan pilihan campuran, ganti nama banyak file, nomor halaman, watermark, sensor, tanda tangan, frame, slideshow, pemindai dokumen, pengenalan teks, kode QR dan barcode, penampil, kirim dan terima, serta aplikasi desktop."),
     t("The screenshots show sample files. Photographs: “Monument Valley” and “Province of the South of France” by OrbiteLambda, “Clouds” by Tibor Mokánszki, licensed under CC BY-SA 4.0; resized and cropped. The camera and location shown for them are made up.",
@@ -161,8 +161,8 @@ story += mk.chapter("2", t("Getting Started", "Memulai"),
                     t("Installation and orientation", "Pemasangan dan pengenalan"))
 story += [
     mk.H2(t("Requirements", "Kebutuhan")),
-    mk.P(t("FileKit runs on Android 8.0 or newer. The application is about 3 MB. Four optional plugins add between 1 and 13 MB each; see chapter 14. For a computer, see chapter 15.",
-           "FileKit berjalan di Android 8.0 atau lebih baru. Ukuran aplikasinya sekitar 3 MB. Empat plugin opsional menambah masing-masing 1 sampai 13 MB; lihat bab 14. Untuk komputer, lihat bab 15.")),
+    mk.P(t("FileKit runs on Android 5.0 or newer. Making videos, 7Z, TAR, GZ and BZ2 archives, and the plugins Media and OCR need Android 8.0. The application is about 3 MB. Four optional plugins add between 1 and 13 MB each; see chapter 14. For a computer, see chapter 15.",
+           "FileKit berjalan di Android 5.0 atau lebih baru. Membuat video, arsip 7Z, TAR, GZ, dan BZ2, serta plugin Media dan OCR butuh Android 8.0. Ukuran aplikasinya sekitar 3 MB. Empat plugin opsional menambah masing-masing 1 sampai 13 MB; lihat bab 14. Untuk komputer, lihat bab 15.")),
     mk.H2(t("Installing", "Memasang")),
     *mk.steps([
         t(f"On the phone, open {C('muhammadzaini213.github.io/Portable-FileKit')} and download {C('FileKit.apk')}.", f"Di ponsel, buka {C('muhammadzaini213.github.io/Portable-FileKit')} lalu unduh {C('FileKit.apk')}."),
@@ -540,8 +540,8 @@ story += [
     mk.P(t("A plugin is a separate small application without an icon. FileKit accepts only plugins signed by its own developer. There are four, for any Android phone with a 64-bit or 32-bit ARM processor:",
            "Plugin adalah aplikasi kecil terpisah tanpa ikon. FileKit hanya menerima plugin yang ditandatangani developernya sendiri. Ada empat, untuk semua ponsel Android dengan prosesor ARM 64-bit atau 32-bit:")),
     mk.table([[t("Plugin", "Plugin"), t("Size", "Ukuran"), t("Adds", "Menambah")],
-              [mk.ui("Media"), "13 MB", t("Writes MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF; reads WMA, AIFF, AVI and FLV.", "Menulis MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, dan GIF animasi; membaca WMA, AIFF, AVI, dan FLV.")],
-              [mk.ui("OCR"), "6 MB", t("Text recognition in English and Indonesian; see section 11.2.", "Pengenalan teks bahasa Inggris dan Indonesia; lihat bagian 11.2.")],
+              [mk.ui("Media"), "13 MB", t("Android 8.0. Writes MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF; reads WMA, AIFF, AVI and FLV.", "Android 8.0. Menulis MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, dan GIF animasi; membaca WMA, AIFF, AVI, dan FLV.")],
+              [mk.ui("OCR"), "6 MB", t("Android 8.0. Text recognition in English and Indonesian; see section 11.2.", "Android 8.0. Pengenalan teks bahasa Inggris dan Indonesia; lihat bagian 11.2.")],
               [mk.ui("Viewer"), "1 MB", t("Pictures, audio and video inside FileKit; see section 3.7.", "Gambar, audio, dan video di dalam FileKit; lihat bagian 3.7.")],
               [mk.ui("Transfer"), "1 MB", t("Sending and receiving; see chapter 12.", "Kirim dan terima; lihat bab 12.")]], [16, 14, 70]),
     mk.P(t("Only the Transfer plugin has a network permission, which it needs to reach devices on your Wi-Fi. FileKit and the other plugins have none.", "Hanya plugin Transfer yang punya izin jaringan, karena harus menjangkau perangkat di Wi-Fi kamu. FileKit dan plugin lain tidak punya.")),

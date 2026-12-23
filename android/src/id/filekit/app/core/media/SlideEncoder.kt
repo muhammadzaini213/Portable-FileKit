@@ -148,7 +148,14 @@ internal class SlideEncoder(
     }
 
     /** Hands what the encoder made to the muxer; at the [end], until the last piece. */
-    private fun drain(end: Boolean) {
+    private fun drain(all: Boolean) = try {
+        pump(all)
+    } catch (e: IllegalStateException) {
+        // An encoder that refuses the size says so only now.
+        throw MediaUnsupported("video encoder at ${width}x$height: ${e.message ?: e.javaClass.simpleName}")
+    }
+
+    private fun pump(end: Boolean) {
         var idle = SystemClock.uptimeMillis()
         while (true) {
             check()

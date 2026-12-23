@@ -1,13 +1,13 @@
 package id.filekit.app.core.transfer
 
 import id.filekit.app.core.FileOps
+import id.filekit.app.core.Links
 import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.plugin.TransferException
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.nio.file.Files
 
 /** The files to send: [sources] and everything inside the folders among them. */
 class Outgoing(device: String, sources: List<File>, private val onMoved: (Long) -> Unit) : Outbox {
@@ -18,7 +18,7 @@ class Outgoing(device: String, sources: List<File>, private val onMoved: (Long) 
         val items = mutableListOf<Item>()
         fun add(file: File, path: String) {
             // Links are left out: they can loop or reach outside the selection.
-            if (Files.isSymbolicLink(file.toPath())) return
+            if (Links.isLink(file)) return
             if (file.isDirectory) return file.listFiles().orEmpty().sortedBy { it.name }.forEach { add(it, "$path/${it.name}") }
             if (!file.isFile) return
             if (files.size == Wire.MOST_FILES) throw TransferException("too_many_files")

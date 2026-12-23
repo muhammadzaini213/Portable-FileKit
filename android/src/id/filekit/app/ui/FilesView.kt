@@ -1,10 +1,11 @@
 package id.filekit.app.ui
 
-import android.util.TypedValue
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -16,8 +17,8 @@ import id.filekit.app.core.FileEntry
 import id.filekit.app.core.FileRepository
 import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.compress.CompressAllTask
-import id.filekit.app.core.meta.Metadata
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.meta.Metadata
 import id.filekit.app.core.viewer.Viewer
 import java.io.File
 
@@ -74,7 +75,8 @@ class FilesView(
         // Six buttons leave little room on a small screen: smaller letters, never half a word.
         gravity = Gravity.CENTER_VERTICAL
         maxLines = 1
-        setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP)
+        if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, TypedValue.COMPLEX_UNIT_SP)
+        else textSize = 12f
     }
     private fun barAction(icon: Int, label: Int, run: () -> Unit): View =
         context.iconButton(icon, context.getString(label)) { run() }

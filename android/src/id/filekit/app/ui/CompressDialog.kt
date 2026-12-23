@@ -23,6 +23,7 @@ import id.filekit.app.core.compress.ImageCompression
 import id.filekit.app.core.compress.ImageSettings
 import id.filekit.app.core.compress.Level
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.media.MediaOps
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -46,6 +47,7 @@ class CompressDialog(
         when (kinds.values.distinct().singleOrNull()) {
             Part.IMAGE -> show(usable.map { it to registry.formatOf(it)!!.id }, skipped)
             Part.PDF -> PdfCompressDialog(activity, onCompress).start(usable, skipped)
+            Part.VIDEO -> if (MediaOps.CAN_MAKE_VIDEO) showMixed(kinds, skipped) else toast(activity.getString(R.string.video_needs_android))
             else -> if (usable.isEmpty()) toast(activity.getString(R.string.compress_none)) else showMixed(kinds, skipped)
         }
     }
@@ -74,6 +76,7 @@ class CompressDialog(
         body.addView(ctx.sectionLabel(ctx.getString(R.string.compress_level)))
         body.addView(qualityCards(ctx, listOf(R.string.compress_high_hint, R.string.compress_medium_hint, R.string.compress_low_hint)) { level = it }.first)
         if (kinds.values.any { it == Part.AUDIO || it == Part.VIDEO }) body.addView(muted(ctx.getString(R.string.compress_media_note), top = 0))
+        if (Part.VIDEO in kinds.values && !MediaOps.CAN_MAKE_VIDEO) body.addView(muted(ctx.getString(R.string.video_needs_android), top = 0))
 
         val strip = switch(ctx.getString(R.string.image_strip), true)
         val documents = kinds.values.any { it == Part.IMAGE || it == Part.PDF }

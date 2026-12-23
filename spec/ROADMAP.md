@@ -114,6 +114,7 @@ tools come to both platforms together:
 | `v1.21.0` | Android plugins for 32-bit phones (`armeabi-v7a`); the Media plugin is built in CI too | #117 |
 | `v1.22.0` | look at pictures and play audio and video: Viewer plugin on Android, built into desktop ([VIEWER.md](VIEWER.md)) | #120 |
 | `v1.23.0` | send and receive files between devices on the same network, encrypted: Transfer plugin on Android, built into desktop ([TRANSFER.md](TRANSFER.md)) | #119 |
+| `v1.24.0` | Android 5 to 7; what needs a newer Android says so | #129 |
 
 ## Out of scope
 

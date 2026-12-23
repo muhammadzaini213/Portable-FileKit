@@ -35,7 +35,7 @@ class CameraBox(
      */
     private val onFrame: ((grey: ByteArray, width: Int, height: Int) -> Unit)? = null,
 ) {
-    private val manager = context.getSystemService(CameraManager::class.java)
+    private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val main = Handler(Looper.getMainLooper())
     private var thread: HandlerThread? = null
     private var handler: Handler? = null

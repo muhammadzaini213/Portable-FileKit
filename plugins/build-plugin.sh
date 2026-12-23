@@ -25,7 +25,8 @@ VERSION_FULL="$(tr -d '[:space:]' < VERSION)"
 [[ "$VERSION_FULL" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]] || { echo "error: bad VERSION '$VERSION_FULL'" >&2; exit 1; }
 VERSION_NAME="${BASH_REMATCH[1]}"
 VERSION_CODE="${BASH_REMATCH[2]}"
-MIN_SDK=26
+# The native code of Media and OCR is built for Android 8.0 (native/*.sh, API=26); spec/formats.json says so too.
+case "$NAME" in media|ocr) MIN_SDK=26 ;; *) MIN_SDK=21 ;; esac
 TARGET_SDK=34
 JVM_TARGET=11
 

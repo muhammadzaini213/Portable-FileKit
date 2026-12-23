@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -35,6 +36,7 @@ import id.filekit.app.core.scan.ScanTask
 import id.filekit.app.ui.BaseActivity
 import id.filekit.app.ui.CameraBox
 import id.filekit.app.ui.CornerView
+import id.filekit.app.ui.allowed
 import id.filekit.app.ui.chipGroup
 import id.filekit.app.ui.color
 import id.filekit.app.ui.dp
@@ -76,8 +78,8 @@ class ScanActivity : BaseActivity() {
         folder = intent.getStringExtra(EXTRA_FOLDER)?.let(::File) ?: pictures.firstOrNull()?.parentFile ?: filesDir
         name = if (fromCamera) DocScan.cameraName(Calendar.getInstance()) else DocScan.picturesName(pictures.first())
         if (!fromCamera) return nextFromPictures()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) showCamera()
-        else requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
+        if (allowed(Manifest.permission.CAMERA)) showCamera()
+        else if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(Manifest.permission.CAMERA), REQUEST_CAMERA)
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
@@ -97,7 +99,7 @@ class ScanActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (onCamera && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) camera?.start()
+        if (onCamera && allowed(Manifest.permission.CAMERA)) camera?.start()
     }
 
     override fun onDestroy() {

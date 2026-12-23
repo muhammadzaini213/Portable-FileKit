@@ -20,6 +20,7 @@ private fun archiveError(source: File, e: Throwable): JobError? = when (e) {
     is ArchiveUnsafe -> JobError(source.name, "archive_unsafe", e.why)
     is ArchiveBomb -> JobError(source.name, "archive_bomb")
     is ArchiveTooLarge, is OutOfMemoryError -> JobError(source.name, "too_large")
+    is ArchiveNeedsAndroid -> JobError(source.name, "archive_needs_android")
     is ArchiveUnreadable -> JobError(source.name, "archive_unreadable", e.message.orEmpty())
     else -> null
 }

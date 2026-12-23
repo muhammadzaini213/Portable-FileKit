@@ -484,7 +484,7 @@
     <string name="job_error_not_audio">not an audio file</string>
     <string name="job_error_not_video">not a video file</string>
     <string name="job_error_media_no_audio">this file has no audio track</string>
-    <string name="job_error_media_unsupported">this device cannot process this format (codec missing or cannot start)</string>
+    <string name="job_error_media_unsupported">this device cannot process this format or size (codec missing or cannot start)</string>
     <string name="job_error_media_unreadable">this media file could not be opened (damaged, or not supported)</string>
     <string name="audio_pick">Select audio files in Files, then tap ⋮ › Audio.</string>
     <string name="video_pick">Select video files in Files, then tap ⋮ › Video.</string>
@@ -1135,4 +1135,10 @@
         <item quantity="one">%1$d file could not be transferred whole and was left out.</item>
         <item quantity="other">%1$d files could not be transferred whole and were left out.</item>
     </plurals>
+
+    <!-- Android 5 to 7 -->
+    <string name="convert_needs_android">needs Android %1$s</string>
+    <string name="needs_android">Needs Android %1$s or newer.</string>
+    <string name="video_needs_android">Making a video needs Android 8.0 or newer. Taking the sound or pictures out of one works here.</string>
+    <string name="archive_needs_android">7Z, TAR, GZ and BZ2 need Android 8.0 or newer. ZIP works here.</string>
 </resources>

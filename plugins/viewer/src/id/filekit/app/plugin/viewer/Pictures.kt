@@ -15,14 +15,16 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /** Reads pictures with Android's own decoders, made smaller when they are larger than needed. */
 object Pictures {
 
     /** The longest side that is kept: enough to zoom in, without filling the memory of a small phone. */
     private fun limit(context: Context): Int {
-        val manager = context.getSystemService(ActivityManager::class.java)
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         return if (manager.isLowRamDevice || manager.memoryClass <= 128) 2048 else 4096
     }
 
@@ -44,7 +46,7 @@ object Pictures {
             }
         }
 
-    /** Android 8: no ImageDecoder, so size, turning and moving GIFs are done here. */
+    /** Before Android 9: no ImageDecoder, so size, turning and moving GIFs are done here. */
     private fun old(context: Context, uri: Uri, limit: Int): Drawable {
         fun open() = context.contentResolver.openInputStream(uri) ?: throw IOException("no stream")
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -63,9 +65,21 @@ object Pictures {
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = open().use { BitmapFactory.decodeStream(it, null, options) } ?: throw IOException("unreadable")
         val orientation = runCatching {
-            open().use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+            exif(context, ::open).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
         return BitmapDrawable(context.resources, upright(bitmap, orientation))
+    }
+
+    /** Before Android 7 only a file with a name can be asked, so it gets a copy. */
+    private fun exif(context: Context, open: () -> InputStream): ExifInterface {
+        if (Build.VERSION.SDK_INT >= 24) return open().use { ExifInterface(it) }
+        val copy = File.createTempFile("exif", null, context.cacheDir)
+        try {
+            open().use { from -> copy.outputStream().use { from.copyTo(it) } }
+            return ExifInterface(copy.path)
+        } finally {
+            copy.delete()
+        }
     }
 
     private fun upright(bitmap: Bitmap, orientation: Int): Bitmap {
@@ -84,7 +98,7 @@ object Pictures {
     }
 }
 
-/** A moving GIF on Android 8. It can only be drawn without the graphics chip. */
+/** A moving GIF before Android 9. It can only be drawn without the graphics chip. */
 @Suppress("DEPRECATION")
 class MovingPicture(private val movie: android.graphics.Movie) : Drawable() {
     private val start = SystemClock.uptimeMillis()

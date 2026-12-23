@@ -140,7 +140,7 @@ class PdfDoc(val file: File, password: String? = null) {
                 lx.skipWs()
                 val kind = if (lx.pos < text.length) text[lx.pos] else 'f'
                 lx.pos++
-                if (kind == 'n' && off > 0) spots.putIfAbsent(start + i, Spot.At(off))
+                if (kind == 'n' && off > 0) spots.getOrPut(start + i) { Spot.At(off) }
             }
         }
     }
@@ -167,8 +167,8 @@ class PdfDoc(val file: File, password: String? = null) {
                 pos += row
                 val id = start + i
                 when (f1.toInt()) {
-                    1 -> if (f2 > 0) spots.putIfAbsent(id, Spot.At(f2.toInt()))
-                    2 -> spots.putIfAbsent(id, Spot.InStream(f2.toInt(), f3.toInt()))
+                    1 -> if (f2 > 0) spots.getOrPut(id) { Spot.At(f2.toInt()) }
+                    2 -> spots.getOrPut(id) { Spot.InStream(f2.toInt(), f3.toInt()) }
                 }
             }
             pair += 2

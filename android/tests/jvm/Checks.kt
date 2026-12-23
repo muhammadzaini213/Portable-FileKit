@@ -427,6 +427,9 @@ private fun folders() {
         link("folder/photo.jpg", File(root, "photo.jpg"))
         val found = FolderFiles.find(listOf(folder, link("link", folder)), true)
         same(found.files.size to found.links, 1 to 2)
+        // Before Android 8 the real path has to tell, also inside a folder that is reached by a link.
+        for (f in listOf("folder", "photo.jpg", "folder/own.jpg", "link/own.jpg", "missing").map { File(root, it) }) same(id.filekit.app.core.Links.byPath(f), false)
+        for (f in listOf("link", "folder/loop", "folder/photo.jpg", "link/loop").map { File(root, it) }) same(id.filekit.app.core.Links.byPath(f), true)
     }
     check("a thousand files deep down") {
         for (i in 0 until 20) for (n in 0 until 50) make((0..i).joinToString("/") + "/$n.jpg")

@@ -1,9 +1,12 @@
 package id.filekit.app.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Process
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageButton
@@ -14,7 +17,20 @@ import id.filekit.app.R
 /** Small helpers so screens built in code share one look (dark-gold tokens). */
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-fun Context.color(id: Int): Int = getColor(id)
+@Suppress("DEPRECATION")
+fun Context.color(id: Int): Int = if (Build.VERSION.SDK_INT >= 23) getColor(id) else resources.getColor(id)
+
+/** Before Android 6 every permission is given with the install. */
+fun Context.allowed(permission: String): Boolean =
+    checkPermission(permission, Process.myPid(), Process.myUid()) == PackageManager.PERMISSION_GRANTED
+
+/** The number people know an Android version by, for "needs Android 8.0 or newer". */
+fun androidName(api: Int): String = if (api == 26) "8.0" else "API $api"
+
+/** Shows a touch on a row; Android 5 cannot draw it over what is in the row. */
+fun View.showTouch() {
+    if (Build.VERSION.SDK_INT >= 23) foreground = context.getDrawable(android.R.drawable.list_selector_background)
+}
 
 /** Rounded card background: panel fill, 1dp border, 16dp corners. */
 fun Context.cardBackground(fill: Int = color(R.color.panel)): GradientDrawable =

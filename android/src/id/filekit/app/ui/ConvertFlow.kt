@@ -4,9 +4,11 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.widget.Toast
 import id.filekit.app.R
+import id.filekit.app.core.archive.ArchiveOps
 import id.filekit.app.core.convert.Format
 import id.filekit.app.core.convert.Planner
 import id.filekit.app.core.convert.Registry
+import id.filekit.app.core.media.MediaOps
 import id.filekit.app.core.convert.Route
 import id.filekit.app.core.plugins.Plugins
 import java.io.File
@@ -65,13 +67,19 @@ class ConvertFlow(
         if (targets.isEmpty()) {
             val kinds = KINDS.map { (title, fits) -> title to sources.filterValues(fits) }
                 .filter { (_, some) -> some.isNotEmpty() && Planner(registry).commonTargets(some.values.toList()).isNotEmpty() }
-            if (kinds.isEmpty()) return toast(activity.getString(R.string.convert_none))
+            if (kinds.isEmpty()) {
+                val old = sources.values.any { f -> ArchiveOps.formatOf(f.id)?.let { !ArchiveOps.canUse(it) } == true }
+                val video = !MediaOps.CAN_MAKE_VIDEO && sources.values.any { it.kind == "video" }
+                return toast(activity.getString(if (old) R.string.archive_needs_android else if (video) R.string.video_needs_android else R.string.convert_none))
+            }
             return chooseKind(kinds.map { (title, some) -> title to some.keys.toList() })
         }
 
         val labels = targets.map { (format, routes) ->
             val locked = routes.flatMap { it.lockedBy(registry) }.distinct()
             when {
+                locked.any { registry.plugins[it]?.fits == false } ->
+                    "${format.name}  ·  " + activity.getString(R.string.convert_needs_android, androidName(registry.plugins.getValue(locked.first()).minApi))
                 locked.isNotEmpty() -> "${format.name}  ·  " + activity.getString(R.string.convert_locked, pluginName(locked.first()))
                 routes.any { it.lossy } -> "${format.name}  ·  " + activity.getString(R.string.convert_lossy_tag)
                 else -> format.name
@@ -84,7 +92,7 @@ class ConvertFlow(
                 val (format, routes) = targets[which]
                 val locked = routes.flatMap { it.lockedBy(registry) }.distinct()
                 if (locked.isNotEmpty()) {
-                    if (registry.plugins[locked.first()]?.released == true) pending = Pending(sources, format.id)
+                    if (registry.plugins[locked.first()]?.let { it.released && it.fits } == true) pending = Pending(sources, format.id)
                     PluginSheet(activity).show(locked.first())
                 } else {
                     // Files already in the target format are left alone.

@@ -122,7 +122,7 @@ class TransferPluginService : Service() {
      * hotspot, where a plain socket works.
      */
     private fun socketFor(host: InetAddress): Socket {
-        val manager = getSystemService(ConnectivityManager::class.java)
+        val manager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         @Suppress("DEPRECATION")
         val network = manager.allNetworks.firstOrNull { network ->
             val can = manager.getNetworkCapabilities(network) ?: return@firstOrNull false

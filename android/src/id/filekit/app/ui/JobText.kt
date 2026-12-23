@@ -142,6 +142,8 @@ object JobText {
             "archive_password" -> context.getString(R.string.job_error_archive_password)
             "archive_unsafe" -> context.getString(R.string.job_error_archive_unsafe, error.detail)
             "archive_bomb" -> context.getString(R.string.job_error_archive_bomb)
+            "archive_needs_android" -> context.getString(R.string.archive_needs_android)
+            "video_needs_android" -> context.getString(R.string.video_needs_android)
             "archive_unreadable" -> context.getString(R.string.job_error_archive_unreadable)
             "not_audio" -> context.getString(R.string.job_error_not_audio)
             "not_video" -> context.getString(R.string.job_error_not_video)

@@ -87,6 +87,9 @@ jobs:
           "$GITHUB_WORKSPACE"/.github/apt-install.sh --no-install-recommends zbar-tools librsvg2-bin poppler-utils
       - name: Checks without a phone
         run: android/tests/jvm/run.sh
+      - &api
+        name: Nothing calls an Android that is newer than the oldest one allowed
+        run: python3 android/tests/api/check.py "$ANDROID_HOME" android/build/FileKit-debug.apk $(ls plugins/*/build/FileKit-*.apk 2> /dev/null)
       - name: The APK has the release certificate
         if: github.event_name != 'pull_request'
         run: |
@@ -263,6 +266,7 @@ jobs:
         run: |
           android/build.sh # also makes the throwaway key on pull requests
           plugins/build-plugin.sh plugins/viewer
+      - *api
       - name: Only FileKit can open the plugin, and it asks for no permission
         run: |
           apk=plugins/viewer/build/FileKit-Viewer.apk
@@ -319,6 +323,7 @@ jobs:
         run: |
           android/build.sh # also makes the throwaway key on pull requests
           plugins/build-plugin.sh plugins/transfer
+      - *api
       - name: Only FileKit can use the plugin, and it asks for the network and nothing else
         run: |
           apk=plugins/transfer/build/FileKit-Transfer.apk

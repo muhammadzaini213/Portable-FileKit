@@ -29,11 +29,13 @@ class JobService : Service() {
     override fun onCreate() {
         super.onCreate()
         JobEngine.init(this)
-        notifications = getSystemService(NotificationManager::class.java)
-        val texts = BaseActivity.wrap(this)
-        notifications.createNotificationChannel(
-            NotificationChannel(CHANNEL, texts.getString(R.string.jobs), NotificationManager.IMPORTANCE_LOW),
-        )
+        notifications = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            val texts = BaseActivity.wrap(this)
+            notifications.createNotificationChannel(
+                NotificationChannel(CHANNEL, texts.getString(R.string.jobs), NotificationManager.IMPORTANCE_LOW),
+            )
+        }
         JobEngine.addListener(listener)
     }
 
@@ -60,14 +62,21 @@ class JobService : Service() {
     }
 
     private fun stopSelfNow() {
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        @Suppress("DEPRECATION")
+        stopForeground(true)
         stopSelf()
     }
+
+    /** Channels came with Android 8; before that a notification has a priority of its own. */
+    @Suppress("DEPRECATION")
+    private fun builder(): Notification.Builder =
+        if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
+        else Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
 
     private fun buildProgress(): Notification {
         val texts = BaseActivity.wrap(this)
         val job = JobEngine.snapshot().firstOrNull()
-        val builder = Notification.Builder(this, CHANNEL)
+        val builder = builder()
             .setSmallIcon(R.drawable.ic_tool_convert)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -83,7 +92,7 @@ class JobService : Service() {
             )
             .setProgress(100, percent, progress == null)
             .addAction(
-                Notification.Action.Builder(null, texts.getString(R.string.cancel_job), cancelIntent(job.record.id)).build(),
+                @Suppress("DEPRECATION") Notification.Action.Builder(0, texts.getString(R.string.cancel_job), cancelIntent(job.record.id)).build(),
             )
         return builder.build()
     }
@@ -94,7 +103,7 @@ class JobService : Service() {
         val text = JobText.summary(texts, record)
         notifications.notify(
             record.id.hashCode(),
-            Notification.Builder(this, CHANNEL)
+            builder()
                 .setSmallIcon(R.drawable.ic_tool_convert)
                 .setContentTitle(JobText.title(texts, record))
                 .setContentText(text.substringBefore('\n'))

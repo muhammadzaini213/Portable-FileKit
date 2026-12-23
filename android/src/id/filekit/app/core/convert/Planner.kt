@@ -22,7 +22,7 @@ class Planner(private val registry: Registry) {
     fun routesFrom(from: Format): List<Route> {
         val dist = hashMapOf(from.id to 0)
         val via = hashMapOf<String, Edge>()
-        val queue = PriorityQueue<Pair<String, Int>>(compareBy { it.second })
+        val queue = PriorityQueue<Pair<String, Int>>(11, compareBy { it.second }) // 11: the constructor without it is from Android 7
         queue += from.id to 0
         while (queue.isNotEmpty()) {
             val (node, d) = queue.poll()!!

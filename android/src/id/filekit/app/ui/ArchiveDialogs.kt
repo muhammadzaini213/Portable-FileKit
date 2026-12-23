@@ -59,6 +59,7 @@ class ArchiveCreateDialog(
             password.visibility = if (canEncrypt) View.VISIBLE else View.GONE
             passwordNote.visibility = if (canEncrypt) View.VISIBLE else View.GONE
         })
+        if (!ArchiveOps.canUse(ArchiveOps.Format.SEVEN_Z)) body.addView(arcMuted(ctx, ctx.getString(R.string.archive_needs_android)))
         body.addView(ctx.sectionLabel(ctx.getString(R.string.archive_level)))
         body.addView(ctx.chipGroup(listOf(
             ctx.getString(R.string.archive_fastest),
@@ -94,6 +95,8 @@ class ExtractArchiveDialog(
         val archives = files.filter { f ->
             f.isFile && registry.formatOf(f)?.let { it.kind == "archive" && ArchiveOps.formatOf(it.id) != null } == true
         }
+        val usable = archives.filter { ArchiveOps.canUse(ArchiveOps.formatOf(registry.formatOf(it)!!.id)!!) }
+        if (archives.isNotEmpty() && usable.isEmpty()) return arcToast(activity, activity.getString(R.string.archive_needs_android))
         val skipped = files.size - archives.size
         if (archives.isEmpty()) return arcToast(activity, activity.getString(R.string.archive_extract_none))
         val ctx = activity
