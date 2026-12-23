@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 from labels import fill, load
@@ -323,8 +324,10 @@ def viewer():
     folder(); tap("monument-valley.jpg"); time.sleep(3); shot("viewer_picture")
     folder(); sh("logcat -c"); tap("valley-walk.mp4"); time.sleep(4); shot("viewer_video")
     if any("be played here" in t for t, _ in nodes()):
-        lines = [x for x in sh("logcat -d -v brief").splitlines() if re.search(r"player|omx|codec|extractor|media|viewer", x, re.I)]
-        print("FAILED viewer: the film does not play\n" + "\n".join(lines[-60:]), flush=True)
+        lines = [x for x in sh("logcat -d -v brief").splitlines() if re.search(r"mediaserver|player|omx|codec|extractor|media|viewer", x, re.I)]
+        # The media service of the Android 5 emulator itself crashes on films (>>> /system/bin/mediaserver <<<).
+        known = API < 26 and any("mediaserver <<<" in x for x in lines)
+        print("no film on this emulator" if known else "FAILED viewer: the film does not play\n" + "\n".join(lines[-60:]), flush=True)
     folder(); tap("voice-note.wav"); time.sleep(3); shot("viewer_audio")
 
 
@@ -375,23 +378,51 @@ def said(text):
         raise LookupError(f"text {text}")
 
 
-def old_android():
-    """Android 5 to 7: jobs that take another way there, and what says that it needs a newer Android."""
-    needs = fill(L["needs_android"], "8.0")
+def password(text):
+    """The dump of Android 5 leaves password fields out, but the only field of a dialog has the cursor."""
+    write(text) if API < 26 else fill_in(L["archive_password"], text)
+
+
+# Android 5 to 7: jobs that take another way there, and what says that it needs a newer Android.
+def old_zip():
     pick("budget.pdf", "trip-report.pdf", menu="archive_menu"); said(L["archive_needs_android"]); shot("old_archive")
-    fill_in(L["archive_password"], "secret"); tap(L["archive_create"]); made("budget (archive).zip")
-    pick("budget (archive).zip", menu="tool_extract"); fill_in(L["archive_password"], "secret")
-    tap(L["tool_extract"], last=True); made("budget (archive)/trip-report.pdf")
-    pick("documents.zip", menu="tool_extract"); tap(L["tool_extract"], last=True); made("documents")
+    password("secret"); shot("old_password"); tap(L["archive_create"]); made("budget (archive).zip")
+    with tempfile.TemporaryDirectory() as there:
+        adb("pull", f"{DIR}/budget (archive).zip", there + "/a.zip")
+        if not all(e.flag_bits & 1 for e in zipfile.ZipFile(there + "/a.zip").infolist()):
+            raise LookupError("password in the ZIP")
+    pick("budget (archive).zip", menu="tool_extract"); password("secret"); tap(L["tool_extract"], last=True)
+    made("budget (archive)/trip-report.pdf")
+
+
+def old_unzip():
+    pick("documents.zip", menu="tool_extract"); tap(L["tool_extract"], last=True); made("documents/budget.pdf")
+
+
+def old_picture():
     pick("clouds.jpg"); tap(L["convert"]); tap("WebP", prefix=True); tap(L["convert"], last=True); made("clouds (converted).webp")
+
+
+def old_locked():
     pick("voice-note.wav"); tap(L["convert"]); shot("old_convert")
-    tap("MP3", prefix=True); said(needs); shot("old_plugin")
+    tap("MP3", prefix=True); said(fill(L["needs_android"], "8.0")); shot("old_plugin")
+
+
+def old_audio():
     pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
-    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True); time.sleep(25)
-    print(sh(f"ls -l {DIR}"), flush=True)
+
+
+def old_video():
+    before = sh(f"ls {DIR}").split("\n")
+    pick("valley-walk.mp4", menu="tool_video"); tap(L["convert"], last=True)
+    for _ in range(90):
+        time.sleep(2)
+        if new := [x.strip() for x in sh(f"ls {DIR}").split("\n") if x not in before]:
+            made(new[0]); break
     start(); tap(L["history"]); shot("old_history")
-    if any(t == L["state_failed"] for t, _ in nodes()):
-        raise LookupError("a job failed")
+    said(L["state_done"])
+    if any(plain(L["state_failed"]) in plain(t) for t, _ in nodes()):
+        raise LookupError("only good jobs")
 
 
 def locked():
@@ -404,7 +435,7 @@ SCENES = [settings, home, files, select, convert, compress, images, images_to_pd
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
           redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_android] + [s for s in SCENES if s != ocr]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_video] + [s for s in SCENES if s != ocr]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
