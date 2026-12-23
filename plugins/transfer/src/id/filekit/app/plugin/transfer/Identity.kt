@@ -75,7 +75,7 @@ class Identity {
         fun guestContext(fingerprint: ByteArray): SSLContext =
             SSLContext.getInstance("TLS").apply { init(null, arrayOf(Pinned(fingerprint)), SecureRandom()) }
 
-        /** Only TLS 1.3, or 1.2 with a fresh key exchange: Android 8 and 9 have no 1.3. */
+        /** Only TLS 1.3, or 1.2 with a fresh key exchange: Android 9 and older have no 1.3. */
         fun strict(socket: SSLSocket) {
             val only = System.getProperty("filekit.tls") // a check of 1.2 where both know 1.3
             socket.enabledProtocols = socket.supportedProtocols

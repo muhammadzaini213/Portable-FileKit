@@ -348,7 +348,7 @@ def old_android():
     pick("clouds.jpg"); tap(L["convert"]); tap("WebP", prefix=True); tap(L["convert"], last=True); made("clouds (converted).webp")
     pick("voice-note.wav"); tap(L["convert"]); shot("old_convert")
     tap("MP3", prefix=True); said(needs); shot("old_plugin")
-    pick("voice-note.wav"); tap(L["convert"]); tap("M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
+    pick("voice-note.wav"); tap(L["convert"]); tap("AAC / M4A", prefix=True); tap(L["convert"], last=True); made("voice-note (converted).m4a")
     pick("valley-walk.mp4", menu="tool_video"); tap(L["compress"], last=True); time.sleep(20)
     start(); tap(L["history"]); shot("old_history")
     if any(t == L["state_failed"] for t, _ in nodes()):

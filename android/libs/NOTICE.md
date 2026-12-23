@@ -13,7 +13,8 @@ need no Gradle or Maven at build time. They are dexed into the APK by `android/b
 | `zip4j-2.11.5.jar` | Zip4j | 2.11.5 | Apache-2.0 | https://github.com/srikanth-lingala/zip4j |
 | `zxing-core-3.5.3.jar` | ZXing ("Zebra Crossing") core | 3.5.3 | Apache-2.0 | https://github.com/zxing/zxing |
 
-All six are compiled for Java 8 or older, so they run on Android 8.0 (API 26) and up.
+All six are compiled for Java 8 or older. Zip4j, XZ and ZXing run on Android 5.0 (API 21) and up as FileKit
+uses them; Commons Compress needs `java.nio.file`, so FileKit calls it only from Android 8.0 (API 26).
 They use no networking. Only the archive code in `core/archive/` calls the first five;
 ZXing is called only from `core/codes/Codes.kt` (making and reading QR codes and barcodes).
 `zxing-core-3.5.3.jar` is the Maven Central file `com.google.zxing:core:3.5.3`

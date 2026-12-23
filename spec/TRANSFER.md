@@ -54,7 +54,7 @@ and scanning one does not put it in the history of codes.
 
 1. The host makes a P-256 key and a self-signed certificate **for this session**, in memory only.
 2. The guest connects to the addresses in the code in turn; only private and link-local ones.
-3. TLS 1.3, or 1.2 with ECDHE and an AEAD cipher (Android 8 and 9 have no 1.3). The guest trusts exactly the
+3. TLS 1.3, or 1.2 with ECDHE and an AEAD cipher (Android 9 and older have no 1.3). The guest trusts exactly the
    certificate whose fingerprint is in the code, and checks that the host holds its key.
 4. The guest sends `FKT1` and the secret. The host compares in constant time and answers `0`, or `1` for no.
 5. The host closes its port. Exactly one guest gets in.
