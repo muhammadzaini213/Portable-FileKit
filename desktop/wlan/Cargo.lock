@@ -111,7 +111,7 @@ dependencies = [
 
 [[package]]
 name = "filekit-wlan"
-version = "1.23.0"
+version = "1.23.1"
 dependencies = [
  "getrandom 0.4.4",
  "rcgen",

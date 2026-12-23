@@ -148,11 +148,16 @@ class CreateCodeDialog(
         }
 
         refresh = {
-            fields.removeAllViews()
-            when {
-                many.isChecked -> { fields.addView(list); fields.addView(csv) }
-                format.bars -> fields.addView(number.apply { this.hint = activity.getString(if (format == CodeFormat.CODE128 || format == CodeFormat.CODE39) R.string.codes_text else R.string.codes_number) })
-                else -> groups.getValue(kind).forEach(fields::addView)
+            number.hint = activity.getString(if (format == CodeFormat.CODE128 || format == CodeFormat.CODE39) R.string.codes_text else R.string.codes_number)
+            val wanted = when {
+                many.isChecked -> listOf(list, csv)
+                format.bars -> listOf(number)
+                else -> groups.getValue(kind)
+            }
+            // Only when they change: a field that is taken out while somebody types loses the keyboard.
+            if (wanted != List(fields.childCount, fields::getChildAt)) {
+                fields.removeAllViews()
+                wanted.forEach(fields::addView)
             }
             kindChips.visibility = if (format.bars || many.isChecked) View.GONE else View.VISIBLE
             eccLabel.visibility = if (format.bars) View.GONE else View.VISIBLE
