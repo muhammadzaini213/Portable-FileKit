@@ -39,6 +39,7 @@
     <application
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher_round"
         android:theme="@style/Theme.FileKit"
         android:requestLegacyExternalStorage="true"
         android:allowBackup="false">

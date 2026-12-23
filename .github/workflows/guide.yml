@@ -92,7 +92,7 @@ jobs:
           # The oldest Android that FileKit runs on.
           - { name: "Android 5", lang: en, api: 21, image: "android-21;default" }
           # The oldest that makes videos: only that is tried there.
-          - { name: "Android 8, videos", lang: en, api: 26, image: "android-26;default", only: make_webm make_slideshow make_small make_video cancel }
+          - { name: "Android 8, videos", lang: en, api: 26, image: "android-26;default", only: make_webm make_slideshow make_small make_video cancel launcher }
     env:
       IMAGE: system-images;${{ matrix.image }};x86_64
       API: ${{ matrix.api }}

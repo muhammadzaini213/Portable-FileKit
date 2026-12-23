@@ -390,6 +390,12 @@ def cancel():
     print("cancelled" if state == "cancelled" else f"FAILED cancel: {state}", flush=True)
 
 
+def launcher():
+    """The icon as the launcher cuts it, on the home screen's list of all apps."""
+    sh("input keyevent HOME"); time.sleep(2); sh("input swipe 540 1900 540 500 300"); time.sleep(2); shot("launcher")
+    said("FileKit")
+
+
 def permission():
     """Run by name, after: adb shell appops set id.filekit.app MANAGE_EXTERNAL_STORAGE deny"""
     start(); shot("permission")
@@ -538,9 +544,9 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher]
 if API < 26:  # OCR and Media cannot be installed there
-    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel)]
+    SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel, launcher)]
 
 # clean status bar
 sh("settings put global sysui_demo_allowed 1")
