@@ -112,6 +112,12 @@ def tile(label):
 
 def hold(label):
     x, y = pos(label)
+    for _ in range(4):
+        if y < 1900:
+            break
+        sh("input swipe 540 1600 540 1200 500")  # the last row may lie under the bars at the bottom
+        time.sleep(0.8)
+        x, y = pos(label)
     sh(f"input swipe {x} {y} {x} {y} 900")
     time.sleep(0.6)
 
@@ -152,7 +158,7 @@ def pick(*files, menu=None, again=True):
         tap(L["more"], fixed=True)
         try:
             tap(L[menu])
-        except LookupError:  # a slow emulator can miss the long press
+        except LookupError:  # a slow emulator can miss a long press
             if not again:
                 raise
             return pick(*files, menu=menu, again=False)
