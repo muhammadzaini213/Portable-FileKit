@@ -269,6 +269,7 @@ class FilesView(
                 if (registry.installed[Viewer.PLUGIN]?.compatible == true) menu.add(0, 40, 2, R.string.open_with)
                 else menu.add(0, 41, 2, R.string.view_in_filekit)
             }
+            if (single != null && pdfCount == 1) menu.add(0, 40, 2, R.string.open_with)
             menu.add(0, 2, 3, R.string.rename)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {

@@ -2,6 +2,7 @@ package id.filekit.app.plugin.viewer
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -245,7 +246,9 @@ class ViewerActivity : Activity(), Player.Events {
             .setDataAndType(uri, contentResolver.getType(uri) ?: "${item.kind}/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
-            startActivity(Intent.createChooser(view, ui.getString(R.string.open_with)))
+            startActivity(Intent.createChooser(view, ui.getString(R.string.open_with))
+                // FileKit would only come back here.
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName("id.filekit.app", "id.filekit.app.OpenActivity"))))
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, ui.getString(R.string.no_app), Toast.LENGTH_LONG).show()
         }

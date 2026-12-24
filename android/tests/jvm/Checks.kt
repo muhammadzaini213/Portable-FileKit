@@ -1,4 +1,6 @@
 import id.filekit.plugin.eachLineUntilClosed
+import id.filekit.app.core.books.Book
+import id.filekit.app.core.books.Books
 import id.filekit.app.core.viewer.Viewer
 import id.filekit.app.core.transfer.Incoming
 import id.filekit.app.core.transfer.Item
@@ -1112,7 +1114,69 @@ private fun transfer() {
     dir.deleteRecursively()
 }
 
+fun books() {
+    val dir = java.nio.file.Files.createTempDirectory("books").toFile()
+    val books = Books(java.io.File(dir, "data"))
+    val phone = java.io.File(dir, "phone").apply { mkdirs() }
+    fun pdf(name: String, fill: Int, size: Int = 300_000) = java.io.File(phone, name).apply { parentFile.mkdirs(); writeBytes(ByteArray(size) { (it * fill).toByte() }) }
+    check("books: known by their content, not their name") {
+        val a = pdf("a.pdf", 3)
+        val id = Books.idOf(a)
+        same(Books.idOf(a.copyTo(java.io.File(phone, "copy.pdf"))), id)
+        same(Books.idOf(pdf("b.pdf", 5)) == id, false)
+        same(Books.idOf(pdf("c.pdf", 3, 300_001)) == id, false)
+        for (size in listOf(0, 1, 64 * 1024, 64 * 1024 + 1, 128 * 1024)) same(Books.idOf(pdf("s.pdf", 3, size)).substringBefore('-'), "$size")
+        val end = pdf("d.pdf", 3).apply { java.io.RandomAccessFile(this, "rw").use { it.seek(299_999); it.write(99) } }
+        same(Books.idOf(end) == id, false)
+    }
+    check("books: the last page is kept, the newest book is first") {
+        books.save(Book("9-x", "/s/Ä b%20 (1)\n+.PDF", 86, 240, 1))
+        books.save(Book("8-y", "/s/other.pdf", 0, 3, 2))
+        books.save(Book("9-x", "/s/Ä b%20 (1)\n+.PDF", 87, 240, 3))
+        val again = Books(java.io.File(dir, "data")).list()
+        same(again.map { it.id to it.page }, listOf("9-x" to 87, "8-y" to 0))
+        same(again[0].title, "Ä b%20 (1)\n+")
+        same(again[0].size, 9L)
+    }
+    check("books: where to go on") {
+        same(books.pageOf("9-x", java.io.File("/moved.pdf"), 240), 87)
+        same(books.pageOf("9-x", java.io.File("/moved.pdf"), 50), 49)
+        same(books.pageOf("7-new", java.io.File("/s/other.pdf"), 3), 0)
+        books.save(Book("8-y", "/s/other.pdf", 2, 3, 4))
+        same(books.pageOf("7-changed", java.io.File("/s/other.pdf"), 3), 2)
+        same(books.pageOf("7-another", java.io.File("/s/other.pdf"), 4), 0)
+        same(books.pageOf("7-new", java.io.File("/new.pdf"), 4), 0)
+    }
+    check("books: a spoiled line costs one book, not the list") {
+        java.io.File(dir, "data/books.txt").appendText("9-z x 3 4 a\nhalf a li\n5-q 1 2 3 %zz\n6-ok 1 2 3 %2Fq.pdf\n")
+        same(books.list().map { it.id }, listOf("8-y", "9-x", "6-ok"))
+        books.remove("8-y")
+        same(books.list().map { it.id }, listOf("9-x", "6-ok"))
+    }
+    check("books: found again after a move") {
+        val old = pdf("gone.pdf", 7)
+        val book = Book(Books.idOf(old), old.path, 1, 9, 0)
+        val new = java.io.File(phone, "Books/New name.PDF").apply { parentFile.mkdirs() }
+        old.renameTo(new)
+        pdf("same size.pdf", 11)
+        same(Books.find(phone, book), new)
+        new.renameTo(java.io.File(phone, ".hidden").apply { mkdirs() }.resolve("x.pdf"))
+        same(Books.find(phone, book), null)
+    }
+    check("books: nothing stays after clearing") {
+        books.cover("9-x").apply { parentFile.mkdirs(); writeText("x") }
+        books.clear()
+        same(books.list().size to books.cover("9-x").exists(), 0 to false)
+    }
+    check("open with: what FileKit is offered for") {
+        same(listOf("application/pdf", "image/heic", "audio/mpeg", "video/mp4", "text/plain", "application/zip").map(Viewer::kindOfMime),
+            listOf("pdf", "image", "audio", "video", null, null))
+    }
+    dir.deleteRecursively()
+}
+
 fun main() {
+    books()
     transfer()
     renames()
     together()

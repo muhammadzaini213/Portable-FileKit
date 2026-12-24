@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -13,7 +14,9 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.Toast
 import id.filekit.app.FilesProvider
+import id.filekit.app.OpenActivity
 import id.filekit.app.R
+import id.filekit.app.ReaderActivity
 import id.filekit.app.core.FileOps
 import id.filekit.app.core.OpError
 import id.filekit.app.core.Trash
@@ -25,9 +28,10 @@ class FileActions(private val activity: Activity) {
 
     val trash = Trash(Environment.getExternalStorageDirectory())
 
-    /** Pictures, audio and video open in the Viewer plugin if it is there; everything else in another app. */
+    /** PDFs open in the reader, pictures, audio and video in the Viewer plugin if it is there, everything else in another app. */
     fun open(file: File, folder: List<File>) {
-        if (!Viewer.open(activity, file, folder)) openWith(file)
+        if (file.extension.equals("pdf", ignoreCase = true)) ReaderActivity.open(activity, file)
+        else if (!Viewer.open(activity, file, folder)) openWith(file)
     }
 
     fun openWith(file: File) {
@@ -35,7 +39,8 @@ class FileActions(private val activity: Activity) {
             .setDataAndType(FilesProvider.uriFor(file), FilesProvider.mimeOf(file))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
-            activity.startActivity(Intent.createChooser(intent, activity.getString(R.string.open_with)))
+            activity.startActivity(Intent.createChooser(intent, activity.getString(R.string.open_with))
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(activity, OpenActivity::class.java))))
         } catch (e: ActivityNotFoundException) {
             toast(R.string.no_app)
         }

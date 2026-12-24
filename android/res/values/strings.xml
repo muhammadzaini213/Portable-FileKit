@@ -586,7 +586,7 @@
     <string name="job_error_plugin_failed">the plugin could not finish (%1$s)</string>
     <string name="settings_privacy">Privacy</string>
     <string name="clear_data">Clear all FileKit data</string>
-    <string name="clear_data_summary">%1$s · %2$s in trash · %3$s temporary files, plus recent files, scanned codes and the saved signature. Language and theme stay.</string>
+    <string name="clear_data_summary">%1$s · %2$s in trash · %3$s temporary files, plus recent files, reading positions, scanned codes and the saved signature. Language and theme stay.</string>
     <plurals name="clear_data_history">
         <item quantity="one">%1$d history entry</item>
         <item quantity="other">%1$d history entries</item>
@@ -596,7 +596,7 @@
         <item quantity="other">%1$d files (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Clear all FileKit data?</string>
-    <string name="clear_data_message">This removes job history, recent files, scanned codes, the saved signature and temporary files, and empties the trash: files in the trash are deleted for good and can\'t be restored. Your other files are not touched.</string>
+    <string name="clear_data_message">This removes job history, recent files, reading positions, scanned codes, the saved signature and temporary files, and empties the trash: files in the trash are deleted for good and can\'t be restored. Your other files are not touched.</string>
     <string name="clear_data_confirm">Clear everything</string>
     <string name="clear_data_done">FileKit data cleared</string>
     <string name="clear_data_busy">Wait until the running job is finished.</string>
@@ -1141,4 +1141,20 @@
     <string name="needs_android">Needs Android %1$s or newer.</string>
     <string name="video_needs_android">Making a video needs Android 8.0 or newer. Taking the sound or pictures out of one works here.</string>
     <string name="archive_needs_android">7Z, TAR, GZ and BZ2 need Android 8.0 or newer. ZIP works here.</string>
+    <string name="tool_books">Continue reading</string>
+    <string name="books_empty">Tap a PDF in Files to read it. Next time it opens at the page where you stopped.</string>
+    <string name="book_page">Page %1$d of %2$d</string>
+    <string name="book_place">%1$d / %2$d</string>
+    <string name="book_page_broken">Page %1$d can\'t be shown.</string>
+    <string name="book_just_now">Just now</string>
+    <string name="book_go_to">Go to page</string>
+    <string name="book_go">Go</string>
+    <string name="book_remove">Remove from the list</string>
+    <string name="book_remove_confirm">Remove “%1$s” from the list? FileKit forgets the page where you stopped. The file stays.</string>
+    <string name="book_locked">This PDF needs a password. Make a copy without one with ⋮ › Unlock PDF in Files, then read that.</string>
+    <string name="book_broken">This PDF is damaged, so FileKit can\'t show it.</string>
+    <string name="book_gone">This book isn\'t on the phone any more. If you put it back, it opens at the page where you stopped.</string>
+    <string name="open_with_other">Open with another app</string>
+    <string name="open_failed">FileKit can\'t open this file.</string>
+    <string name="open_needs_viewer">FileKit needs its Viewer plugin for this</string>
 </resources>

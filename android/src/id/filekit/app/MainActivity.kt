@@ -281,6 +281,7 @@ class MainActivity : BaseActivity() {
             showShell()
         } else {
             home?.showRecents(Recents(this).list())
+            home?.showBook(ReaderActivity.books(this)) { ReaderActivity.open(this, it) }
             files?.refresh()
         }
         JobEngine.addListener(jobListener)
@@ -309,6 +310,7 @@ class MainActivity : BaseActivity() {
     private fun showShell() {
         home = HomeView(this, onTool = ::onTool, onRecent = { actions.open(it, listOf(it)) }).apply {
             showRecents(Recents(this@MainActivity).list())
+            showBook(ReaderActivity.books(this@MainActivity)) { ReaderActivity.open(this@MainActivity, it) }
         }
         files = FilesView(
             this, root, filesPath, actions,
@@ -454,6 +456,10 @@ class MainActivity : BaseActivity() {
             "sign_pdf" -> R.string.sign_pick
             "ocr" -> R.string.ocr_pick
             else -> null
+        }
+        if (tool.id == "books") {
+            startActivity(Intent(this, BooksActivity::class.java))
+            return
         }
         if (tool.id == "scan_code") {
             startActivity(Intent(this, CodeScanActivity::class.java))

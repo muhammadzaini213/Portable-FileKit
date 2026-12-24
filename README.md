@@ -68,6 +68,10 @@
 
 **Viewer (desktop built in; Android with the Viewer plugin):** open a picture to zoom, turn and go through the others in the folder, or play a song or a film with position, ±10 seconds, speed and full screen. What the device cannot play gets a clear message and a button for another app. It only looks: files are never changed, and nothing is kept.
 
+**Reader (Android):** a tap on a PDF opens it like a book, at the page where you stopped. "Continue reading" lists your books with cover and page; a book that was moved or renamed is still known. Swipe or tap to turn pages, zoom, go to a page. The place is saved at every turn, on the phone only ([READER.md](spec/READER.md)).
+
+**Open with (Android):** other apps can open pictures, audio, video and PDFs in FileKit, once or always.
+
 **Send and receive (desktop built in; Android with the Transfer plugin):** files and folders go straight to another phone or computer on the same Wi-Fi. One device shows a QR code, the other scans or types it, and the receiver says yes. Encrypted, no server, no account ([how it works](spec/TRANSFER.md)).
 
 **Plugins (Android):** formats FileKit can't handle alone come as separate plugin APKs — no app-drawer icon, no internet permission (except Transfer, which needs it to reach devices on your Wi-Fi), signed with FileKit's key. A locked format opens a sheet to download the plugin in the browser, install it from a file, or show a QR code; once installed, the conversion carries on by itself. The **Media plugin** (ffmpeg 8.0 + LAME, about 13 MB) adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and reads WMA, AIFF, AVI and FLV. The **OCR plugin** (Tesseract 5 with the English and Indonesian models, about 5 MB) makes scanned PDFs and photos of text searchable. The **Viewer plugin** (below 1 MB) shows pictures and plays audio and video. Manage plugins in Settings → Plugins.
@@ -105,6 +109,7 @@ Get the latest build from [GitHub Releases](https://github.com/muhammadzaini213/
 | [SCANNER.md](spec/SCANNER.md) | document scanner: finding the page, straightening, colour |
 | [CODES.md](spec/CODES.md) | QR codes and barcodes: formats, contents, checks, reading |
 | [VIEWER.md](spec/VIEWER.md) | looking at pictures, playing audio and video |
+| [READER.md](spec/READER.md) | reading PDF books, and the last page |
 | [TRANSFER.md](spec/TRANSFER.md) | Files between two devices: protocol and security |
 | [formats.json](spec/formats.json) | draft format and converter registry |
 

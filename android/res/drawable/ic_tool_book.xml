@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book. 24dp, tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,5c3,-1 6,-0.6 8,1v13c-2,-1.6 -5,-2 -8,-1zM13,6c2,-1.6 5,-2 8,-1v13c-3,-1 -6,-0.6 -8,1z" />
+</vector>

@@ -15,6 +15,13 @@
         <item name="android:textColorSecondary">@color/muted</item>
     </style>
 
+    <!-- For a screen that only passes a file on. -->
+    <style name="Theme.FileKit.Clear">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- Dialogs take their colours from the theme since Android 6 (values-v23). -->
     <style name="Base.FileKit" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:alertDialogTheme">@style/Dialog.FileKit</item>

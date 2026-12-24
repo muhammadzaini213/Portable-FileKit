@@ -95,6 +95,35 @@
             android:exported="false"
             android:parentActivityName=".SettingsActivity" />
 
+        <activity
+            android:name=".ReaderActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
+            android:name=".BooksActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <!-- "Open with" of other apps: goes straight on to the reader or the Viewer plugin. -->
+        <activity
+            android:name=".OpenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.FileKit.Clear">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".core.plugins.InstallReceiver"
             android:exported="false" />
