@@ -529,13 +529,13 @@ story += [
     mk.H2(t("What FileKit remembers", "Yang diingat FileKit")),
     mk.table([[t("Data", "Data"), t("Where", "Tempat"), t("Kept", "Disimpan")],
               [t("Job history and recent files", "Riwayat tugas dan file terbaru"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
-              [t("Scanned codes, saved signature", "Kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
+              [t("Books and their last pages, scanned codes, saved signature", "Buku dan halaman terakhirnya, kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
               [U("trash"), C(".FileKit"), t("30 days", "30 hari")],
               [t("Temporary files", "File sementara"), t("Inside the application", "Di dalam aplikasi"), t("Until the job ends", "Sampai tugas selesai")],
               [t("Language and theme", "Bahasa dan tema"), t("Inside the application", "Di dalam aplikasi"), t("Until FileKit is uninstalled", "Sampai FileKit dihapus")],
               [t("Passwords", "Kata sandi"), "–", t("Never stored", "Tidak pernah disimpan")]], [36, 34, 30]),
-    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
-           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
+    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, the last pages of your books, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
+           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, halaman terakhir bukumu, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
     mk.note("caution", t("Clear the data before you uninstall FileKit if files in the trash should not remain on the phone.", "Hapus data dulu sebelum mencopot FileKit kalau file di sampah tidak boleh tertinggal di ponsel.")),
 ]
 
