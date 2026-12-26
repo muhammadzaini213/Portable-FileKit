@@ -11,6 +11,8 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.style.BackgroundColorSpan
+import android.text.style.CharacterStyle
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.text.style.SubscriptSpan
@@ -19,7 +21,12 @@ import android.text.style.TypefaceSpan
 import kotlin.math.roundToInt
 
 /** How a book is set. Sizes in pixels. */
-internal class Setting(val width: Int, val height: Int, val density: Float, val letters: Float, val color: Int)
+internal class Setting(val width: Int, val height: Int, val density: Float, val letters: Float, val color: Int, val linkColor: Int, val foundColor: Int)
+
+/** A link inside the book; see [Epub.placeOf]. */
+private class LinkSpan(val target: String, private val color: Int) : CharacterStyle() {
+    override fun updateDrawState(paint: TextPaint) { paint.color = color }
+}
 
 /** What stands on one page, ready to be drawn. */
 internal class Page(private val pieces: List<Piece>) {
@@ -28,6 +35,22 @@ internal class Page(private val pieces: List<Piece>) {
 
     /** For a screen reader. */
     val text get() = pieces.joinToString("\n") { it.text }
+
+    /** The link at this point or within [slop] of it: the number of a footnote is small. */
+    fun linkAt(x: Float, y: Float, slop: Float): String? {
+        for (dy in floatArrayOf(0f, slop, -slop)) for (dx in floatArrayOf(0f, slop, -slop)) linkUnder(x + dx, y + dy)?.let { return it }
+        return null
+    }
+
+    private fun linkUnder(x: Float, y: Float): String? {
+        val p = pieces.firstOrNull { it.layout != null && y >= it.y && y < it.y + it.height } ?: return null
+        val layout = p.layout!!
+        val line = layout.getLineForVertical((y - p.y + p.top).toInt())
+        val inside = x - p.x
+        if (inside < layout.getLineLeft(line) || inside > layout.getLineRight(line)) return null
+        val at = layout.getOffsetForHorizontal(line, inside)
+        return (layout.text as Spanned).getSpans(at, at, LinkSpan::class.java).firstOrNull()?.target
+    }
 
     fun draw(canvas: Canvas) {
         for (p in pieces) {
@@ -60,6 +83,9 @@ internal class BookPages(private val book: Epub, private val set: Setting, priva
     private val high = maxOf(1f, set.height - 2 * above)
 
     val count get() = starts.size
+
+    /** What was looked for and found: it gets a background. */
+    @Volatile var found: Hit? = null
 
     init {
         starts += Start(0, 0, 0)
@@ -144,7 +170,12 @@ internal class BookPages(private val book: Epub, private val set: Setting, priva
             fun put(span: Any) = text.setSpan(span, m.from, m.to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (m.mono) { put(TypefaceSpan("monospace")); put(RelativeSizeSpan(0.85f)) }
             if (m.bold || m.italic) put(StyleSpan((if (m.bold) Typeface.BOLD else 0) or (if (m.italic) Typeface.ITALIC else 0)))
+            if (m.link != null) put(LinkSpan(m.link, set.linkColor))
             if (m.raised != 0) { put(if (m.raised > 0) SuperscriptSpan() else SubscriptSpan()); put(RelativeSizeSpan(0.7f)) }
+        }
+        found?.let { hit ->
+            val from = hit.place - block.start
+            if (from >= 0 && from + hit.length <= block.text.length) text.setSpan(BackgroundColorSpan(set.foundColor), from, from + hit.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         val align = when (block.align) {
             Markup.Align.CENTER -> Layout.Alignment.ALIGN_CENTER

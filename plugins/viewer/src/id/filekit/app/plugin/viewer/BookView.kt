@@ -12,7 +12,7 @@ import java.util.concurrent.Executor
 import kotlin.math.abs
 
 /** One page of a book at a time: swipe or tap an edge to turn it. Only this page and the ones beside it are in memory. */
-internal class BookView(context: Context, private val worker: Executor, private val onTap: () -> Unit, private val onTurn: (Int) -> Unit) : View(context) {
+internal class BookView(context: Context, private val worker: Executor, private val onTap: () -> Unit, private val onLink: (String) -> Unit, private val onTurn: (Int) -> Unit) : View(context) {
 
     private var pages: BookPages? = null
     private val count get() = pages?.count ?: 0
@@ -116,7 +116,9 @@ internal class BookView(context: Context, private val worker: Executor, private 
         }
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
+            val link = ready[page]?.linkAt(e.x, e.y, 10 * resources.displayMetrics.density)
             when {
+                link != null -> onLink(link)
                 e.x < width * EDGE -> turn(-1)
                 e.x > width * (1 - EDGE) -> turn(1)
                 else -> performClick()

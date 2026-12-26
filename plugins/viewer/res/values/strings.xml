@@ -20,4 +20,9 @@
     <string name="book_page">Page %1$d of %2$d</string>
     <string name="book_locked">This book has copy protection, so it opens only in the app of the shop it comes from.</string>
     <string name="book_broken">This book can\'t be shown. It may be damaged.</string>
+    <string name="book_contents">Contents</string>
+    <string name="book_search">Search in the book</string>
+    <string name="book_return">Back to page %1$d</string>
+    <string name="book_no_contents">This book has no list of its chapters.</string>
+    <string name="book_not_found">Not found in this book.</string>
 </resources>

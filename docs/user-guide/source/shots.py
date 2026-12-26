@@ -74,10 +74,10 @@ def plain(text):
     return re.sub(r"[^a-z0-9:()/-]", "", text.lower()) if API < 26 else text.lower()
 
 
-def pos(label, last=False, prefix=False):
+def pos(label, last=False, prefix=False, inside=False):
     want = plain(label)
     for turn in range(7):
-        hits = [b for t, b in nodes() if (plain(t).startswith(want) if prefix else plain(t) == want)]
+        hits = [b for t, b in nodes() if (want in plain(t) if inside else plain(t).startswith(want) if prefix else plain(t) == want)]
         if hits:
             x0, y0, x1, y1 = hits[-1 if last else 0]
             return (x0 + x1) // 2, (y0 + y1) // 2
@@ -157,7 +157,12 @@ def start():
 
 
 def folder():
+    """Opens the folder with the sample files. The remembered places are quick, but a tap can come before the list is there."""
     start(); tap(L["files"], fixed=True, last=True); tap("Download", fixed=True); tap("Trip", fixed=True)
+    if not any(t.endswith("/Download/Trip") for t, _ in nodes()):
+        for label in "Download", "Trip":
+            FIXED.pop(label, None)
+        start(); tap(L["files"], last=True); tap("Download", fixed=True); tap("Trip", fixed=True)
 
 
 def pick(*files, menu=None, again=True):
@@ -393,6 +398,55 @@ def reader():
     tile(L["tool_books"]); time.sleep(1); said("budget"); said("trip-report"); shot("books")
 
 
+def leaf(words):
+    """The page of the EPUB on the screen holds these words."""
+    for _ in range(12):
+        texts = [plain(t) for t, _ in nodes()]
+        if any(t.startswith(plain(L["viewer_book_page"].split(" ")[0])) and plain(words) in t for t in texts):
+            return print("reads", words, flush=True)
+        time.sleep(1)
+    raise LookupError(f"a page with {words}; there is {texts}")
+
+
+def epub():
+    """An EPUB: contents, the way back, and search."""
+    middle, on = "input tap 540 1200", "input swipe 900 1200 150 1200 150"
+    folder(); tap("harbour-road.epub"); leaf("The Harbour Road")
+    sh(on); leaf("left the city before the sun"); time.sleep(1); shot("epub_page")
+    sh(middle); time.sleep(1); tap(L["viewer_book_contents"]); time.sleep(1); shot("epub_contents")
+    tap("Rain at the station"); leaf("long grey ropes")
+    tap(L["viewer_book_return"].split("%")[0].strip(), prefix=True); leaf("left the city before the sun")
+    sh(middle); time.sleep(1); tap(L["viewer_book_search"]); time.sleep(1); write("lamp"); time.sleep(2); sh("input keyevent 66"); time.sleep(1); shot("epub_search")
+    tap("forty posts nineteen", inside=True); leaf("Of its forty posts"); time.sleep(1); shot("epub_found")
+
+
+def epub_again():
+    """With a larger text and after it was killed, the book goes on at the same place."""
+    # Android 5 says neither + nor −, so the last and the first of the two.
+    folder(); tap("harbour-road.epub"); leaf(""); sh("input tap 540 1200"); time.sleep(1)
+    if not any(plain(t) == plain(L["viewer_book_contents"]) for t, _ in nodes()):
+        sh("input tap 540 1200"); time.sleep(1)
+    tap(L["viewer_book_contents"]); time.sleep(1); tap("The way back"); leaf("The same driver")
+    sh("input tap 540 1200"); time.sleep(1); tap("A+", last=True); time.sleep(2); leaf("The same driver"); shot("epub_larger")
+    sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}")
+    start(); said("harbour-road"); shot("home_epub")
+    tap("harbour-road"); leaf("The same driver"); tap("A−"); time.sleep(2); leaf("The same driver")
+
+
+def epub_problems():
+    """A damaged EPUB and one with copy protection: a message, not a crash."""
+    with tempfile.TemporaryDirectory() as there:
+        book = (data / "harbour-road.epub").read_bytes()
+        Path(there, "a damaged book.epub").write_bytes(book[:900])
+        Path(there, "a locked book.epub").write_bytes(book)
+        with zipfile.ZipFile(there + "/a locked book.epub", "a") as z:
+            z.writestr("META-INF/encryption.xml", '<encryption><CipherReference URI="OEBPS/chapter1.xhtml"/></encryption>')
+        for name, text in ("a damaged book.epub", "book_broken"), ("a locked book.epub", "book_locked"):
+            adb("push", f"{there}/{name}", DIR + "/")
+            folder(); tap(name); time.sleep(2); said(L["viewer_" + text])
+            sh(f"rm '{DIR}/{name}'")
+
+
 def reader_problems():
     """A damaged book and one with a password: a message, not a crash."""
     with tempfile.TemporaryDirectory() as there:
@@ -410,7 +464,8 @@ def reader_problems():
 def open_from():
     """What another app does when it opens a file: FileKit is offered, and shows it."""
     for kind, name, screen in (("image/jpeg", "clouds.jpg", "ViewerActivity"), ("audio/x-wav", "voice-note.wav", "ViewerActivity"),
-                               ("video/mp4", "valley-walk.mp4", "ViewerActivity"), ("application/pdf", "budget.pdf", "ReaderActivity")):
+                               ("video/mp4", "valley-walk.mp4", "ViewerActivity"), ("application/pdf", "budget.pdf", "ReaderActivity"),
+                               ("application/epub+zip", "harbour-road.epub", "BookActivity")):
         sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}; logcat -c")
         if API >= 26 and "OpenActivity" not in (offered := sh(f"cmd package query-activities -a android.intent.action.VIEW -c android.intent.category.DEFAULT -d content://media/1 -t {kind}")):
             raise LookupError(f"FileKit among the apps for {kind}: {offered[-600:]}")
@@ -633,7 +688,7 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher, open_from, reader_problems, reader]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher, open_from, epub_problems, epub, epub_again, reader_problems, reader]
 if API < 26:  # OCR and Media cannot be installed there
     SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel, launcher)]
 
@@ -654,6 +709,7 @@ if "permission" not in only:  # language, theme, and a clean history
     sh(f"input tap {x} {y}"); time.sleep(1.2)
     tap(L["language_id" if lang == "id" else "language_en"]); time.sleep(1)
     tap(L["theme_" + theme]); time.sleep(1)
+    sh(f"pm clear {APP}.plugin.viewer")  # the size of the text in books
     tap(L["clear_data"]); tap(L["clear_data_confirm"]); time.sleep(4)  # until the message is gone
 
 for scene in [globals()[n] for n in only] if only else SCENES:

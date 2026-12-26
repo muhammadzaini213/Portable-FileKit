@@ -16,6 +16,7 @@ on:
       - "plugins/transfer/**"
       - "docs/user-guide/source/shots.py"
       - "docs/user-guide/source/sample_data.py"
+      - "docs/user-guide/source/sample_book.py"
       - ".github/workflows/guide.yml"
 
 permissions:
