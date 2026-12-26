@@ -8,10 +8,14 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 
-/** A PDF that was read, and where: [page] counts from 0, [at] is the time in milliseconds. */
-data class Book(val id: String, val path: String, val page: Int, val pages: Int, val at: Long) {
+/**
+ * A PDF or EPUB that was read, and where: [page] counts from 0, [at] is the time in milliseconds.
+ * The pages of an EPUB depend on the screen and the size of the text, so it goes on at [spot], which
+ * only the Viewer plugin understands; 0 for a PDF.
+ */
+data class Book(val id: String, val path: String, val page: Int, val pages: Int, val at: Long, val spot: Int = 0) {
     val file get() = File(path)
-    val title get() = file.name.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "")
+    val title get() = file.name.replace(Regex("\\.(pdf|epub)$", RegexOption.IGNORE_CASE), "")
     /** The size is a part of the id, so a book that was moved is found without reading every file. */
     val size get() = id.substringBefore('-').toLongOrNull() ?: -1
 }
@@ -36,6 +40,12 @@ class Books(private val dir: File) {
         val all = list()
         val book = all.firstOrNull { it.id == id } ?: all.firstOrNull { it.path == file.path && it.pages == pages }
         return (book?.page ?: 0).coerceIn(0, maxOf(0, pages - 1))
+    }
+
+    /** The same for an EPUB; one that was changed goes on at about the same place. */
+    fun spotOf(id: String, file: File): Int {
+        val all = list()
+        return (all.firstOrNull { it.id == id } ?: all.firstOrNull { it.path == file.path })?.spot ?: 0
     }
 
     fun save(book: Book) = synchronized(LOCK) {
@@ -67,9 +77,9 @@ class Books(private val dir: File) {
 
     private fun parse(line: String): Book? {
         val p = line.split(' ')
-        if (p.size != 5) return null
+        if (p.size !in 5..6) return null
         return try {
-            Book(p[0], URLDecoder.decode(p[4], "UTF-8"), p[1].toInt(), p[2].toInt(), p[3].toLong())
+            Book(p[0], URLDecoder.decode(p[4], "UTF-8"), p[1].toInt(), p[2].toInt(), p[3].toLong(), p.getOrNull(5)?.toInt() ?: 0)
         } catch (_: IllegalArgumentException) { // also a number that is none
             null
         }
@@ -79,7 +89,7 @@ class Books(private val dir: File) {
         dir.mkdirs()
         val temp = File(dir, "books.tmp")
         FileOutputStream(temp).use { out ->
-            out.write(books.joinToString("") { "${it.id} ${it.page} ${it.pages} ${it.at} ${URLEncoder.encode(it.path, "UTF-8")}\n" }.toByteArray())
+            out.write(books.joinToString("") { "${it.id} ${it.page} ${it.pages} ${it.at} ${URLEncoder.encode(it.path, "UTF-8")}${if (it.spot > 0) " ${it.spot}" else ""}\n" }.toByteArray())
             out.fd.sync()
         }
         if (!temp.renameTo(file)) throw IOException("cannot write ${file.name}")
@@ -89,6 +99,7 @@ class Books(private val dir: File) {
         private val LOCK = Any()
         private const val MAX = 500
         private const val PART = 64 * 1024
+        private val KINDS = setOf("pdf", "epub")
 
         /** Known by its content, not its name: the size and a hash of the start, the middle and the end. */
         fun idOf(file: File): String = RandomAccessFile(file, "r").use { input ->
@@ -109,7 +120,7 @@ class Books(private val dir: File) {
             root.walkTopDown()
                 .onEnter { !stopped() && (it == root || !it.name.startsWith(".")) }
                 .firstOrNull {
-                    it.extension.equals("pdf", ignoreCase = true) && it.length() == book.size && it.isFile &&
+                    it.extension.lowercase() in KINDS && it.length() == book.size && it.isFile &&
                         runCatching { idOf(it) }.getOrNull() == book.id
                 }
     }

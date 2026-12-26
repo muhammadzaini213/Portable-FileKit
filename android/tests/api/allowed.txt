@@ -41,7 +41,7 @@ FilesView TextView.setAutoSizeTextTypeUniformWithConfiguration
 UiKt Context.getColor
 UiKt View.setForeground
 # the Viewer plugin
-ViewerActivityKt Context.getColor
+ThemeKt Context.getColor
 Pictures ExifInterface.<init>                           # from a stream
 Pictures ImageDecoder.createSource
 Pictures ImageDecoder.decodeDrawable

@@ -2,7 +2,7 @@
 
 Pictures, audio and video open inside FileKit (since `v1.22.0`,
 [#120](https://github.com/muhammadzaini213/Portable-FileKit/issues/120)). The viewer only looks and
-plays: it never changes a file.
+plays: it never changes a file. On Android it also reads [EPUB books](#books) (since `v1.26.0`).
 
 | | Pictures | Audio | Video |
 |---|---|---|---|
@@ -11,33 +11,56 @@ plays: it never changes a file.
 | Neighbours | the other pictures of the folder, in its order | the next song follows by itself | the other films, by hand |
 
 - **What opens:** the kinds `image`, `audio` and `video` of [formats.json](formats.json). On Android,
-  PDFs open in the [reader](READER.md). Every other file opens in another app, as before.
+  PDFs open in the [reader](READER.md) and EPUBs in the plugin. Every other file opens in another app, as before.
 - **Open with another app** is in the viewer and in the menu of the file.
 - **A file that cannot be shown** gets a message and that same button. There is no conversion behind
   the user's back.
-- **Nothing is kept:** no history, no thumbnails, no last position.
+- **Nothing is kept:** no history, no thumbnails, no last position. For books the plugin keeps only the
+  size of the text; the last place is with FileKit.
 
 ## Android: a plugin
 
-`FileKit-Viewer.apk` (`id.filekit.app.plugin.viewer`, below 1 MB) holds one screen and no engine: it
+`FileKit-Viewer.apk` (`id.filekit.app.plugin.viewer`, below 1 MB) holds two screens and no engine: it
 uses the decoders of the phone, so what plays depends on the phone. Without the plugin a tap opens
 another app as before, and the menu of the file offers the plugin ("View in FileKit").
 
 - **Found** like every plugin ([PLUGINS.md](PLUGINS.md#discovery-and-versions)): a service with
   `plugin.api` and no converters. The service runs no jobs.
-- **Protected:** the screen needs `id.filekit.permission.PLUGIN` (signature), so only FileKit can
-  open it. It has no launcher entry and asks for no permission.
+- **Protected:** each screen needs `id.filekit.permission.PLUGIN` (signature), so only FileKit can
+  open it. The plugin has no launcher entry and asks for no permission.
 - **Files:** FileKit sends `content://` URIs in the intent's `ClipData` with a read grant that ends
   with the screen: the picked file and up to 100 of the same kind before and after it. More would not
   fit in one message between apps. Language and theme of FileKit come along.
 - **From other apps** (since `v1.25.0`, [#137](https://github.com/muhammadzaini213/Portable-FileKit/issues/137)):
-  Android offers FileKit under "Open with" for pictures, audio, video and PDFs. The screen behind it
+  Android offers FileKit under "Open with" for pictures, audio, video, PDFs and EPUBs. The screen behind it
   (`OpenActivity`) only passes the file on, and gives nothing back to the other app. If the file lies in the
   shared storage, its neighbours come along; private files of apps are never opened by their path.
 - **Sound** pauses for a call, when the headphones are pulled out, and when the screen is left; with
   the phone's screen off a song goes on to its end. Playing in the background needs a permission,
   and a plugin with a permission would get an icon in the app drawer.
 - **Memory:** pictures are read at most 4096 pixels wide or high, 2048 on small phones.
+
+## Books
+
+A tap on an EPUB opens it in the plugin (`BookActivity`, plugin 1.2.0 and newer;
+[#139](https://github.com/muhammadzaini213/Portable-FileKit/issues/139)), at the place where it was
+left. It has the same bars, swipes and list of books as the [PDF reader](READER.md). With an older plugin,
+or none, a tap opens another app, and the menu of the file offers the plugin.
+
+- **Set for the screen:** the text is divided into pages for this screen, in five sizes (A−, A+) and in
+  FileKit's theme, so the number of pages changes with them.
+- **What is shown:** paragraphs, headings, lists, quotes, bold and italic (also from simple rules of the
+  book's CSS), raised and lowered text, code, and pictures. A table becomes lines of text; for an SVG its
+  description is shown. Fonts, colours, links and scripts of the book are not used.
+- **The parser is our own** (`Epub.kt`, `Markup.kt`), no library and no web view: it goes on after mistakes in
+  the markup, loads nothing from outside the file, and refuses files in it above 32 MB.
+- **The place** is counted in letters, not pages, so it stays when the phone is turned or the text gets
+  larger. The plugin tells it to FileKit at every turn, through an address of `FilesProvider` that is lent
+  for this one book (`EXTRA_PLACE` in [Protocol.kt](../android/plugin-api/src/id/filekit/plugin/Protocol.kt)).
+  The small cover for the list goes the same way.
+- **Copy protection:** a book with encrypted chapters gets a message. Books that only scramble their
+  fonts open.
+- **Not there yet:** a table of contents, links and footnotes, search, marks.
 
 ## Desktop: built in
 
@@ -61,6 +84,7 @@ The web view shows and plays; [`viewer.rs`](../desktop/src-tauri/src/viewer.rs) 
   long files in pieces, damaged files.
 - `desktop/tests/ui.sh`: PNG and TIFF are on the screen, turning and zooming, a song that ends and
   goes on to the next, a film that shows its picture, damaged files.
+- `android/tests/viewer`: the EPUB parser with well-made, sloppy, protected and damaged books.
 - `android/tests/jvm`: which neighbours go along. CI builds the plugin and checks its key, that it
   asks for no permission, has no launcher entry, and that its screen is protected.
 - `shots.py` on the emulators opens a picture, a song, a film and a PDF the way another app does.

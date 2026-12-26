@@ -1,6 +1,6 @@
 [package]
 name = "filekit-wlan"
-version = "1.25.0"
+version = "1.26.0"
 description = "FileKit: files between two devices on the same network, encrypted (spec/TRANSFER.md)"
 edition = "2021"
 license = "GPL-3.0-or-later"

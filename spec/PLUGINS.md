@@ -11,7 +11,7 @@ installed there ([Desktop](#desktop)). Building LibreOffice for Android is too h
 | Core (not a plugin) | `id.filekit.app` | ~10 MB | file manager, PDF tools, JPG/PNG/WEBP, ZIP/7Z/TAR, AAC/M4A, MP4 | v0.2–v0.6 |
 | Media | `id.filekit.app.plugin.media` | ~13 MB (arm64, 32-bit ARM, x86_64) | Android 8.0. ffmpeg 8.0 + LAME: MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM, animated GIF; reads WMA, AIFF, AVI, FLV. | v0.7 |
 | OCR | `id.filekit.app.plugin.ocr` | ~6 MB (arm64, 32-bit ARM) | Android 8.0. Tesseract 5.5 + Leptonica + English and Indonesian models (tessdata_fast): the OCR tool, searchable PDFs | v1.14 |
-| Viewer | `id.filekit.app.plugin.viewer` | below 1 MB (any phone) | no engine: a screen that shows pictures and plays audio and video with Android's decoders ([VIEWER.md](VIEWER.md)) | v1.22 |
+| Viewer | `id.filekit.app.plugin.viewer` | below 1 MB (any phone) | no engine: shows pictures, plays audio and video with Android's decoders, and reads EPUB books ([VIEWER.md](VIEWER.md)) | v1.22 |
 | Transfer | `id.filekit.app.plugin.transfer` | below 1 MB (any phone) | no engine: an encrypted connection to a device on the same network, with Android's own TLS ([TRANSFER.md](TRANSFER.md)). **The only plugin with network permissions** | v1.23 |
 
 ## Android
@@ -175,7 +175,8 @@ the plugin is installed.
 
 ### Viewer plugin: a screen, not a converter
 
-The one plugin with an activity of its own. FileKit starts it by name with the files in `ClipData`;
+The one plugin with activities of its own: one for pictures, audio and video, one for EPUB books. FileKit starts
+them by name and lends the files;
 the signature permission keeps every other app out, and without `MAIN` + `LAUNCHER` it still has no
 icon. Its service only answers `DESCRIBE`. [VIEWER.md](VIEWER.md) has the rest.
 

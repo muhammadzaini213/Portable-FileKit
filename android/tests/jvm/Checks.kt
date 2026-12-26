@@ -1153,6 +1153,16 @@ fun books() {
         books.remove("8-y")
         same(books.list().map { it.id }, listOf("9-x", "6-ok"))
     }
+    check("books: an EPUB goes on at its place, not its page") {
+        books.save(Book("5-e", "/s/novel.epub", 7, 90, 9, 12_345))
+        same(Books(java.io.File(dir, "data")).list()[0], Book("5-e", "/s/novel.epub", 7, 90, 9, 12_345))
+        same(books.list()[0].title, "novel")
+        same(books.spotOf("5-e", java.io.File("/moved.epub")), 12_345)
+        same(books.spotOf("4-changed", java.io.File("/s/novel.epub")), 12_345)
+        same(books.spotOf("4-new", java.io.File("/s/new.epub")), 0)
+        same(books.list().first { it.id == "9-x" }.spot, 0)
+        books.remove("5-e")
+    }
     check("books: found again after a move") {
         val old = pdf("gone.pdf", 7)
         val book = Book(Books.idOf(old), old.path, 1, 9, 0)
@@ -1169,8 +1179,8 @@ fun books() {
         same(books.list().size to books.cover("9-x").exists(), 0 to false)
     }
     check("open with: what FileKit is offered for") {
-        same(listOf("application/pdf", "image/heic", "audio/mpeg", "video/mp4", "text/plain", "application/zip").map(Viewer::kindOfMime),
-            listOf("pdf", "image", "audio", "video", null, null))
+        same(listOf("application/pdf", "image/heic", "audio/mpeg", "video/mp4", "text/plain", "application/zip", "application/epub+zip").map(Viewer::kindOfMime),
+            listOf("pdf", "image", "audio", "video", null, null, "epub"))
     }
     dir.deleteRecursively()
 }

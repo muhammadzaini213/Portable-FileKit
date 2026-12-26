@@ -9,6 +9,8 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import id.filekit.app.core.books.Book
+import id.filekit.plugin.Protocol
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -19,6 +21,7 @@ import java.io.FileNotFoundException
  * - Shared storage: read-only, for "Open with", "Share" and plugin inputs.
  * - Job workspaces (cache/jobs/<id>): read and write, so a plugin can write its output
  *   there; FileKit then moves the finished file into place.
+ * - The place in one book: write-only, for the Viewer plugin to say which page was turned to.
  */
 class FilesProvider : ContentProvider() {
 
@@ -49,8 +52,28 @@ class FilesProvider : ContentProvider() {
     }
 
     override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
-    override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<out String>?) =
-        throw UnsupportedOperationException()
+
+    /** Only for [placeOf]; Android lets nobody in who was not lent this very address. */
+    override fun update(uri: Uri, values: ContentValues?, s: String?, a: Array<out String>?): Int {
+        val id = uri.pathSegments.takeIf { it.size == 2 && it[0] == PLACE && ID.matches(it[1]) }?.get(1)
+        val path = uri.getQueryParameter("path")
+        if (id == null || path == null || values == null) throw UnsupportedOperationException()
+        val books = ReaderActivity.books(context ?: return 0)
+        values.getAsByteArray(Protocol.PLACE_COVER)?.let { data ->
+            val cover = books.cover(id)
+            if (cover.exists() || data.size > MAX_COVER) return 0
+            cover.parentFile?.mkdirs()
+            cover.writeBytes(data)
+            return 1
+        }
+        val page = values.getAsInteger(Protocol.PLACE_PAGE) ?: return 0
+        val pages = values.getAsInteger(Protocol.PLACE_PAGES) ?: return 0
+        val spot = values.getAsInteger(Protocol.PLACE_SPOT) ?: return 0
+        if (page !in 0 until pages || spot < 0) return 0
+        books.save(Book(id, path, page, pages, System.currentTimeMillis(), spot))
+        return 1
+    }
+
     override fun delete(uri: Uri, s: String?, a: Array<out String>?) = throw UnsupportedOperationException()
 
     private fun fileFor(uri: Uri): File {
@@ -81,6 +104,19 @@ class FilesProvider : ContentProvider() {
             .scheme("content")
             .authority(AUTHORITY)
             .path(file.absolutePath)
+            .build()
+
+        private const val PLACE = "place"
+        private const val MAX_COVER = 512 * 1024
+        private val ID = Regex("[0-9]+-[0-9a-f]+")
+
+        /** Where the Viewer plugin tells the place in the book [id], which lies at [path]. */
+        fun placeOf(id: String, path: String): Uri = Uri.Builder()
+            .scheme("content")
+            .authority(AUTHORITY)
+            .appendPath(PLACE)
+            .appendPath(id)
+            .appendQueryParameter("path", path)
             .build()
 
         fun mimeOf(file: File): String =

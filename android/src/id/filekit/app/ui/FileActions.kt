@@ -28,9 +28,9 @@ class FileActions(private val activity: Activity) {
 
     val trash = Trash(Environment.getExternalStorageDirectory())
 
-    /** PDFs open in the reader, pictures, audio and video in the Viewer plugin if it is there, everything else in another app. */
+    /** PDFs open in the reader, pictures, audio, video and EPUB books in the Viewer plugin if it is there, everything else in another app. */
     fun open(file: File, folder: List<File>) {
-        if (file.extension.equals("pdf", ignoreCase = true)) ReaderActivity.open(activity, file)
+        if (file.extension.equals("pdf", ignoreCase = true) || (Viewer.isEpub(file) && Viewer.readsBooks(activity))) ReaderActivity.open(activity, file)
         else if (!Viewer.open(activity, file, folder)) openWith(file)
     }
 

@@ -551,7 +551,7 @@
     <string name="plugin_desc_media">Adds MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM and animated GIF, and opens WMA, AIFF, AVI and FLV files. Uses ffmpeg, all on this phone.</string>
     <string name="plugin_desc_office">Word, Excel and PowerPoint files to PDF, and between Office formats.</string>
     <string name="plugin_desc_ocr">Makes scanned PDFs and photos of text searchable.</string>
-    <string name="plugin_desc_viewer">Looks at pictures and plays audio and video without leaving FileKit: zoom, turn, speed, and swipe to the next file. Uses what this phone can already play.</string>
+    <string name="plugin_desc_viewer">Looks at pictures, plays audio and video and reads EPUB books without leaving FileKit: zoom, turn, speed, swipe to the next file, and text as large as you like. Uses what this phone can already play.</string>
     <string name="plugin_come_back_viewer">Once it\'s installed, come back to FileKit and tap the file.</string>
     <string name="view_in_filekit">View in FileKit</string>
     <string name="plugin_desc_other">Adds more formats to FileKit.</string>
@@ -1142,7 +1142,7 @@
     <string name="video_needs_android">Making a video needs Android 8.0 or newer. Taking the sound or pictures out of one works here.</string>
     <string name="archive_needs_android">7Z, TAR, GZ and BZ2 need Android 8.0 or newer. ZIP works here.</string>
     <string name="tool_books">Continue reading</string>
-    <string name="books_empty">Tap a PDF in Files to read it. Next time it opens at the page where you stopped.</string>
+    <string name="books_empty">Tap a PDF or EPUB in Files to read it. Next time it opens at the page where you stopped.</string>
     <string name="book_page">Page %1$d of %2$d</string>
     <string name="book_place">%1$d / %2$d</string>
     <string name="book_page_broken">Page %1$d can\'t be shown.</string>

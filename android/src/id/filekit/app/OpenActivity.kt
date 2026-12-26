@@ -13,8 +13,8 @@ import id.filekit.app.ui.BaseActivity
 import java.io.File
 
 /**
- * Android's "Open with" in other apps ends here: PDFs go to the reader, pictures, audio and video to
- * the Viewer plugin (spec/VIEWER.md). It has no screen of its own, changes nothing, and tells the
+ * Android's "Open with" in other apps ends here: PDFs go to the reader, pictures, audio, video and
+ * EPUB books to the Viewer plugin (spec/VIEWER.md). It has no screen of its own, changes nothing, and tells the
  * other app nothing.
  */
 class OpenActivity : BaseActivity() {
@@ -37,7 +37,8 @@ class OpenActivity : BaseActivity() {
                 Toast.makeText(this, R.string.open_failed, Toast.LENGTH_LONG).show()
                 true
             }
-            found.kind == "pdf" -> {
+            found.kind == "epub" && !Viewer.readsBooks(this) -> false
+            found.kind == "pdf" || found.kind == "epub" -> {
                 if (found.file != null) ReaderActivity.open(this, found.file) else ReaderActivity.open(this, found.uri, found.name)
                 true
             }
@@ -62,7 +63,7 @@ class OpenActivity : BaseActivity() {
         val name = file?.name ?: column(uri, OpenableColumns.DISPLAY_NAME) ?: uri.lastPathSegment.orEmpty()
         val type = listOfNotNull(contentResolver.getType(uri), intent.type, FilesProvider.mimeOf(File(name)))
         val kind = type.firstNotNullOfOrNull { Viewer.kindOfMime(it) }
-        val folder = if (file == null || kind == "pdf") emptyList()
+        val folder = if (file == null || kind == "pdf" || kind == "epub") emptyList()
         else file.parentFile?.listFiles().orEmpty().filter { it.isFile && !it.isHidden }.sortedBy { it.name.lowercase() }
         return Found(uri, name, kind, file, folder)
     }

@@ -503,7 +503,7 @@
     <string name="plugin_desc_media">Menambah MP3, Ogg Vorbis, Opus, FLAC, MKV, MOV, WebM dan GIF animasi, serta membuka file WMA, AIFF, AVI dan FLV. Memakai ffmpeg, semuanya di ponsel ini.</string>
     <string name="plugin_desc_office">File Word, Excel dan PowerPoint ke PDF, dan antar format Office.</string>
     <string name="plugin_desc_ocr">Membuat PDF hasil pindaian dan foto teks bisa dicari.</string>
-    <string name="plugin_desc_viewer">Melihat gambar serta memutar audio dan video tanpa keluar dari FileKit: perbesar, putar, atur kecepatan, dan geser ke file berikutnya. Memakai kemampuan bawaan ponsel ini.</string>
+    <string name="plugin_desc_viewer">Melihat gambar, memutar audio dan video, serta membaca buku EPUB tanpa keluar dari FileKit: perbesar, putar, atur kecepatan, geser ke file berikutnya, dan ubah ukuran teks. Memakai kemampuan bawaan ponsel ini.</string>
     <string name="plugin_come_back_viewer">Setelah terpasang, kembali ke FileKit lalu ketuk filenya.</string>
     <string name="view_in_filekit">Lihat di FileKit</string>
     <string name="plugin_desc_other">Menambah format di FileKit.</string>
@@ -1056,7 +1056,7 @@
     <string name="video_needs_android">Membuat video butuh Android 8.0 atau lebih baru. Mengambil suara atau gambar dari video bisa di sini.</string>
     <string name="archive_needs_android">7Z, TAR, GZ, dan BZ2 butuh Android 8.0 atau lebih baru. ZIP bisa dipakai di sini.</string>
     <string name="tool_books">Lanjut baca</string>
-    <string name="books_empty">Ketuk PDF di File untuk membacanya. Lain kali PDF itu terbuka di halaman terakhir yang kamu baca.</string>
+    <string name="books_empty">Ketuk PDF atau EPUB di File untuk membacanya. Lain kali buku itu terbuka di halaman terakhir yang kamu baca.</string>
     <string name="book_page">Halaman %1$d dari %2$d</string>
     <string name="book_place">%1$d / %2$d</string>
     <string name="book_page_broken">Halaman %1$d tidak bisa ditampilkan.</string>
