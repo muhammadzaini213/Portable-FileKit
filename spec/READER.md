@@ -4,6 +4,9 @@ A tap on a PDF opens it inside FileKit, at the page where it was left (Android, 
 [#136](https://github.com/muhammadzaini213/Portable-FileKit/issues/136)). It is made for reading
 ebooks to the end, not for working on PDFs: it never changes a file.
 
+EPUB books open in the [Viewer plugin](VIEWER.md#books) (since `v1.26.0`). FileKit finds the file and keeps its
+place and cover in the same list.
+
 - **Pages:** swipe, or tap the left or right edge. Pinch or double-tap to zoom; a zoomed page is
   drawn again, sharp. A tap in the middle shows the bars, with a slider and "3 / 240", which asks for
   a page number.
@@ -45,5 +48,5 @@ could not open the book again tomorrow.
 
 ## Not planned
 
-EPUB, paper books, accounts or a server. Maybe later: bookmarks and notes, night mode, cropped margins,
+Paper books, accounts or a server. Maybe later: bookmarks and notes, night mode, cropped margins,
 volume keys, a daily reminder, moving the progress to another phone.

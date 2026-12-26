@@ -15,4 +15,9 @@
     <string name="cannot_show">This picture can\'t be shown here. It may be damaged, or in a format this phone does not know.</string>
     <string name="cannot_play">This file can\'t be played here. It may be damaged, or in a format this phone does not know.</string>
     <string name="no_app">No other app on this phone opens this file.</string>
+    <string name="text_smaller">Smaller text</string>
+    <string name="text_larger">Larger text</string>
+    <string name="book_page">Page %1$d of %2$d</string>
+    <string name="book_locked">This book has copy protection, so it opens only in the app of the shop it comes from.</string>
+    <string name="book_broken">This book can\'t be shown. It may be damaged.</string>
 </resources>

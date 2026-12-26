@@ -28,6 +28,7 @@ import id.filekit.app.core.books.PageSource
 import id.filekit.app.core.pdf.PdfDoc
 import id.filekit.app.core.pdf.PdfEncrypted
 import id.filekit.app.core.pdf.PdfRender
+import id.filekit.app.core.viewer.Viewer
 import id.filekit.app.ui.BaseActivity
 import id.filekit.app.ui.FileActions
 import id.filekit.app.ui.ReaderView
@@ -40,11 +41,16 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.Executors
 
-/** Reads a PDF like a book (spec/READER.md): it opens where it was left, and every turn is saved. */
+/**
+ * Reads a PDF like a book (spec/READER.md): it opens where it was left, and every turn is saved.
+ * An EPUB is only looked up here, then the Viewer plugin shows it.
+ */
 class ReaderActivity : BaseActivity() {
 
+    private class NeedsViewer : Exception()
+
     /** [path] is where the list looks for the book next time. */
-    private class Opened(val file: File, val path: String, val id: String, val pages: Int, val page: Int)
+    private class Opened(val file: File, val path: String, val id: String, val pages: Int, val page: Int, val spot: Int = 0)
 
     private val source = PageSource()
     private lateinit var books: Books
@@ -74,6 +80,8 @@ class ReaderActivity : BaseActivity() {
                     ?: throw FileNotFoundException(path)
             }
             val known = Books.idOf(file)
+            val kept = if (uri == null) file.path else books.byId(known)?.path ?: file.path
+            if (isZip(file)) return@run Opened(file, kept, known, 0, 0, books.spotOf(known, file))
             val pages = try {
                 source.open(file)
             } catch (e: IOException) {
@@ -82,8 +90,16 @@ class ReaderActivity : BaseActivity() {
                 throw e
             }
             if (pages < 1) throw IOException("no pages")
-            Opened(file, if (uri == null) file.path else books.byId(known)?.path ?: file.path, known, pages, books.pageOf(known, file, pages))
-        }) { result -> result.fold(::start) { fail(it) } }
+            Opened(file, kept, known, pages, books.pageOf(known, file, pages))
+        }) { result -> result.fold({ if (it.pages == 0) hand(it, uri) else start(it) }) { fail(it) } }
+    }
+
+    /** An EPUB is a ZIP; it may come from another app without a name. */
+    private fun isZip(file: File) = file.inputStream().use { it.read() == 'P'.code && it.read() == 'K'.code }
+
+    private fun hand(book: Opened, uri: Uri?) {
+        val place = FilesProvider.placeOf(book.id, book.path)
+        if (Viewer.openBook(this, uri ?: FilesProvider.uriFor(book.file), book.spot, place)) finish() else fail(NeedsViewer())
     }
 
     /** From another app, when the file itself cannot be reached: a copy that goes with FileKit's other temporary files. */
@@ -143,6 +159,7 @@ class ReaderActivity : BaseActivity() {
         message.removeAllViews()
         val file = intent.getStringExtra(PATH)?.let(::File)?.takeIf { it.isFile }
         val text = when (problem) {
+            is NeedsViewer -> R.string.open_needs_viewer
             is SecurityException -> R.string.book_locked
             is FileNotFoundException -> R.string.book_gone
             else -> R.string.book_broken
@@ -153,6 +170,10 @@ class ReaderActivity : BaseActivity() {
             gravity = Gravity.CENTER
             setTextColor(color(R.color.text))
         })
+        if (problem is NeedsViewer) message.addView(Button(this).apply {
+            setText(R.string.plugins_manage)
+            setOnClickListener { startActivity(Intent(context, PluginsActivity::class.java)); finish() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
         if (file != null) message.addView(Button(this).apply {
             setText(R.string.open_with_other)
             setOnClickListener { FileActions(this@ReaderActivity).openWith(file) }
@@ -162,7 +183,7 @@ class ReaderActivity : BaseActivity() {
     // --- Screen ------------------------------------------------------------------------
 
     private fun build(name: String): View {
-        val top = topBar(name.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), ""), wordmark = false) { finish() }
+        val top = topBar(name.replace(Regex("\\.(pdf|epub)$", RegexOption.IGNORE_CASE), ""), wordmark = false) { finish() }
         (top.getChildAt(1) as TextView).apply {
             textSize = 17f
             setSingleLine()

@@ -1,28 +1,19 @@
 package id.filekit.app.plugin.viewer
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.SurfaceTexture
-import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.provider.OpenableColumns
 import android.text.TextUtils
-import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Surface
@@ -36,7 +27,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import id.filekit.plugin.Protocol
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -102,11 +92,7 @@ class ViewerActivity : Activity(), Player.Events {
         ui = themed()
         player = Player(this, this)
         setContentView(build())
-        window.setBackgroundDrawable(ColorDrawable(ui.tint(R.color.bg)))
-        // Dark icons on a light bar came with Android 6 (above) and 8 (below).
-        val dark = ui.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        window.statusBarColor = if (dark || Build.VERSION.SDK_INT >= 23) ui.tint(R.color.bg) else Color.BLACK
-        window.navigationBarColor = if (dark || Build.VERSION.SDK_INT >= 26) ui.tint(R.color.bg) else Color.BLACK
+        paintWindow(ui)
         showBars(true)
         show(index, at = savedInstanceState?.getInt(KEY_POSITION) ?: 0, play = savedInstanceState == null)
     }
@@ -224,12 +210,6 @@ class ViewerActivity : Activity(), Player.Events {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, this)
     }
 
-    private fun nameOf(uri: Uri): String = runCatching {
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        }
-    }.getOrNull() ?: uri.lastPathSegment.orEmpty()
-
     private fun fail(text: Int) {
         picture.visibility = View.GONE
         video.visibility = View.GONE
@@ -241,17 +221,7 @@ class ViewerActivity : Activity(), Player.Events {
 
     private fun openWith() {
         if (!isPicture) player.pause()
-        val uri = item.uri
-        val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, contentResolver.getType(uri) ?: "${item.kind}/*")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try {
-            startActivity(Intent.createChooser(view, ui.getString(R.string.open_with))
-                // FileKit would only come back here.
-                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName("id.filekit.app", "id.filekit.app.OpenActivity"))))
-        } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, ui.getString(R.string.no_app), Toast.LENGTH_LONG).show()
-        }
+        openWith(ui, item.uri, contentResolver.getType(item.uri) ?: "${item.kind}/*")
     }
 
     // --- What the player says -----------------------------------------------------------
@@ -325,9 +295,8 @@ class ViewerActivity : Activity(), Player.Events {
         barsShown = shown
         topBar.visibility = if (shown) View.VISIBLE else View.INVISIBLE
         bottomBar.visibility = if (shown) View.VISIBLE else View.INVISIBLE
-        val dark = ui.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-        if (!dark) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        if (!ui.isDark) flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (!shown) flags = flags or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = flags
@@ -372,19 +341,6 @@ class ViewerActivity : Activity(), Player.Events {
     }
 
     // --- Building the screen ----------------------------------------------------------------
-
-    /** FileKit's language and theme are settings of the app, so they come with the intent. */
-    private fun themed(): Context {
-        val config = Configuration(resources.configuration)
-        intent.getStringExtra(Protocol.EXTRA_LANGUAGE)?.let { config.setLocale(Locale.forLanguageTag(it)) }
-        val night = when (intent.getStringExtra(Protocol.EXTRA_THEME)) {
-            "light" -> Configuration.UI_MODE_NIGHT_NO
-            "dark" -> Configuration.UI_MODE_NIGHT_YES
-            else -> config.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        }
-        config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
-        return ContextThemeWrapper(createConfigurationContext(config), R.style.Theme_Viewer)
-    }
 
     private fun dp(value: Int) = (value * ui.resources.displayMetrics.density).toInt()
 
@@ -582,6 +538,3 @@ class ViewerActivity : Activity(), Player.Events {
         const val KEY_POSITION = "position"
     }
 }
-
-@Suppress("DEPRECATION")
-private fun Context.tint(id: Int): Int = if (Build.VERSION.SDK_INT >= 23) getColor(id) else resources.getColor(id)

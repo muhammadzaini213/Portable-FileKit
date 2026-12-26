@@ -1,0 +1,362 @@
+package id.filekit.app.plugin.viewer
+
+import java.io.ByteArrayOutputStream
+import java.io.Closeable
+import java.io.File
+import java.io.IOException
+import java.net.URLDecoder
+import java.nio.charset.Charset
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
+/** The letters [from] until [to] of a block look different. [raised]: 1 above the line, -1 below. */
+internal class Mark(val from: Int, val to: Int, val bold: Boolean, val italic: Boolean, val mono: Boolean, val raised: Int)
+
+/**
+ * A paragraph, a heading or a picture. [start] is its place in the book, counted in letters: it does not
+ * depend on the screen or the size of the text. A picture has the name of its [image] in the file, and
+ * counts as at least one letter; its text is what stands in for it.
+ */
+internal class Block(
+    val text: String,
+    val marks: List<Mark>,
+    val align: Markup.Align,
+    /** 1 to 6, or 0. */
+    val heading: Int,
+    /** Steps to the right: quotes and lists. */
+    val indent: Int,
+    val image: String?,
+    /** The first of a chapter. */
+    val chapter: Boolean,
+    /** Goes on with the paragraph before it. */
+    val joined: Boolean,
+    val start: Int,
+)
+
+/** The chapters are encrypted: a book that was sold with copy protection. */
+internal class EpubLocked : IOException("encrypted")
+
+/**
+ * An EPUB file (spec/VIEWER.md#books): a ZIP with XHTML chapters and a list that gives their order.
+ * It reads the text and the pictures. Fonts, colours and scripts of the book are not used.
+ */
+internal class Epub(file: File) : Closeable {
+
+    private class Item(val path: String, val type: String, val properties: String)
+
+    private val zip = ZipFile(file)
+    val blocks: List<Block>
+    /** The name of the cover picture in the file. */
+    val cover: String?
+    /** One more than the last place in the book. */
+    val length: Int
+
+    init {
+        try {
+            val opf = packagePath()
+            val items = LinkedHashMap<String, Item>()
+            val order = ArrayList<String>()
+            var coverId: String? = null
+            Markup.read(string(opf) ?: throw IOException("no package file"), object : Markup.Events {
+                override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                    when (name) {
+                        "item" -> items[attributes["id"] ?: return] =
+                            Item(resolve(opf, attributes["href"] ?: return), attributes["media-type"].orEmpty(), attributes["properties"].orEmpty())
+                        "itemref" -> attributes["idref"]?.let { order += it }
+                        "meta" -> if (attributes["name"] == "cover") coverId = attributes["content"]
+                    }
+                }
+                override fun end(name: String) = Unit
+                override fun text(text: String) = Unit
+            })
+            val chapters = order.mapNotNull { items[it] }.filter { "html" in it.type || it.type.isEmpty() }
+            val locked = encrypted()
+            if (chapters.any { it.path in locked }) throw EpubLocked()
+
+            val reader = Chapters(this)
+            for (chapter in chapters) string(chapter.path)?.let { reader.read(it, chapter.path) }
+            blocks = reader.blocks
+            length = reader.length
+            if (blocks.isEmpty()) throw IOException("no text")
+            cover = (items.values.firstOrNull { "cover-image" in it.properties.split(' ') } ?: coverId?.let { items[it] })
+                ?.takeIf { it.type.startsWith("image/") }?.path
+                ?: blocks.first().image
+        } catch (e: Throwable) {
+            zip.close()
+            throw e
+        }
+    }
+
+    private fun packagePath(): String {
+        var path: String? = null
+        Markup.read(string("META-INF/container.xml") ?: throw IOException("not an EPUB"), object : Markup.Events {
+            override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                if (name == "rootfile" && path == null) path = attributes["full-path"]
+            }
+            override fun end(name: String) = Unit
+            override fun text(text: String) = Unit
+        })
+        return path ?: throw IOException("no package file")
+    }
+
+    /** Many books scramble only their fonts, so what matters is which files are named here. */
+    private fun encrypted(): Set<String> {
+        val found = HashSet<String>()
+        Markup.read(string("META-INF/encryption.xml") ?: return found, object : Markup.Events {
+            override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                if (name == "cipherreference") attributes["uri"]?.let { found += resolve("", it) }
+            }
+            override fun end(name: String) = Unit
+            override fun text(text: String) = Unit
+        })
+        return found
+    }
+
+    private fun entry(path: String): ZipEntry? =
+        zip.getEntry(path) ?: zip.entries().asSequence().firstOrNull { it.name.equals(path, ignoreCase = true) }
+
+    /** A file of the book, or null if it is not there. Safe to call from any thread until [close]. */
+    fun bytes(path: String): ByteArray? {
+        val entry = entry(path)?.takeIf { !it.isDirectory } ?: return null
+        val out = ByteArrayOutputStream()
+        zip.getInputStream(entry).use { input ->
+            val part = ByteArray(16 * 1024)
+            while (true) {
+                val n = input.read(part)
+                if (n < 0) break
+                // The size in the ZIP may be a lie.
+                if (out.size() + n > MAX_FILE) throw IOException("too large: $path")
+                out.write(part, 0, n)
+            }
+        }
+        return out.toByteArray()
+    }
+
+    fun string(path: String): String? {
+        val data = bytes(path) ?: return null
+        fun begins(vararg b: Int) = data.size >= b.size && b.indices.all { data[it] == b[it].toByte() }
+        val set = when {
+            begins(0xFE, 0xFF) || begins(0xFF, 0xFE) -> Charsets.UTF_16
+            begins(0xEF, 0xBB, 0xBF) -> Charsets.UTF_8
+            else -> Regex("^\\s*<\\?xml[^>]*encoding\\s*=\\s*[\"']([\\w.:-]+)").find(String(data, 0, minOf(200, data.size), Charsets.ISO_8859_1))
+                ?.let { runCatching { Charset.forName(it.groupValues[1]) }.getOrNull() }
+                // It could be read as letters of one byte, so it is not that.
+                ?.takeIf { !it.name().startsWith("UTF-16") } ?: Charsets.UTF_8
+        }
+        return String(data, set).removePrefix("\uFEFF")
+    }
+
+    override fun close() = zip.close()
+
+    companion object {
+        private const val MAX_FILE = 32 * 1024 * 1024
+
+        /** The place in the ZIP of a link in the file [from]. It never leaves the ZIP. */
+        fun resolve(from: String, link: String): String {
+            val path = link.substringBefore('#').substringBefore('?')
+            val name = runCatching { URLDecoder.decode(path.replace("+", "%2B"), "UTF-8") }.getOrDefault(path)
+            val parts = ArrayList<String>()
+            for (part in (if (name.startsWith("/")) name else from.substringBeforeLast('/', "") + "/" + name).split('/')) when (part) {
+                "", "." -> Unit
+                ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+                else -> parts += part
+            }
+            return parts.joinToString("/")
+        }
+    }
+}
+
+/** Turns XHTML into [blocks], chapter after chapter. */
+internal class Chapters(private val book: Epub?) {
+
+    val blocks = ArrayList<Block>()
+    var length = 0
+        private set
+
+    private data class Look(
+        val bold: Boolean = false, val italic: Boolean = false, val mono: Boolean = false, val raised: Int = 0,
+        val align: Markup.Align = Markup.Align.START, val heading: Int = 0, val indent: Int = 0,
+        val pre: Boolean = false, val hidden: Boolean = false,
+    ) {
+        val marked get() = bold || italic || mono || raised != 0
+    }
+
+    private class Open(val name: String, val look: Look, var items: Int)
+
+    private val sheets = HashMap<String, Map<String, List<Markup.Rule>>>()
+
+    fun read(xhtml: String, path: String) {
+        val rules = HashMap<String, MutableList<Markup.Rule>>()
+        val open = ArrayList<Open>()
+        val text = StringBuilder()
+        val marks = ArrayList<Mark>()
+        var first: Look? = null // of the paragraph
+        var bullet: String? = null
+        var chapter = true
+        var inStyle = false
+
+        fun look() = open.lastOrNull()?.look ?: Look()
+
+        fun add(block: String, marks: List<Mark>, look: Look, image: String?, joined: Boolean) {
+            if (length + block.length > MAX_LETTERS) throw IOException("too long")
+            blocks += Block(block, marks, look.align, look.heading, look.indent, image, chapter, joined, length)
+            length += maxOf(1, block.length)
+            chapter = false
+        }
+
+        fun flush() {
+            val look = first ?: return
+            var end = text.length
+            while (end > 0 && text[end - 1].isSpace()) end--
+            var from = 0
+            while (from < end) {
+                // A whole book in one paragraph would be laid out again for each of its pages.
+                var to = minOf(end, from + MAX_BLOCK)
+                if (to < end) {
+                    val space = (to - 1 downTo from + MAX_BLOCK / 2).firstOrNull { text[it].isSpace() }
+                    to = if (space != null) space + 1 else if (text[to - 1].isHighSurrogate()) to - 1 else to
+                }
+                val inside = marks.filter { it.from < to && it.to > from }
+                    .map { Mark(maxOf(it.from, from) - from, minOf(it.to, to) - from, it.bold, it.italic, it.mono, it.raised) }
+                add(text.substring(from, to), inside, look, null, joined = from > 0)
+                from = to
+            }
+            text.setLength(0)
+            marks.clear()
+            first = null
+        }
+
+        fun write(piece: String) {
+            val look = look()
+            if (look.hidden) return
+            val from = text.length
+            for (c in piece) {
+                if (c == '\r') continue
+                val space = c == ' ' || c == '\n' || c == '\t' || c == '\u000C'
+                if (space && !look.pre) {
+                    // Spaces count once, and not at the start of a line.
+                    if (text.isNotEmpty() && !text.last().isSpace()) text.append(' ')
+                    continue
+                }
+                if (first == null) {
+                    if (space) continue
+                    first = look
+                    bullet?.let { text.append(it) }
+                    bullet = null
+                }
+                text.append(if (c == '\t') ' ' else c)
+            }
+            if (look.marked && text.length > from) marks += Mark(from, text.length, look.bold, look.italic, look.mono, look.raised)
+        }
+
+        fun close(at: Int) {
+            for (i in open.lastIndex downTo at) {
+                val name = open[i].name
+                if (name in BLOCKS) flush()
+                if (name == "li") bullet = null
+                if (name == "rt") write(")")
+                open.removeAt(i)
+            }
+        }
+
+        Markup.read(xhtml, object : Markup.Events {
+            override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                val outer = look()
+                when (name) {
+                    "br" -> { if (!outer.hidden && first != null) text.append('\n'); return }
+                    "hr" -> {
+                        flush()
+                        if (!outer.hidden) add("* * *", emptyList(), outer.copy(align = Markup.Align.CENTER, heading = 0), null, joined = false)
+                        return
+                    }
+                    "img", "image" -> {
+                        val link = attributes["src"] ?: attributes["href"]
+                        if (outer.hidden || link == null || link.startsWith("data:")) return
+                        flush()
+                        add(attributes["alt"].orEmpty().trim(), emptyList(), outer.copy(heading = 0), Epub.resolve(path, link), joined = false)
+                        return
+                    }
+                    "link" -> {
+                        if ("stylesheet" in attributes["rel"].orEmpty()) sheet(Epub.resolve(path, attributes["href"].orEmpty())).forEach { (key, value) -> rules.getOrPut(key) { ArrayList() } += value }
+                        return
+                    }
+                    in EMPTY -> return
+                    // Not closed in the HTML of old books.
+                    "p" -> open.indexOfLast { it.name == "p" }.let { if (it >= 0) close(it) }
+                }
+                if (name in BLOCKS) flush()
+                if (closed) return
+                if (name == "style") inStyle = true
+                if ((name == "td" || name == "th") && first != null) text.append(" \u2003")
+                if (name == "li" && !outer.hidden) {
+                    val list = open.lastOrNull { it.name == "ol" || it.name == "ul" }
+                    bullet = if (list?.name == "ol") "${++list.items}. " else "• "
+                }
+                val start = if (name == "ol") (attributes["start"]?.toIntOrNull() ?: 1) - 1 else 0
+                open += Open(name, dress(name, attributes, outer, rules), start)
+                if (name == "rt") write("(")
+            }
+
+            override fun end(name: String) {
+                val at = open.indexOfLast { it.name == name }
+                if (at >= 0) close(at)
+                if (name == "style") inStyle = false
+            }
+
+            override fun text(text: String) {
+                if (inStyle) Markup.css(text, rules) else write(text)
+            }
+        })
+        close(0)
+        flush()
+    }
+
+    private fun sheet(path: String) = sheets.getOrPut(path) {
+        HashMap<String, MutableList<Markup.Rule>>().also { into -> runCatching { book?.string(path) }.getOrNull()?.let { Markup.css(it, into) } }
+    }
+
+    private fun dress(name: String, attributes: Map<String, String>, outer: Look, rules: Map<String, List<Markup.Rule>>): Look {
+        var look = when (name) {
+            "b", "strong", "th", "dt" -> outer.copy(bold = true)
+            "i", "em", "cite", "dfn", "var" -> outer.copy(italic = true)
+            "code", "kbd", "samp", "tt" -> outer.copy(mono = true)
+            "pre" -> outer.copy(mono = true, pre = true)
+            "sup" -> outer.copy(raised = 1)
+            "sub" -> outer.copy(raised = -1)
+            "h1", "h2", "h3", "h4", "h5", "h6" -> outer.copy(bold = true, heading = name[1] - '0')
+            "center" -> outer.copy(align = Markup.Align.CENTER)
+            "blockquote", "ul", "ol", "dd" -> outer.copy(indent = minOf(MAX_INDENT, outer.indent + 1))
+            "head", "script", "style", "title", "template", "rp" -> outer.copy(hidden = true)
+            else -> outer
+        }
+        fun obey(rule: Markup.Rule) {
+            look = look.copy(bold = rule.bold ?: look.bold, italic = rule.italic ?: look.italic, align = rule.align ?: look.align,
+                hidden = outer.hidden || (rule.hidden ?: look.hidden))
+        }
+        rules[name]?.forEach(::obey)
+        val classes = attributes["class"].orEmpty().split(' ', '\n', '\t').filter { it.isNotEmpty() }
+        classes.forEach { rules[".$it"]?.forEach(::obey) }
+        classes.forEach { rules["$name.$it"]?.forEach(::obey) }
+        when (attributes["align"]?.lowercase()) {
+            "center" -> look = look.copy(align = Markup.Align.CENTER)
+            "right" -> look = look.copy(align = Markup.Align.END)
+        }
+        attributes["style"]?.let { obey(Markup.rule(it)) }
+        if ("hidden" in attributes) look = look.copy(hidden = true)
+        return look
+    }
+
+    private fun Char.isSpace() = this == ' ' || this == '\n'
+
+    private companion object {
+        const val MAX_BLOCK = 4000
+        const val MAX_INDENT = 4
+        /** Ten times "War and Peace": more is not a book. */
+        const val MAX_LETTERS = 32 * 1024 * 1024
+
+        val BLOCKS = setOf("p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "ul", "ol", "dl", "dt", "dd", "blockquote", "pre",
+            "section", "article", "aside", "header", "footer", "nav", "main", "figure", "figcaption", "table", "caption", "tr",
+            "center", "address", "body", "svg", "details", "summary")
+        val EMPTY = setOf("meta", "base", "col", "input", "source", "track", "wbr", "area", "embed", "param")
+    }
+}

@@ -89,6 +89,23 @@ object Protocol {
     const val EXTRA_LANGUAGE = "id.filekit.viewer.language"
     const val EXTRA_THEME = "id.filekit.viewer.theme"
 
+    /**
+     * The Viewer plugin's screen for an EPUB, given as the intent's data with a read grant. Language
+     * and theme as above. The plugin keeps nothing about the book: it begins at [EXTRA_SPOT] and tells
+     * every turn of a page to [EXTRA_PLACE] with ContentResolver.update.
+     */
+    const val BOOK_ACTIVITY = "id.filekit.app.plugin.viewer.BookActivity"
+    /** Int: the place in the book, counted in letters by the plugin; it does not depend on the screen. */
+    const val EXTRA_SPOT = "id.filekit.viewer.spot"
+    /** Uri: takes the values below, for this one book, with a write grant. */
+    const val EXTRA_PLACE = "id.filekit.viewer.place"
+    /** Ints: the page, from 0, and how many there are on this screen; and the place as in [EXTRA_SPOT]. */
+    const val PLACE_PAGE = "page"
+    const val PLACE_PAGES = "pages"
+    const val PLACE_SPOT = "spot"
+    /** Bytes: a small JPEG of the cover, by itself. */
+    const val PLACE_COVER = "cover"
+
     /** Error codes a plugin may send; FileKit shows each in plain words. */
     const val ERROR_UNSUPPORTED = "unsupported"
     const val ERROR_UNREADABLE = "unreadable"
