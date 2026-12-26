@@ -410,7 +410,7 @@ def leaf(words):
 
 def epub():
     """An EPUB: contents, the way back, and search."""
-    middle, on = "input tap 540 1200", "input swipe 900 1200 150 1200 150"
+    middle, on = "input tap 540 1750", "input swipe 900 1200 150 1200 150"
     folder(); tap("harbour-road.epub"); leaf("The Harbour Road")
     sh(on); leaf("left the city before the sun"); time.sleep(1); shot("epub_page")
     sh(middle); time.sleep(1); tap(L["viewer_book_contents"]); time.sleep(1); shot("epub_contents")
@@ -423,11 +423,11 @@ def epub():
 def epub_again():
     """With a larger text and after it was killed, the book goes on at the same place."""
     # Android 5 says neither + nor −, so the last and the first of the two.
-    folder(); tap("harbour-road.epub"); leaf(""); sh("input tap 540 1200"); time.sleep(1)
+    folder(); tap("harbour-road.epub"); leaf(""); sh("input tap 540 1750"); time.sleep(1)
     if not any(plain(t) == plain(L["viewer_book_contents"]) for t, _ in nodes()):
-        sh("input tap 540 1200"); time.sleep(1)
+        sh("input tap 540 1750"); time.sleep(1)
     tap(L["viewer_book_contents"]); time.sleep(1); tap("The way back"); leaf("The same driver")
-    sh("input tap 540 1200"); time.sleep(1); tap("A+", last=True); time.sleep(2); leaf("The same driver"); shot("epub_larger")
+    sh("input tap 540 1750"); time.sleep(1); tap("A+", last=True); time.sleep(2); leaf("The same driver"); shot("epub_larger")
     sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}")
     start(); said("harbour-road"); shot("home_epub")
     tap("harbour-road"); leaf("The same driver"); tap("A−"); time.sleep(2); leaf("The same driver")

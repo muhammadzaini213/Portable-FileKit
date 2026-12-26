@@ -36,20 +36,33 @@ internal class Page(private val pieces: List<Piece>) {
     /** For a screen reader. */
     val text get() = pieces.joinToString("\n") { it.text }
 
-    /** The link at this point or within [slop] of it: the number of a footnote is small. */
+    /** The link nearest to this point, at most [slop] from its letters: the number of a footnote is small. */
     fun linkAt(x: Float, y: Float, slop: Float): String? {
-        for (dy in floatArrayOf(0f, slop, -slop)) for (dx in floatArrayOf(0f, slop, -slop)) linkUnder(x + dx, y + dy)?.let { return it }
-        return null
-    }
-
-    private fun linkUnder(x: Float, y: Float): String? {
-        val p = pieces.firstOrNull { it.layout != null && y >= it.y && y < it.y + it.height } ?: return null
-        val layout = p.layout!!
-        val line = layout.getLineForVertical((y - p.y + p.top).toInt())
-        val inside = x - p.x
-        if (inside < layout.getLineLeft(line) || inside > layout.getLineRight(line)) return null
-        val at = layout.getOffsetForHorizontal(line, inside)
-        return (layout.text as Spanned).getSpans(at, at, LinkSpan::class.java).firstOrNull()?.target
+        var best: String? = null
+        var least = slop
+        for (p in pieces) {
+            val layout = p.layout ?: continue
+            if (y < p.y - slop || y > p.y + p.height + slop) continue
+            val text = layout.text as Spanned
+            val inX = x - p.x
+            val inY = y - p.y + p.top
+            // Only the lines of this page: a paragraph can go on over the next one.
+            val last = layout.getLineForVertical((p.top + p.height - 1).toInt())
+            for (line in layout.getLineForVertical(p.top.toInt())..last) {
+                val start = layout.getLineStart(line)
+                val end = layout.getLineEnd(line)
+                val bottom = layout.getLineBaseline(line).toFloat()
+                val dy = maxOf(bottom - layout.paint.textSize - inY, inY - bottom, 0f)
+                if (dy > least) continue
+                for (link in text.getSpans(start, end, LinkSpan::class.java)) {
+                    val from = layout.getPrimaryHorizontal(maxOf(start, text.getSpanStart(link)))
+                    val to = text.getSpanEnd(link).let { if (it >= end) layout.getLineRight(line) else layout.getPrimaryHorizontal(it) }
+                    val away = maxOf(minOf(from, to) - inX, inX - maxOf(from, to), dy)
+                    if (away <= least) { least = away; best = link.target }
+                }
+            }
+        }
+        return best
     }
 
     fun draw(canvas: Canvas) {

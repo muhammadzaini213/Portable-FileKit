@@ -116,7 +116,7 @@ internal class BookView(context: Context, private val worker: Executor, private 
         }
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            val link = ready[page]?.linkAt(e.x, e.y, 10 * resources.displayMetrics.density)
+            val link = ready[page]?.linkAt(e.x, e.y, 12 * resources.displayMetrics.density)
             when {
                 link != null -> onLink(link)
                 e.x < width * EDGE -> turn(-1)
