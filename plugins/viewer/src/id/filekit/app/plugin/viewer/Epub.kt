@@ -9,8 +9,14 @@ import java.nio.charset.Charset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-/** The letters [from] until [to] of a block look different. [raised]: 1 above the line, -1 below. */
-internal class Mark(val from: Int, val to: Int, val bold: Boolean, val italic: Boolean, val mono: Boolean, val raised: Int)
+/** The letters [from] until [to] of a block look different. [raised]: 1 above the line, -1 below. [link]: see [Epub.target]. */
+internal class Mark(val from: Int, val to: Int, val bold: Boolean, val italic: Boolean, val mono: Boolean, val raised: Int, val link: String?)
+
+/** A line of the contents. [depth] counts from 0. */
+internal class Entry(val title: String, val place: Int, val depth: Int)
+
+/** Something that was found: [length] letters at [place], which are [at] in the [text] around them. */
+internal class Hit(val place: Int, val length: Int, val text: String, val at: Int)
 
 /**
  * A paragraph, a heading or a picture. [start] is its place in the book, counted in letters: it does not
@@ -48,8 +54,10 @@ internal class Epub(file: File) : Closeable {
     val blocks: List<Block>
     /** The name of the cover picture in the file. */
     val cover: String?
+    val contents: List<Entry>
     /** One more than the last place in the book. */
     val length: Int
+    private val anchors: Map<String, Int>
 
     init {
         try {
@@ -57,11 +65,13 @@ internal class Epub(file: File) : Closeable {
             val items = LinkedHashMap<String, Item>()
             val order = ArrayList<String>()
             var coverId: String? = null
+            var ncx: String? = null
             Markup.read(string(opf) ?: throw IOException("no package file"), object : Markup.Events {
                 override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
                     when (name) {
                         "item" -> items[attributes["id"] ?: return] =
                             Item(resolve(opf, attributes["href"] ?: return), attributes["media-type"].orEmpty(), attributes["properties"].orEmpty())
+                        "spine" -> ncx = attributes["toc"]
                         "itemref" -> attributes["idref"]?.let { order += it }
                         "meta" -> if (attributes["name"] == "cover") coverId = attributes["content"]
                     }
@@ -76,15 +86,101 @@ internal class Epub(file: File) : Closeable {
             val reader = Chapters(this)
             for (chapter in chapters) string(chapter.path)?.let { reader.read(it, chapter.path) }
             blocks = reader.blocks
+            anchors = reader.anchors
             length = reader.length
             if (blocks.isEmpty()) throw IOException("no text")
             cover = (items.values.firstOrNull { "cover-image" in it.properties.split(' ') } ?: coverId?.let { items[it] })
                 ?.takeIf { it.type.startsWith("image/") }?.path
                 ?: blocks.first().image
+            val nav = items.values.firstOrNull { "nav" in it.properties.split(' ') }?.path
+            val old = (ncx?.let { items[it] } ?: items.values.firstOrNull { it.type == "application/x-dtbncx+xml" })?.path
+            contents = listOf(nav to ::fromNav, old to ::fromNcx).firstNotNullOfOrNull { (path, read) ->
+                path?.let { runCatching { string(it) }.getOrNull() }?.let { read(it, path) }?.takeIf { it.isNotEmpty() }
+            } ?: blocks.filter { it.heading in 1..2 && it.text.isNotBlank() }.map { Entry(it.text.replace('\n', ' '), it.start, it.heading - 1) }
         } catch (e: Throwable) {
             zip.close()
             throw e
         }
+    }
+
+    /** The place a link goes to; the start of the file if the exact spot is not there. */
+    fun placeOf(target: String): Int? = anchors[target] ?: anchors[target.substringBefore('#')]
+
+    /** The contents of EPUB 3: lists in lists, in XHTML. */
+    private fun fromNav(text: String, path: String): List<Entry> {
+        val found = ArrayList<Entry>()
+        var inside = false
+        var depth = -1
+        var link: String? = null
+        val title = StringBuilder()
+        Markup.read(text, object : Markup.Events {
+            override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                // There are others: landmarks, the pages of the printed book.
+                if (name == "nav") inside = attributes["type"].let { it == null || "toc" in it.split(' ') }
+                if (!inside || closed) return
+                if (name == "ol") depth++
+                if (name == "a") { link = attributes["href"]; title.setLength(0) }
+            }
+            override fun end(name: String) {
+                if (name == "nav") inside = false
+                if (!inside) return
+                if (name == "ol") depth--
+                if (name == "a") { entry(title, link, path, depth)?.let { found += it }; link = null }
+            }
+            override fun text(text: String) { if (link != null) title.append(text) }
+        })
+        return found
+    }
+
+    /** The contents of EPUB 2. */
+    private fun fromNcx(text: String, path: String): List<Entry> {
+        val found = ArrayList<Entry>()
+        var depth = -1
+        var label = false
+        val title = StringBuilder()
+        Markup.read(text, object : Markup.Events {
+            override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
+                when (name) {
+                    "navpoint" -> { depth++; title.setLength(0) }
+                    "text" -> label = depth >= 0 && !closed
+                    "content" -> if (depth >= 0) entry(title, attributes["src"], path, depth)?.let { found += it }
+                }
+            }
+            override fun end(name: String) {
+                if (name == "navpoint") depth--
+                if (name == "text") label = false
+            }
+            override fun text(text: String) { if (label) title.append(text) }
+        })
+        return found
+    }
+
+    private fun entry(title: CharSequence, link: String?, path: String, depth: Int): Entry? {
+        val place = target(path, link ?: return null)?.let(::placeOf) ?: return null
+        val name = title.trim().replace(Regex("\\s+"), " ")
+        return if (name.isEmpty()) null else Entry(name, place, maxOf(0, depth))
+    }
+
+    /** Where [words] stand in the text, at most [most] times; large and small letters are the same. */
+    fun find(words: String, most: Int = 200, stopped: () -> Boolean = { false }): List<Hit> {
+        val found = ArrayList<Hit>()
+        if (words.isBlank()) return found
+        for (block in blocks) {
+            if (stopped()) break
+            if (block.image != null) continue
+            var at = block.text.indexOf(words, ignoreCase = true)
+            while (at >= 0) {
+                val from = if (at <= AROUND) 0 else block.text.indexOf(' ', at - AROUND).let { if (it in 0 until at) it + 1 else at }
+                val end = at + words.length
+                val far = end + 2 * AROUND
+                val to = if (far >= block.text.length) block.text.length else maxOf(end, block.text.lastIndexOf(' ', far))
+                val text = (if (from > 0) "…" else "") + block.text.substring(from, to).replace('\n', ' ') + if (to < block.text.length) "…" else ""
+                found += Hit(block.start + at, words.length, text, at - from + if (from > 0) 1 else 0)
+                if (found.size == most) return found
+                at = block.text.indexOf(words, at + words.length, ignoreCase = true)
+            }
+        }
+        return found
     }
 
     private fun packagePath(): String {
@@ -150,6 +246,17 @@ internal class Epub(file: File) : Closeable {
 
     companion object {
         private const val MAX_FILE = 32 * 1024 * 1024
+        private const val AROUND = 40
+
+        /** A link in the file [from] as "file#id"; null if it leaves the book. */
+        fun target(from: String, link: String): String? {
+            if (Regex("^\\s*[A-Za-z][A-Za-z0-9+.-]*:").containsMatchIn(link)) return null
+            val id = link.substringAfter('#', "").let { runCatching { URLDecoder.decode(it.replace("+", "%2B"), "UTF-8") }.getOrDefault(it) }
+            return anchor(if (link.startsWith("#")) from else resolve(from, link), id)
+        }
+
+        /** ZIP names are also found in other letters, so they are the same here. */
+        fun anchor(path: String, id: String = "") = path.lowercase() + if (id.isEmpty()) "" else "#$id"
 
         /** The place in the ZIP of a link in the file [from]. It never leaves the ZIP. */
         fun resolve(from: String, link: String): String {
@@ -170,15 +277,17 @@ internal class Epub(file: File) : Closeable {
 internal class Chapters(private val book: Epub?) {
 
     val blocks = ArrayList<Block>()
+    /** The places of files and of the ids in them. */
+    val anchors = HashMap<String, Int>()
     var length = 0
         private set
 
     private data class Look(
         val bold: Boolean = false, val italic: Boolean = false, val mono: Boolean = false, val raised: Int = 0,
         val align: Markup.Align = Markup.Align.START, val heading: Int = 0, val indent: Int = 0,
-        val pre: Boolean = false, val hidden: Boolean = false,
+        val pre: Boolean = false, val hidden: Boolean = false, val link: String? = null,
     ) {
-        val marked get() = bold || italic || mono || raised != 0
+        val marked get() = bold || italic || mono || raised != 0 || link != null
     }
 
     private class Open(val name: String, val look: Look, var items: Int)
@@ -194,6 +303,8 @@ internal class Chapters(private val book: Epub?) {
         var bullet: String? = null
         var chapter = true
         var inStyle = false
+
+        anchors.getOrPut(Epub.anchor(path)) { length }
 
         fun look() = open.lastOrNull()?.look ?: Look()
 
@@ -217,7 +328,7 @@ internal class Chapters(private val book: Epub?) {
                     to = if (space != null) space + 1 else if (text[to - 1].isHighSurrogate()) to - 1 else to
                 }
                 val inside = marks.filter { it.from < to && it.to > from }
-                    .map { Mark(maxOf(it.from, from) - from, minOf(it.to, to) - from, it.bold, it.italic, it.mono, it.raised) }
+                    .map { Mark(maxOf(it.from, from) - from, minOf(it.to, to) - from, it.bold, it.italic, it.mono, it.raised, it.link) }
                 add(text.substring(from, to), inside, look, null, joined = from > 0)
                 from = to
             }
@@ -246,7 +357,7 @@ internal class Chapters(private val book: Epub?) {
                 }
                 text.append(if (c == '\t') ' ' else c)
             }
-            if (look.marked && text.length > from) marks += Mark(from, text.length, look.bold, look.italic, look.mono, look.raised)
+            if (look.marked && text.length > from) marks += Mark(from, text.length, look.bold, look.italic, look.mono, look.raised, look.link)
         }
 
         fun close(at: Int) {
@@ -262,17 +373,19 @@ internal class Chapters(private val book: Epub?) {
         Markup.read(xhtml, object : Markup.Events {
             override fun start(name: String, attributes: Map<String, String>, closed: Boolean) {
                 val outer = look()
+                if (name in BLOCKS || name == "img" || name == "image" || name == "hr") flush()
+                for (id in listOfNotNull(attributes["id"], attributes["name"].takeIf { name == "a" })) {
+                    anchors.getOrPut(Epub.anchor(path, id)) { length + if (first != null) text.length else 0 }
+                }
                 when (name) {
                     "br" -> { if (!outer.hidden && first != null) text.append('\n'); return }
                     "hr" -> {
-                        flush()
                         if (!outer.hidden) add("* * *", emptyList(), outer.copy(align = Markup.Align.CENTER, heading = 0), null, joined = false)
                         return
                     }
                     "img", "image" -> {
                         val link = attributes["src"] ?: attributes["href"]
                         if (outer.hidden || link == null || link.startsWith("data:")) return
-                        flush()
                         add(attributes["alt"].orEmpty().trim(), emptyList(), outer.copy(heading = 0), Epub.resolve(path, link), joined = false)
                         return
                     }
@@ -284,7 +397,6 @@ internal class Chapters(private val book: Epub?) {
                     // Not closed in the HTML of old books.
                     "p" -> open.indexOfLast { it.name == "p" }.let { if (it >= 0) close(it) }
                 }
-                if (name in BLOCKS) flush()
                 if (closed) return
                 if (name == "style") inStyle = true
                 if ((name == "td" || name == "th") && first != null) text.append(" \u2003")
@@ -293,7 +405,9 @@ internal class Chapters(private val book: Epub?) {
                     bullet = if (list?.name == "ol") "${++list.items}. " else "• "
                 }
                 val start = if (name == "ol") (attributes["start"]?.toIntOrNull() ?: 1) - 1 else 0
-                open += Open(name, dress(name, attributes, outer, rules), start)
+                var look = dress(name, attributes, outer, rules)
+                if (name == "a") attributes["href"]?.let { look = look.copy(link = Epub.target(path, it)) }
+                open += Open(name, look, start)
                 if (name == "rt") write("(")
             }
 

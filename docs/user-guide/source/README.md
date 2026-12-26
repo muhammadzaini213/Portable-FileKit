@@ -7,9 +7,10 @@ quotes them exactly.
 | File | Content |
 |---|---|
 | `build.py` | the text, in both languages |
-| `labels.py` | reads the app's strings |
+| `labels.py` | reads the strings of the app and the Viewer plugin |
 | `manual_kit.py` | page layout |
 | `sample_data.py` | makes the files shown in the screenshots |
+| `sample_book.py` | makes the EPUB among them |
 | `shots.py` | takes the screenshots from an emulator |
 | `desktop/` | the two pictures of the desktop app, from the screenshots of `desktop/tests/ui.sh` |
 

@@ -56,6 +56,8 @@ for y in range(n):
         if qr.isDark(y,x): im.putpixel((x+4,y+4),(0,0,0))
 im.resize(((n+8)*20,)*2,Image.NEAREST).save('data/wifi-code.png')
 import shutil
+from sample_book import make
+make('data/harbour-road.epub','data/clouds.jpg')
 Path('data/Photos/Day 2').mkdir(parents=True,exist_ok=True)
 for a,b in (('clouds.jpg','Photos'),('provence.jpg','Photos/Day 2'),('budget.pdf','Photos'),('voice-note.wav','Photos/Day 2')): shutil.copy('data/'+a,'data/'+b)
 Path('letter.png').unlink()

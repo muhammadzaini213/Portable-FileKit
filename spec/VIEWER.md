@@ -49,9 +49,15 @@ or none, a tap opens another app, and the menu of the file offers the plugin.
 
 - **Set for the screen:** the text is divided into pages for this screen, in five sizes (A−, A+) and in
   FileKit's theme, so the number of pages changes with them.
+- **Contents:** the list of the book (EPUB 3 and EPUB 2), or its headings if it has none, with the page of each
+  chapter.
+- **Links and footnotes** go to their place in the book. After a jump a button, and Back, return to the page
+  before; it is given up after three more turns. Links out of the book stay plain text.
+- **Search** goes through the whole book, large and small letters alike, and shows up to 200 places with the text
+  around them. The one that is picked is marked on its page.
 - **What is shown:** paragraphs, headings, lists, quotes, bold and italic (also from simple rules of the
   book's CSS), raised and lowered text, code, and pictures. A table becomes lines of text; for an SVG its
-  description is shown. Fonts, colours, links and scripts of the book are not used.
+  description is shown. Fonts, colours and scripts of the book are not used.
 - **The parser is our own** (`Epub.kt`, `Markup.kt`), no library and no web view: it goes on after mistakes in
   the markup, loads nothing from outside the file, and refuses files in it above 32 MB.
 - **The place** is counted in letters, not pages, so it stays when the phone is turned or the text gets
@@ -60,7 +66,7 @@ or none, a tap opens another app, and the menu of the file offers the plugin.
   The small cover for the list goes the same way.
 - **Copy protection:** a book with encrypted chapters gets a message. Books that only scramble their
   fonts open.
-- **Not there yet:** a table of contents, links and footnotes, search, marks.
+- **Not there yet:** bookmarks and notes.
 
 ## Desktop: built in
 
@@ -84,7 +90,8 @@ The web view shows and plays; [`viewer.rs`](../desktop/src-tauri/src/viewer.rs) 
   long files in pieces, damaged files.
 - `desktop/tests/ui.sh`: PNG and TIFF are on the screen, turning and zooming, a song that ends and
   goes on to the next, a film that shows its picture, damaged files.
-- `android/tests/viewer`: the EPUB parser with well-made, sloppy, protected and damaged books.
+- `android/tests/viewer`: the EPUB parser with well-made, sloppy, protected and damaged books, contents, links and
+  search. `shots.py` reads one on emulators with Android 5 and 14.
 - `android/tests/jvm`: which neighbours go along. CI builds the plugin and checks its key, that it
   asks for no permission, has no launcher entry, and that its screen is protected.
 - `shots.py` on the emulators opens a picture, a song, a film and a PDF the way another app does.

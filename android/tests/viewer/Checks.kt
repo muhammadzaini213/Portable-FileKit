@@ -98,6 +98,37 @@ fun main(books: Array<String>) {
             same(book.cover, "OEBPS/i/c.jpg")
         }
     }
+    fun contents(more: String, spine: String = "", vararg files: Pair<String, String>) = epub("META-INF/container.xml" to CONTAINER,
+        "OEBPS/book.opf" to opf(item("one", "t/1.xhtml") + item("two", "t/2.xhtml") + more, "<opf:itemref idref='one'/><opf:itemref idref='two'/>").replace("<opf:spine>", "<opf:spine $spine>"),
+        "OEBPS/t/1.xhtml" to "<h1>First</h1><p>abc</p><h2 id='b'>Part b</h2>", "OEBPS/t/2.xhtml" to "<h1>Second</h1><p>x<a id='n 1'/>y</p>", *files) { b -> b.contents.map { Triple(it.title, it.place, it.depth) } }
+    check("the contents of EPUB 3, EPUB 2, and of a book without") {
+        val nav = """<nav epub:type="landmarks"><ol><li><a href="t/1.xhtml">no</a></li></ol></nav><nav epub:type="toc"><h1>T</h1><ol><li><a href="t/1.xhtml">One
+            <b>1</b></a><ol><li><a href="t/1.xhtml#b">B</a></li></ol></li><li><a href="gone.xhtml">no</a></li><li><a href="t/2.xhtml#n%201">N</a></li></ol></nav>"""
+        same(contents(item("nav", "nav.xhtml", more = "properties='nav'"), "", "OEBPS/nav.xhtml" to nav), listOf(Triple("One 1", 0, 0), Triple("B", 8, 1), Triple("N", 21, 0)))
+        val ncx = """<ncx><docTitle><text>no</text></docTitle><navMap><navPoint><navLabel><text>One</text></navLabel><content src="t/1.xhtml"/>
+            <navPoint><navLabel><text>B</text></navLabel><content src="T/1.xhtml#b"/></navPoint></navPoint><navPoint><navLabel><text>Two</text></navLabel><content src="t/2.xhtml"/></navPoint></navMap></ncx>"""
+        same(contents(item("x", "x.ncx", "application/x-dtbncx+xml"), "toc='x'", "OEBPS/x.ncx" to ncx), listOf(Triple("One", 0, 0), Triple("B", 8, 1), Triple("Two", 14, 0)))
+        same(contents(""), listOf(Triple("First", 0, 0), Triple("Part b", 8, 1), Triple("Second", 14, 0)))
+    }
+    check("links go to their place, and never out of the book") {
+        val c = Chapters(null).apply {
+            read("<p>a<a href='#n1'><sup>1</sup></a> <a href='b.xhtml#x'>b</a> <a href='https://x.org/'>c</a> <a href='mailto:x'>d</a></p><p id='n1'>note</p>", "t/a.xhtml")
+            read("<p>q <b id='x'>r</b></p>", "t/b.xhtml")
+        }
+        same(c.blocks[0].marks.map { it.link }, listOf("t/a.xhtml#n1", "t/b.xhtml#x"))
+        same(c.anchors, hashMapOf("t/a.xhtml" to 0, "t/a.xhtml#n1" to 8, "t/b.xhtml" to 12, "t/b.xhtml#x" to 14))
+        same(Epub.target("a.xhtml", "javascript:x"), null)
+    }
+    check("search: every place, with the text around it") {
+        epub("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
+            "OEBPS/1.xhtml" to "<p>${"filler ".repeat(20)}The Cat sat.</p><img src='i.png' alt='cat'/><p>catcat ÉTÉ</p>") { b ->
+            val hits = b.find("cat")
+            same(hits.map { h -> b.blocks.first { h.place in it.start until it.start + it.text.length }.let { it.text.substring(h.place - it.start, h.place - it.start + h.length) } }, listOf("Cat", "cat", "cat"))
+            same(hits.all { it.text.substring(it.at, it.at + it.length).equals("cat", true) && it.text.length < 130 }, true)
+            same(b.find("été").size, 1)
+            same(listOf(b.find("cat", 2).size, b.find("dog").size, b.find(" ").size, b.find("cat") { true }.size), listOf(2, 0, 0, 0))
+        }
+    }
     check("copy protection is said; scrambled fonts are none") {
         fun with(link: String) = arrayOf<Pair<String, Any>>("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
             "OEBPS/1.xhtml" to "<p>a</p>", "META-INF/encryption.xml" to "<e><enc:CipherReference URI='$link'/></e>")

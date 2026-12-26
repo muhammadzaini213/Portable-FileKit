@@ -20,4 +20,9 @@
     <string name="book_page">Halaman %1$d dari %2$d</string>
     <string name="book_locked">Buku ini dilindungi dari penyalinan, jadi hanya bisa dibuka di aplikasi toko asalnya.</string>
     <string name="book_broken">Buku ini tidak bisa ditampilkan. Mungkin rusak.</string>
+    <string name="book_contents">Daftar isi</string>
+    <string name="book_search">Cari di buku</string>
+    <string name="book_return">Kembali ke halaman %1$d</string>
+    <string name="book_no_contents">Buku ini tidak punya daftar bab.</string>
+    <string name="book_not_found">Tidak ditemukan di buku ini.</string>
 </resources>

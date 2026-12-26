@@ -68,7 +68,7 @@
 
 **Viewer (desktop built in; Android with the Viewer plugin):** open a picture to zoom, turn and go through the others in the folder, or play a song or a film with position, ±10 seconds, speed and full screen. What the device cannot play gets a clear message and a button for another app. It only looks: files are never changed, and nothing is kept.
 
-**Reader (Android):** a tap on a PDF opens it like a book, at the page where you stopped. "Continue reading" lists your books with cover and page; a book that was moved or renamed is still known. Swipe or tap to turn pages, zoom, go to a page. The place is saved at every turn, on the phone only ([READER.md](spec/READER.md)). EPUB books open the same way with the Viewer plugin, with text in five sizes ([VIEWER.md](spec/VIEWER.md#books)).
+**Reader (Android):** a tap on a PDF opens it like a book, at the page where you stopped. "Continue reading" lists your books with cover and page; a book that was moved or renamed is still known. Swipe or tap to turn pages, zoom, go to a page. The place is saved at every turn, on the phone only ([READER.md](spec/READER.md)). EPUB books open the same way with the Viewer plugin, with text in five sizes, contents, footnotes and search ([VIEWER.md](spec/VIEWER.md#books)).
 
 **Open with (Android):** other apps can open pictures, audio, video and PDFs in FileKit, once or always.
 

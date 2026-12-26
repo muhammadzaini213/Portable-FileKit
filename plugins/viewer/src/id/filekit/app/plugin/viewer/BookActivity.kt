@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
@@ -39,6 +40,8 @@ class BookActivity : Activity() {
     private lateinit var top: View
     private lateinit var bottom: View
     private lateinit var where: TextView
+    private lateinit var returning: TextView
+    private lateinit var lists: BookLists
     private lateinit var seek: SeekBar
     private lateinit var smaller: TextView
     private lateinit var larger: TextView
@@ -54,6 +57,10 @@ class BookActivity : Activity() {
     /** Where the reader is. It moves only with a turned page: another size of the text must not push it back a little each time. */
     private var place = 0
     private var jumping = false
+    /** The places that were left through the contents, a link or the search, and the turns since the last one. */
+    private val left = ArrayList<Int>()
+    private var turns = 0
+    private var found: Hit? = null
     private val sleepy = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,7 +100,7 @@ class BookActivity : Activity() {
         val mine = ++turn
         val metrics = ui.resources.displayMetrics
         @Suppress("DEPRECATION")
-        val set = Setting(stage.width, stage.height, metrics.density, SIZES[size] * metrics.scaledDensity, ui.tint(R.color.text))
+        val set = Setting(stage.width, stage.height, metrics.density, SIZES[size] * metrics.scaledDensity, ui.tint(R.color.text), ui.tint(R.color.accent_text), ui.tint(R.color.accent_bg))
         view.show(null, 0)
         message.visibility = View.VISIBLE
         worker.execute {
@@ -106,6 +113,7 @@ class BookActivity : Activity() {
     private fun start(made: BookPages) {
         val first = pages == null
         pages = made
+        made.found = found
         message.visibility = View.GONE
         seek.max = made.count - 1
         val page = made.pageAt(place)
@@ -115,14 +123,61 @@ class BookActivity : Activity() {
         showBars(top.visibility == View.VISIBLE)
         tell(page)
         if (first && made.count > 1) tellCover()
+        lists.refresh()
     }
 
     private fun turned(page: Int) {
         place = pages?.placeOf(page) ?: return
-        if (!jumping) showBars(false)
+        if (!jumping) {
+            // Someone who reads on does not want to go back any more.
+            if (++turns == 3) left.clear()
+            showBars(false)
+        }
         showWhere(page)
         seek.progress = page
         tell(page)
+    }
+
+    // --- Somewhere else in the book, and back ------------------------------------------------
+
+    /** To the exact [to], with [hit] marked on its page. */
+    private fun leap(to: Int, hit: Hit? = null) {
+        left += place
+        turns = 0
+        land(to, hit)
+    }
+
+    private fun goBack() {
+        if (left.isNotEmpty()) land(left.removeAt(left.lastIndex), null)
+    }
+
+    private fun land(to: Int, hit: Hit?) {
+        val pages = pages ?: return
+        place = to
+        found = hit
+        pages.found = hit
+        val page = pages.pageAt(to)
+        view.show(pages, page)
+        showWhere(page)
+        seek.progress = page
+        tell(page)
+        showBars(false)
+        showReturn(true)
+    }
+
+    private fun showReturn(shown: Boolean) {
+        val to = left.lastOrNull()?.let { pages?.pageAt(it) }
+        returning.visibility = if (shown && to != null) View.VISIBLE else View.GONE
+        if (to != null) returning.text = ui.getString(R.string.book_return, to + 1)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        when {
+            lists.isOpen -> lists.close()
+            left.isNotEmpty() -> goBack()
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
+        }
     }
 
     // --- What FileKit is told ----------------------------------------------------------
@@ -203,6 +258,8 @@ class BookActivity : Activity() {
             setBackgroundColor(ui.tint(R.color.bg))
             isClickable = true
             visibility = View.GONE
+            addView(iconButton(R.drawable.ic_contents, R.string.book_contents) { lists.showContents() })
+            addView(iconButton(R.drawable.ic_search, R.string.book_search) { lists.showSearch() })
             addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(where)
         }
@@ -212,7 +269,19 @@ class BookActivity : Activity() {
             setPadding(dp(32), dp(64), dp(32), dp(64))
             addView(ProgressBar(ui))
         }
-        view = BookView(ui, { if (!closed) worker.execute(it) }, onTap = { showBars(top.visibility != View.VISIBLE) }, onTurn = ::turned)
+        view = BookView(ui, { if (!closed) worker.execute(it) }, onTap = { showBars(top.visibility != View.VISIBLE) },
+            onLink = { link -> book?.placeOf(link)?.let { leap(it) } }, onTurn = ::turned)
+        returning = text(15f, R.color.on_accent).apply {
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            minHeight = dp(48)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(ui.tint(R.color.accent)) }
+            isFocusable = true
+            visibility = View.GONE
+            setOnClickListener { goBack() }
+        }
+        lists = BookLists(this, ui, place = { place }, book = { book }, pageOf = { pages?.pageAt(it) ?: 0 }, onPick = ::leap)
         stage = FrameLayout(ui).apply {
             val wide = FrameLayout.LayoutParams.MATCH_PARENT
             val high = FrameLayout.LayoutParams.WRAP_CONTENT
@@ -220,6 +289,8 @@ class BookActivity : Activity() {
             addView(message, FrameLayout.LayoutParams(wide, wide))
             addView(this@BookActivity.top, FrameLayout.LayoutParams(wide, high, Gravity.TOP))
             addView(this@BookActivity.bottom, FrameLayout.LayoutParams(wide, high, Gravity.BOTTOM))
+            addView(returning, FrameLayout.LayoutParams(high, high, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(72) })
+            addView(lists.view, FrameLayout.LayoutParams(wide, wide))
             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) post { divide() } }
         }
         showSize()
@@ -241,6 +312,7 @@ class BookActivity : Activity() {
     private fun showBars(shown: Boolean) {
         top.visibility = if (shown) View.VISIBLE else View.GONE
         bottom.visibility = if (shown && (pages?.count ?: 0) > 1) View.VISIBLE else View.GONE
+        showReturn(shown)
     }
 
     private fun fail(problem: Throwable) {
@@ -302,7 +374,7 @@ class BookActivity : Activity() {
             KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_DPAD_LEFT -> -1
             else -> 0
         }
-        if (by == 0 || pages == null || seek.isFocused) return super.onKeyDown(code, event)
+        if (by == 0 || pages == null || seek.isFocused || lists.isOpen) return super.onKeyDown(code, event)
         view.turn(by)
         return true
     }
@@ -334,6 +406,7 @@ class BookActivity : Activity() {
         window.decorView.removeCallbacks(sleepy)
         closed = true
         turn++
+        if (::lists.isInitialized) lists.end()
         // After what still reads from it.
         book?.let { worker.execute { it.close() } }
         worker.shutdown()
