@@ -87,7 +87,7 @@ class BookActivity : Activity() {
         val copy = File.createTempFile("book", null, cacheDir)
         try {
             (contentResolver.openInputStream(uri) ?: throw FileNotFoundException()).use { input -> copy.outputStream().use { input.copyTo(it) } }
-            return Epub(copy)
+            return Epub(copy) { closed }
         } finally {
             copy.delete()
         }

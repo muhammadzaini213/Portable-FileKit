@@ -59,7 +59,9 @@ or none, a tap opens another app, and the menu of the file offers the plugin.
   book's CSS), raised and lowered text, code, and pictures. A table becomes lines of text; for an SVG its
   description is shown. Fonts, colours and scripts of the book are not used.
 - **The parser is our own** (`Epub.kt`, `Markup.kt`), no library and no web view: it goes on after mistakes in
-  the markup, loads nothing from outside the file, and refuses files in it above 32 MB.
+  the markup, loads nothing from outside the file, and refuses files in it above 32 MB and
+  books above 128 MB of chapters. The work grows with the size of the book, not faster, whatever is in it, and
+  ends when the book is closed.
 - **The place** is counted in letters, not pages, so it stays when the phone is turned or the text gets
   larger. The plugin tells it to FileKit at every turn, through an address of `FilesProvider` that is lent
   for this one book (`EXTRA_PLACE` in [Protocol.kt](../android/plugin-api/src/id/filekit/plugin/Protocol.kt)).
@@ -91,7 +93,7 @@ The web view shows and plays; [`viewer.rs`](../desktop/src-tauri/src/viewer.rs) 
 - `desktop/tests/ui.sh`: PNG and TIFF are on the screen, turning and zooming, a song that ends and
   goes on to the next, a film that shows its picture, damaged files.
 - `android/tests/viewer`: the EPUB parser with well-made, sloppy, protected and damaged books, contents, links and
-  search. `shots.py` reads one on emulators with Android 5 and 14.
+  search, and small files made to keep a reader busy. `shots.py` reads one on emulators with Android 5 and 14.
 - `android/tests/jvm`: which neighbours go along. CI builds the plugin and checks its key, that it
   asks for no permission, has no launcher entry, and that its screen is protected.
 - `shots.py` on the emulators opens a picture, a song, a film and a PDF the way another app does.

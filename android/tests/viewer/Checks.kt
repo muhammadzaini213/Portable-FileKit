@@ -11,6 +11,15 @@ private var bad = 0
 private fun check(name: String, body: () -> Unit) =
     try { body(); println("pass $name") } catch (e: Throwable) { bad++; println("FAIL $name: $e") }
 
+/** Like [check], but fails when it takes far longer than reading a real book. */
+private fun quick(name: String, body: () -> Unit) = check("$name: quickly") {
+    var problem: Throwable? = null
+    val thread = Thread { try { body() } catch (e: Throwable) { problem = e } }.apply { isDaemon = true; start() }
+    thread.join(10_000)
+    if (thread.isAlive) throw AssertionError("still busy after 10 seconds")
+    problem?.let { throw it }
+}
+
 private fun same(got: Any?, want: Any?) { if (got != want) throw AssertionError("got $got, want $want") }
 
 private fun problem(body: () -> Unit): String? = try { body(); null } catch (e: Exception) { e.javaClass.simpleName }
@@ -24,7 +33,7 @@ private const val CONTAINER = """<?xml version="1.0"?><container><rootfiles><roo
 private fun opf(manifest: String, spine: String, meta: String = "") =
     """<opf:package xmlns:opf="x"><opf:metadata>$meta</opf:metadata><opf:manifest>$manifest</opf:manifest><opf:spine>$spine</opf:spine></opf:package>"""
 
-private fun <T> epub(vararg files: Pair<String, Any>, use: (Epub) -> T): T {
+private fun <T> epub(vararg files: Pair<String, Any>, stopped: () -> Boolean = { false }, use: (Epub) -> T): T {
     val file = File.createTempFile("check", ".epub")
     try {
         ZipOutputStream(file.outputStream()).use { zip ->
@@ -34,7 +43,7 @@ private fun <T> epub(vararg files: Pair<String, Any>, use: (Epub) -> T): T {
                 zip.closeEntry()
             }
         }
-        return Epub(file).use(use)
+        return Epub(file, stopped).use(use)
     } finally {
         file.delete()
     }
@@ -139,6 +148,34 @@ fun main(books: Array<String>) {
         same(problem { epub("a.txt" to "x") {} }, "IOException")
         same(problem { epub("META-INF/container.xml" to CONTAINER) {} }, "IOException")
         same(problem { epub("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf("", "")) {} }, "IOException")
+    }
+    // Small files that would keep a reader busy for hours if it looked at the same text again and again.
+    val many = 400_000
+    val container = "META-INF/container.xml" to CONTAINER
+    fun book(body: String, head: String = "", vararg files: Pair<String, String>) =
+        epub(container, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
+            "OEBPS/1.xhtml" to "<html><head>$head</head><body>$body</body></html>", *files) { it.blocks.size }
+    quick("signs that are not entities") { book("<p>x" + "&".repeat(many * 16)) }
+    quick("declarations") { book("<p>x</p>" + "<!a>".repeat(many * 6)) }
+    quick("tags that nobody opened") { book("<b>".repeat(many) + "<p>x" + "</i>".repeat(many)) }
+    quick("lists in no list") { book("<b><li>x".repeat(many / 4)) }
+    quick("many rules for one tag") { book("<p>x</p>".repeat(many / 8), "<style>" + "p{font-weight:bold}".repeat(many / 8) + "</style>") }
+    quick("one style sheet again and again") {
+        book("<p>x</p>", "<link rel='stylesheet' href='s.css'/>".repeat(many / 40), "OEBPS/s.css" to (0 until many / 10).joinToString("") { ".a$it{font-weight:bold}" })
+    }
+    quick("many marks in one paragraph") { book("<p>" + "<b>x</b>".repeat(many * 4)) }
+    quick("long titles in the contents") {
+        epub(container, "OEBPS/book.opf" to opf(item("one", "1.xhtml") + item("ncx", "toc.ncx", "application/x-dtbncx+xml"), "<opf:itemref idref='one'/>"),
+            "OEBPS/1.xhtml" to "<p>x</p>", "OEBPS/toc.ncx" to "<navPoint><text>" + "x ".repeat(many) + "</text>" + "<content src='1.xhtml'/>".repeat(many / 40)) { same(it.contents.size, many / 40) }
+    }
+    quick("one chapter again and again") {
+        same(problem {
+            epub(container, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>".repeat(many / 40)),
+                "OEBPS/1.xhtml" to "<p>x</p><!--" + " ".repeat(8 shl 20) + "-->") {}
+        }, "IOException")
+    }
+    quick("a book that is closed while it is read") {
+        same(problem { epub(container, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"), "OEBPS/1.xhtml" to "<p>x</p>", stopped = { true }) {} }, "IOException")
     }
     for (path in books) Epub(File(path)).use { b ->
         println("$path: ${b.blocks.size} blocks, ${b.blocks.count { it.chapter }} chapters, ${b.blocks.count { it.image != null }} pictures, ${b.length} letters, cover ${b.cover}")
