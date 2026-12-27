@@ -119,6 +119,7 @@ tools come to both platforms together:
 | `v1.25.0` | Android: read PDF books and go on at the last page ([READER.md](READER.md)); FileKit under "Open with" of other apps | #136 #137 |
 | `v1.26.0` | Android: read EPUB books with the Viewer plugin and go on at the last place ([VIEWER.md](VIEWER.md#books)) | #139 |
 | `v1.27.0` | EPUB books: contents, links and footnotes, search; in the user guide ([VIEWER.md](VIEWER.md#books)) | #141 #142 |
+| `v1.27.1` | an EPUB made to keep the reader busy no longer does | #144 |
 
 ## Out of scope
 

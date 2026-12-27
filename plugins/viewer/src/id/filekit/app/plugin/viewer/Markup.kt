@@ -45,8 +45,9 @@ internal object Markup {
 
     private fun afterDoctype(text: String, from: Int): Int {
         val end = after(text, ">", from)
-        val inside = text.indexOf('[', from)
-        return if (inside < 0 || inside > end) end else after(text, ">", after(text, "]", inside))
+        // Only up to there: a file of nothing but these would be searched to its end for each of them.
+        val inside = (from until end).firstOrNull { text[it] == '[' }
+        return if (inside == null) end else after(text, ">", after(text, "]", inside))
     }
 
     private fun tag(text: String, from: Int, events: Events): Int {
@@ -103,9 +104,9 @@ internal object Markup {
         var at = 0
         while (at < text.length) {
             val c = text[at]
-            val end = if (c == '&') text.indexOf(';', at) else -1
-            val found = if (end in at + 2..at + 12) entity(text.substring(at + 1, end)) else null
-            if (found != null) { out.append(found); at = end + 1 } else { out.append(c); at++ }
+            val end = if (c == '&') (at + 1..minOf(at + 12, text.lastIndex)).firstOrNull { text[it] == ';' } else null
+            val found = if (end != null && end >= at + 2) entity(text.substring(at + 1, end)) else null
+            if (end != null && found != null) { out.append(found); at = end + 1 } else { out.append(c); at++ }
         }
         return out.toString()
     }
@@ -139,10 +140,16 @@ internal object Markup {
     /** What a rule says about the few things that carry meaning in a text; null: nothing. */
     class Rule(val bold: Boolean?, val italic: Boolean?, val align: Align?, val hidden: Boolean?) {
         val empty get() = bold == null && italic == null && align == null && hidden == null
+
+        /** This rule and then [later], as one. */
+        fun then(later: Rule) = Rule(later.bold ?: bold, later.italic ?: italic, later.align ?: align, later.hidden ?: hidden)
     }
 
+    /** Adds [rule] for [key] after what [into] says already. */
+    fun add(into: MutableMap<String, Rule>, key: String, rule: Rule) { into[key] = into[key]?.then(rule) ?: rule }
+
     /** Adds the rules for `tag`, `.class` and `tag.class` to [into]; every other selector is left out. */
-    fun css(text: String, into: MutableMap<String, MutableList<Rule>>) {
+    fun css(text: String, into: MutableMap<String, Rule>) {
         val css = text.replace(Regex("/\\*[\\s\\S]*?(\\*/|$)"), " ")
         var at = 0
         while (true) {
@@ -158,7 +165,7 @@ internal object Markup {
             val end = css.indexOf('}', open).let { if (it < 0) css.length else it }
             val rule = rule(css.substring(open + 1, end))
             if (!rule.empty) for (one in selector.split(',').map { it.trim() }) {
-                if (SIMPLE.matches(one)) into.getOrPut(one.substringBefore('.').lowercase() + one.drop(one.substringBefore('.').length)) { ArrayList() } += rule
+                if (SIMPLE.matches(one)) add(into, one.substringBefore('.').lowercase() + one.drop(one.substringBefore('.').length), rule)
             }
             at = minOf(css.length, end + 1)
         }
