@@ -138,6 +138,17 @@ fun main(books: Array<String>) {
             same(listOf(b.find("cat", 2).size, b.find("dog").size, b.find(" ").size, b.find("cat") { true }.size), listOf(2, 0, 0, 0))
         }
     }
+    check("the words of a bookmark") {
+        epub("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
+            "OEBPS/1.xhtml" to "<p>First words here.</p><img src='i.png'/><p>After it ${"filler ".repeat(40)}</p>") { b ->
+            same(b.textAt(0).startsWith("First words here. · After it filler"), true)
+            same(b.textAt(6).startsWith("words here. · After it"), true)
+            same(b.textAt(b.blocks[1].start).startsWith("After it filler"), true)
+            val long = b.textAt(b.blocks[2].start)
+            same(long.length <= 121 && long.endsWith("filler…"), true)
+            same(listOf(b.textAt(b.length), b.textAt(9_999_999), b.textAt(-5)).map { it.length <= 121 }, listOf(true, true, true))
+        }
+    }
     check("copy protection is said; scrambled fonts are none") {
         fun with(link: String) = arrayOf<Pair<String, Any>>("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
             "OEBPS/1.xhtml" to "<p>a</p>", "META-INF/encryption.xml" to "<e><enc:CipherReference URI='$link'/></e>")

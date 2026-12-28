@@ -120,6 +120,7 @@ tools come to both platforms together:
 | `v1.26.0` | Android: read EPUB books with the Viewer plugin and go on at the last place ([VIEWER.md](VIEWER.md#books)) | #139 |
 | `v1.27.0` | EPUB books: contents, links and footnotes, search; in the user guide ([VIEWER.md](VIEWER.md#books)) | #141 #142 |
 | `v1.27.1` | an EPUB made to keep the reader busy no longer does | #144 |
+| `v1.28.0` | reader: the contents and links of a PDF, and bookmarks in PDF and EPUB books ([READER.md](READER.md)) | #146 #147 |
 
 ## Out of scope
 

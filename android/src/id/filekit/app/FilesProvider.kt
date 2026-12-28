@@ -21,7 +21,7 @@ import java.io.FileNotFoundException
  * - Shared storage: read-only, for "Open with", "Share" and plugin inputs.
  * - Job workspaces (cache/jobs/<id>): read and write, so a plugin can write its output
  *   there; FileKit then moves the finished file into place.
- * - The place in one book: write-only, for the Viewer plugin to say which page was turned to.
+ * - The place in one book: write-only, for the Viewer plugin to say which page was turned to or marked.
  */
 class FilesProvider : ContentProvider() {
 
@@ -64,6 +64,11 @@ class FilesProvider : ContentProvider() {
             if (cover.exists() || data.size > MAX_COVER) return 0
             cover.parentFile?.mkdirs()
             cover.writeBytes(data)
+            return 1
+        }
+        values.getAsInteger(Protocol.PLACE_MARK)?.let { mark ->
+            if (mark < 0) return 0
+            books.mark(id, mark, values.getAsBoolean(Protocol.PLACE_MARKED) ?: return 0)
             return 1
         }
         val page = values.getAsInteger(Protocol.PLACE_PAGE) ?: return 0

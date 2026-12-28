@@ -25,4 +25,10 @@
     <string name="book_return">Kembali ke halaman %1$d</string>
     <string name="book_no_contents">Buku ini tidak punya daftar bab.</string>
     <string name="book_not_found">Tidak ditemukan di buku ini.</string>
+    <string name="book_lists">Daftar isi dan penanda</string>
+    <string name="book_marks">Penanda</string>
+    <string name="book_mark">Tandai halaman ini</string>
+    <string name="book_unmark">Hapus penanda</string>
+    <string name="book_mark_page">Halaman %1$d</string>
+    <string name="book_no_marks">Belum ada penanda. Ketuk pita di atas untuk menandai halaman.</string>
 </resources>

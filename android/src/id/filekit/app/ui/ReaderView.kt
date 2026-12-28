@@ -15,6 +15,8 @@ import android.view.View
 import id.filekit.app.R
 import id.filekit.app.core.books.Drawn
 import id.filekit.app.core.books.PageSource
+import id.filekit.app.core.pdf.PdfLink
+import id.filekit.app.core.pdf.PdfNav
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -29,6 +31,9 @@ class ReaderView(
     private val count: Int,
     start: Int,
     private val onTap: () -> Unit,
+    /** The links on the page that is shown. */
+    private val links: () -> List<PdfLink>,
+    private val onLink: (Int) -> Unit,
     private val onPage: (Int) -> Unit,
 ) : View(context) {
 
@@ -304,7 +309,10 @@ class ReaderView(
         }
 
         override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            // First: the lines of a contents page reach the edge.
+            val link = linkAt(e.x, e.y)
             when {
+                link != null -> onLink(link.to)
                 e.x < width * EDGE -> turn(-1)
                 e.x > width * (1 - EDGE) -> turn(1)
                 else -> performClick()
@@ -349,6 +357,16 @@ class ReaderView(
             return true
         }
     }).apply { setIsLongpressEnabled(false) }
+
+    private fun linkAt(x: Float, y: Float): PdfLink? {
+        val d = pages[page] ?: return null
+        val wide = (d.pageWidth * fit(d) * zoom).toDouble()
+        val high = (d.pageHeight * fit(d) * zoom).toDouble()
+        val left = width / 2 + this.x - wide / 2
+        val top = height / 2 + this.y - high / 2
+        val slop = context.dp(8)
+        return PdfNav.at(links(), (x - left) / wide, (y - top) / high, slop / wide, slop / high)
+    }
 
     override fun performClick(): Boolean {
         super.performClick()

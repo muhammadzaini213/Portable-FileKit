@@ -27,16 +27,19 @@ import android.widget.ListView
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-/** The contents of a book, and the search in it: a list over the page. A pick closes it. */
+/** The contents of a book, its bookmarks, and the search in it: a list over the page. A pick closes it. */
 internal class BookLists(
     private val activity: Activity,
     private val ui: Context,
     private val place: () -> Int,
     private val book: () -> Epub?,
     private val pageOf: (Int) -> Int,
+    /** In order; null if FileKit cannot keep any. */
+    private val marks: () -> List<Int>?,
     private val onPick: (Int, Hit?) -> Unit,
+    private val onUnmark: (Int) -> Unit,
 ) {
-    private class Row(val text: CharSequence, val place: Int, val depth: Int, val here: Boolean, val hit: Hit?)
+    private class Row(val text: CharSequence, val place: Int, val depth: Int, val here: Boolean, val hit: Hit?, val mark: Boolean = false)
 
     private var rows = emptyList<Row>()
     private var searching = false
@@ -55,21 +58,27 @@ internal class BookLists(
             val line = old as? LinearLayout ?: LinearLayout(ui).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(52)
+                // Or the cross would take the taps on the whole line.
+                descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                 addView(label(16f, R.color.text), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(label(14f, R.color.muted).apply { setPadding(dp(16), 0, 0, 0) })
+                addView(button(R.drawable.ic_close, R.string.book_unmark) { onUnmark(it.tag as Int); showMarks() })
             }
-            line.setPadding(dp(20 + 18 * minOf(row.depth, 4)), dp(10), dp(20), dp(10))
+            line.setPadding(dp(20 + 18 * minOf(row.depth, 4)), dp(10), dp(if (row.mark) 4 else 20), dp(10))
             (line.getChildAt(0) as TextView).apply {
                 text = row.text
                 setTextColor(ui.tint(if (row.here) R.color.accent_text else R.color.text))
                 setTypeface(null, if (row.here) Typeface.BOLD else Typeface.NORMAL)
             }
             (line.getChildAt(1) as TextView).text = (pageOf(row.place) + 1).toString()
+            line.getChildAt(2).apply { tag = row.place; visibility = if (row.mark) View.VISIBLE else View.GONE }
             return line
         }
     }
 
-    private val title = label(17f, R.color.text).apply { setTypeface(typeface, Typeface.BOLD) }
+    private val contentsTab = tab(R.string.book_contents) { showContents() }
+    private val marksTab = tab(R.string.book_marks) { showMarks() }
+    private val tabs = LinearLayout(ui).apply { addView(contentsTab); addView(marksTab) }
     private val field: EditText = EditText(ui).apply {
         hint = ui.getString(R.string.book_search)
         setHintTextColor(ui.tint(R.color.muted))
@@ -106,16 +115,9 @@ internal class BookLists(
         addView(LinearLayout(ui).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(4), dp(16), dp(4))
-            addView(ImageButton(ui).apply {
-                setImageResource(R.drawable.ic_back)
-                imageTintList = ColorStateList.valueOf(ui.tint(R.color.text))
-                contentDescription = ui.getString(R.string.back)
-                background = null
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                setOnClickListener { close() }
-            })
+            addView(button(R.drawable.ic_back, R.string.back) { close() })
             val wide = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            addView(title, wide)
+            addView(tabs, wide)
             addView(field, LinearLayout.LayoutParams(wide))
         })
         addView(FrameLayout(ui).apply {
@@ -124,20 +126,33 @@ internal class BookLists(
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
-    fun showContents() {
+    /** The contents, or the bookmarks if the book has none. */
+    fun showWays() = if (book()?.contents.isNullOrEmpty() && marks() != null) showMarks() else showContents()
+
+    private fun showContents() {
         searching = false
-        title.text = ui.getString(R.string.book_contents)
-        open()
+        open(contentsTab)
         val entries = book()?.contents.orEmpty()
         val here = entries.indexOfLast { it.place <= place() }
         show(entries.mapIndexed { i, it -> Row(it.title, it.place, it.depth, i == here, null) }, R.string.book_no_contents)
         list.setSelection(maxOf(0, here - 3))
     }
 
+    private fun showMarks() {
+        searching = false
+        open(marksTab)
+        val book = book()
+        val here = pageOf(place())
+        show(marks().orEmpty().map { mark ->
+            val words = book?.textAt(mark).orEmpty().ifEmpty { ui.getString(R.string.book_mark_page, pageOf(mark) + 1) }
+            Row(words, mark, 0, pageOf(mark) == here, null, mark = true)
+        }, R.string.book_no_marks)
+    }
+
     /** With the last search still there. */
     fun showSearch() {
         searching = true
-        open()
+        open(null)
         search(field.text.toString().trim())
         field.requestFocus()
         field.selectAll()
@@ -161,8 +176,13 @@ internal class BookLists(
         finder.shutdown()
     }
 
-    private fun open() {
-        title.visibility = if (searching) View.GONE else View.VISIBLE
+    private fun open(tab: TextView?) {
+        tabs.visibility = if (searching) View.GONE else View.VISIBLE
+        marksTab.visibility = if (marks() == null) View.GONE else View.VISIBLE
+        for (one in listOf(contentsTab, marksTab)) {
+            one.isSelected = one === tab
+            one.setTextColor(ui.tint(if (one === tab) R.color.accent_text else R.color.muted))
+        }
         field.visibility = if (searching) View.VISIBLE else View.GONE
         view.visibility = View.VISIBLE
         hideOthers(true)
@@ -204,6 +224,25 @@ internal class BookLists(
     private fun keyboard(shown: Boolean) {
         val keys = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         if (shown) keys.showSoftInput(field, 0) else keys.hideSoftInputFromWindow(field.windowToken, 0)
+    }
+
+    private fun button(icon: Int, name: Int, run: (View) -> Unit) = ImageButton(ui).apply {
+        setImageResource(icon)
+        imageTintList = ColorStateList.valueOf(ui.tint(R.color.text))
+        contentDescription = ui.getString(name)
+        background = null
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        setOnClickListener(run)
+    }
+
+    private fun tab(name: Int, run: () -> Unit) = label(17f, R.color.muted).apply {
+        setText(name)
+        setTypeface(typeface, Typeface.BOLD)
+        gravity = Gravity.CENTER
+        minHeight = dp(48)
+        setPadding(dp(10), 0, dp(10), 0)
+        isFocusable = true
+        setOnClickListener { run() }
     }
 
     private fun label(size: Float, color: Int) = TextView(ui).apply {

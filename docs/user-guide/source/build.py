@@ -98,17 +98,17 @@ mk.setup(
     series=t("Offline file tools", "Alat file offline"),
     tagline=t(["Convert, compress and edit your files", "on your own device, without the internet"],
               ["Mengonversi, mengompres, dan mengedit file", "di perangkat sendiri, tanpa internet"]),
-    edition="2.3", date=t("December 2026", "Desember 2026"),
+    edition="2.4", date=t("December 2026", "Desember 2026"),
     url="muhammadzaini213.github.io/Portable-FileKit", author="Muhammad Zaini",
     subject=t("User Guide for Portable FileKit", "Panduan Pengguna Portable FileKit"))
 
 mk.CFG["work"] = work  # annotated figures: one folder per language, or the two books mix them up
 
 story = mk.cover_and_front_matter(imprint=[
-    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.3, December 2026",
-      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.3, Desember 2026"),
-    t(f"This edition describes FileKit {VERSION} for Android with its four plugins, and for Windows, macOS and Linux in chapter 15. New since edition 1.0: tools for folders and mixed selections, renaming many files, page numbers, watermarks, redaction, signatures, frames, slideshows, the document scanner, text recognition, QR codes and barcodes, the viewer, reading PDF and EPUB books, sending and receiving, and the desktop application.",
-      f"Edisi ini menjelaskan FileKit {VERSION} untuk Android dengan keempat pluginnya, dan untuk Windows, macOS, dan Linux di bab 15. Yang baru sejak edisi 1.0: alat untuk folder dan pilihan campuran, ganti nama banyak file, nomor halaman, watermark, sensor, tanda tangan, frame, slideshow, pemindai dokumen, pengenalan teks, kode QR dan barcode, penampil, pembaca PDF dan EPUB, kirim dan terima, serta aplikasi desktop."),
+    t("<b>Portable FileKit — User Guide</b><br/>Edition 2.4, December 2026",
+      "<b>Portable FileKit — Panduan Pengguna</b><br/>Edisi 2.4, Desember 2026"),
+    t(f"This edition describes FileKit {VERSION} for Android with its four plugins, and for Windows, macOS and Linux in chapter 15. New since edition 1.0: tools for folders and mixed selections, renaming many files, page numbers, watermarks, redaction, signatures, frames, slideshows, the document scanner, text recognition, QR codes and barcodes, the viewer, reading PDF and EPUB books with bookmarks, sending and receiving, and the desktop application.",
+      f"Edisi ini menjelaskan FileKit {VERSION} untuk Android dengan keempat pluginnya, dan untuk Windows, macOS, dan Linux di bab 15. Yang baru sejak edisi 1.0: alat untuk folder dan pilihan campuran, ganti nama banyak file, nomor halaman, watermark, sensor, tanda tangan, frame, slideshow, pemindai dokumen, pengenalan teks, kode QR dan barcode, penampil, pembaca PDF dan EPUB dengan penanda, kirim dan terima, serta aplikasi desktop."),
     t("The screenshots show sample files. Photographs: “Monument Valley” and “Province of the South of France” by OrbiteLambda, “Clouds” by Tibor Mokánszki, licensed under CC BY-SA 4.0; resized and cropped. The camera and location shown for them are made up.",
       "Tangkapan layar memakai file contoh. Foto: “Monument Valley” dan “Province of the South of France” karya OrbiteLambda, “Clouds” karya Tibor Mokánszki, berlisensi CC BY-SA 4.0; diubah ukurannya dan dipotong. Kamera dan lokasi yang tampil pada foto itu rekaan."),
     t("FileKit is free software under the GNU General Public License, version 3.",
@@ -255,11 +255,16 @@ story += [
            "Ketuk PDF untuk membacanya. Geser ke samping atau ketuk tepi kiri atau kanan untuk pindah halaman, dan renggangkan dua jari atau ketuk dua kali untuk memperbesar. Ketuk bagian tengah untuk menampilkan bilah: geser penggesernya, atau ketuk nomor halaman untuk mengetikkannya.")),
     mk.P(t(f"FileKit saves the page at every turn. Next time the book opens there, even if you moved or renamed the file. The last book is at the top of the Home screen; all of them are under {U('tool_books')}.",
            f"FileKit menyimpan halaman setiap kali kamu pindah halaman. Lain kali buku terbuka di sana, walaupun filenya sudah dipindah atau diganti nama. Buku terakhir ada di bagian atas layar Beranda; semuanya ada di {U('tool_books')}.")),
+    mk.H2F(t("Contents and bookmarks", "Daftar isi dan penanda"), fig(t("The contents of a PDF (left), and its bookmarks (right).", "Daftar isi sebuah PDF (kiri), dan penandanya (kanan)."), "reader_contents", "reader_marks", width=0.6, bottom=2340)),
+    mk.P(t(f"Many books have a page of contents whose lines can be tapped: a tap takes you to that page. The first button at the bottom, {U('book_lists')}, lists the chapters if the PDF has such a list. After a jump, the yellow button or the phone’s Back button returns to the page you came from.",
+           f"Banyak buku punya halaman daftar isi yang barisnya bisa diketuk: ketuk untuk pergi ke halaman itu. Tombol pertama di bawah, {U('book_lists')}, menampilkan bab-babnya kalau PDF itu punya daftarnya. Setelah berpindah, tombol kuning atau tombol Kembali ponsel membawamu ke halaman sebelumnya.")),
+    mk.P(t(f"To mark a page, tap the middle and then the ribbon at the top; tap it again to remove the mark. All marks of the book are under {U('book_lists')} › {U('book_marks')}: tap one to go there, or the cross beside it to remove it. This works in EPUB books too, with version 1.4 of the Viewer plugin.",
+           f"Untuk menandai halaman, ketuk bagian tengah lalu pita di atas; ketuk sekali lagi untuk menghapus tandanya. Semua tanda di buku itu ada di {U('book_lists')} › {U('book_marks')}: ketuk salah satu untuk ke sana, atau tanda silang di sampingnya untuk menghapusnya. Ini juga berlaku di buku EPUB, dengan plugin Viewer versi 1.4.")),
     mk.H2F(t("Reading an EPUB book", "Membaca buku EPUB"), fig(t("The contents of a book (left), and the word “lamp” found in it (right).", "Daftar isi sebuah buku (kiri), dan kata “lamp” yang ditemukan di dalamnya (kanan)."), "epub_contents", "epub_search", width=0.6, bottom=2340)),
     mk.P(t(f"EPUB books open in the Viewer plugin (chapter 14), version 1.3 or newer. Turn the pages as in a PDF. The text is set for your screen: tap the middle of the page, then {mk.ui('A−')} or {mk.ui('A+')}, to choose one of five sizes. The number of pages changes with it, but you stay at the same place, also when you turn the phone.",
            f"Buku EPUB terbuka di plugin Viewer (bab 14), versi 1.3 atau lebih baru. Halamannya dibalik seperti di PDF. Teksnya disusun untuk layarmu: ketuk bagian tengah halaman, lalu {mk.ui('A−')} atau {mk.ui('A+')}, untuk memilih satu dari lima ukuran. Jumlah halamannya ikut berubah, tetapi kamu tetap di tempat yang sama, juga saat ponsel diputar.")),
-    mk.P(t(f"The bar at the bottom has two buttons. {U('viewer_book_contents')} lists the chapters. {U('viewer_book_search')} finds words in the whole book and marks the one you pick. A tap on the number of a footnote, or on another link inside the book, goes there. The yellow button, or the phone’s Back button, returns to the page you came from.",
-           f"Bilah di bawah punya dua tombol. {U('viewer_book_contents')} menampilkan bab-babnya. {U('viewer_book_search')} mencari kata di seluruh buku dan menandai hasil yang kamu pilih. Ketuk nomor catatan kaki, atau tautan lain di dalam buku, untuk membukanya. Tombol kuning, atau tombol Kembali ponsel, membawamu ke halaman sebelumnya.")),
+    mk.P(t(f"The bar at the bottom has two buttons. {U('viewer_book_lists')} lists the chapters and your marks. {U('viewer_book_search')} finds words in the whole book and marks the one you pick. A tap on the number of a footnote, or on another link inside the book, goes there. The yellow button, or the phone’s Back button, returns to the page you came from.",
+           f"Bilah di bawah punya dua tombol. {U('viewer_book_lists')} menampilkan bab-babnya dan penandamu. {U('viewer_book_search')} mencari kata di seluruh buku dan menandai hasil yang kamu pilih. Ketuk nomor catatan kaki, atau tautan lain di dalam buku, untuk membukanya. Tombol kuning, atau tombol Kembali ponsel, membawamu ke halaman sebelumnya.")),
     mk.P(t(f"EPUBs are listed under {U('tool_books')} beside your PDFs. A book with copy protection opens only in the application of the shop it comes from. Links to websites do nothing, because the plugin has no internet.",
            f"Buku EPUB ada di {U('tool_books')} bersama PDF-mu. Buku yang dilindungi dari penyalinan hanya bisa dibuka di aplikasi toko asalnya. Tautan ke situs web tidak berfungsi, karena plugin ini tidak punya internet.")),
 ]
@@ -536,13 +541,13 @@ story += [
     mk.H2(t("What FileKit remembers", "Yang diingat FileKit")),
     mk.table([[t("Data", "Data"), t("Where", "Tempat"), t("Kept", "Disimpan")],
               [t("Job history and recent files", "Riwayat tugas dan file terbaru"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
-              [t("Books and their last pages, scanned codes, saved signature", "Buku dan halaman terakhirnya, kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
+              [t("Books, their last pages and bookmarks, scanned codes, saved signature", "Buku, halaman terakhir dan penandanya, kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
               [U("trash"), C(".FileKit"), t("30 days", "30 hari")],
               [t("Temporary files", "File sementara"), t("Inside the application", "Di dalam aplikasi"), t("Until the job ends", "Sampai tugas selesai")],
               [t("Language and theme", "Bahasa dan tema"), t("Inside the application", "Di dalam aplikasi"), t("Until FileKit is uninstalled", "Sampai FileKit dihapus")],
               [t("Passwords", "Kata sandi"), "–", t("Never stored", "Tidak pernah disimpan")]], [36, 34, 30]),
-    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, the last pages of your books, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
-           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, halaman terakhir bukumu, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
+    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, the last pages and bookmarks of your books, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
+           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, halaman terakhir dan penanda bukumu, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
     mk.note("caution", t("Clear the data before you uninstall FileKit if files in the trash should not remain on the phone.", "Hapus data dulu sebelum mencopot FileKit kalau file di sampah tidak boleh tertinggal di ponsel.")),
 ]
 

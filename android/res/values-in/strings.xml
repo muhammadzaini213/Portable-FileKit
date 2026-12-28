@@ -538,7 +538,7 @@
     <string name="job_error_plugin_failed">plugin tidak bisa menyelesaikan (%1$s)</string>
     <string name="settings_privacy">Privasi</string>
     <string name="clear_data">Hapus semua data FileKit</string>
-    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, posisi baca, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
+    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, posisi baca, penanda buku, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
     <plurals name="clear_data_history">
         <item quantity="one">%1$d riwayat</item>
         <item quantity="other">%1$d riwayat</item>
@@ -548,7 +548,7 @@
         <item quantity="other">%1$d file (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Hapus semua data FileKit?</string>
-    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, posisi baca, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
+    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, posisi baca, penanda buku, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
     <string name="clear_data_busy">Tunggu sampai tugas yang berjalan selesai.</string>
@@ -1063,8 +1063,17 @@
     <string name="book_just_now">Baru saja</string>
     <string name="book_go_to">Ke halaman</string>
     <string name="book_go">Buka</string>
+    <string name="book_lists">Daftar isi dan penanda</string>
+    <string name="book_contents">Daftar isi</string>
+    <string name="book_marks">Penanda</string>
+    <string name="book_mark">Tandai halaman ini</string>
+    <string name="book_unmark">Hapus penanda</string>
+    <string name="book_mark_page">Halaman %1$d</string>
+    <string name="book_return">Kembali ke halaman %1$d</string>
+    <string name="book_no_contents">Buku ini tidak punya daftar bab.</string>
+    <string name="book_no_marks">Belum ada penanda. Ketuk pita di atas untuk menandai halaman.</string>
     <string name="book_remove">Hapus dari daftar</string>
-    <string name="book_remove_confirm">Hapus “%1$s” dari daftar? FileKit akan lupa halaman terakhirnya. Filenya tetap ada.</string>
+    <string name="book_remove_confirm">Hapus “%1$s” dari daftar? FileKit akan lupa halaman terakhir dan penandanya. Filenya tetap ada.</string>
     <string name="book_locked">PDF ini butuh kata sandi. Buat salinan tanpa kata sandi lewat ⋮ › Buka kunci PDF di File, lalu baca salinannya.</string>
     <string name="book_broken">PDF ini rusak, jadi FileKit tidak bisa menampilkannya.</string>
     <string name="book_gone">Buku ini sudah tidak ada di ponsel. Kalau dikembalikan, buku terbuka di halaman terakhir yang kamu baca.</string>
