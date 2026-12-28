@@ -196,6 +196,15 @@ internal class Epub(file: File, stopped: () -> Boolean = { false }) : Closeable 
         return found
     }
 
+    /** The first words from [place] on, for a list; empty in a picture without a description. */
+    fun textAt(place: Int, most: Int = 120): String {
+        val at = blocks.binarySearchBy(place) { it.start }.let { if (it >= 0) it else maxOf(0, -it - 2) }
+        val block = blocks.subList(at, minOf(blocks.size, at + 20)).firstOrNull { it.text.isNotBlank() } ?: return ""
+        val from = (place - block.start).coerceIn(0, block.text.length)
+        val text = block.text.substring(from).replace('\n', ' ').trim()
+        return if (text.length <= most) text else text.take(most).substringBeforeLast(' ') + "…"
+    }
+
     private fun packagePath(): String {
         var path: String? = null
         Markup.read(string("META-INF/container.xml") ?: throw IOException("not an EPUB"), object : Markup.Events {

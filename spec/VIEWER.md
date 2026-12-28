@@ -68,7 +68,10 @@ or none, a tap opens another app, and the menu of the file offers the plugin.
   The small cover for the list goes the same way.
 - **Copy protection:** a book with encrypted chapters gets a message. Books that only scramble their
   fonts open.
-- **Not there yet:** bookmarks and notes.
+- **Bookmarks** (plugin 1.4.0 and newer, [#147](https://github.com/muhammadzaini213/Portable-FileKit/issues/147)): FileKit
+  keeps them ([READER.md](READER.md#bookmarks)). It gives them to the plugin with the book (`EXTRA_MARKS`), and the
+  plugin tells each change to the address of the place. An older FileKit gives none, and then the button is not there.
+- **Not there yet:** notes.
 
 ## Desktop: built in
 

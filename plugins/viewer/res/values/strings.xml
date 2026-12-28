@@ -25,4 +25,10 @@
     <string name="book_return">Back to page %1$d</string>
     <string name="book_no_contents">This book has no list of its chapters.</string>
     <string name="book_not_found">Not found in this book.</string>
+    <string name="book_lists">Contents and bookmarks</string>
+    <string name="book_marks">Bookmarks</string>
+    <string name="book_mark">Bookmark this page</string>
+    <string name="book_unmark">Remove the bookmark</string>
+    <string name="book_mark_page">Page %1$d</string>
+    <string name="book_no_marks">No bookmarks yet. Tap the ribbon at the top to mark a page.</string>
 </resources>

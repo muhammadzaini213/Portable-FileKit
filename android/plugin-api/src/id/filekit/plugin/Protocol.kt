@@ -97,12 +97,17 @@ object Protocol {
     const val BOOK_ACTIVITY = "id.filekit.app.plugin.viewer.BookActivity"
     /** Int: the place in the book, counted in letters by the plugin; it does not depend on the screen. */
     const val EXTRA_SPOT = "id.filekit.viewer.spot"
+    /** Int array: the bookmarks, each a place like [EXTRA_SPOT]. Absent: this FileKit cannot keep any. */
+    const val EXTRA_MARKS = "id.filekit.viewer.marks"
     /** Uri: takes the values below, for this one book, with a write grant. */
     const val EXTRA_PLACE = "id.filekit.viewer.place"
     /** Ints: the page, from 0, and how many there are on this screen; and the place as in [EXTRA_SPOT]. */
     const val PLACE_PAGE = "page"
     const val PLACE_PAGES = "pages"
     const val PLACE_SPOT = "spot"
+    /** By themselves: a place as an int, and a boolean, whether it has a bookmark from now on. */
+    const val PLACE_MARK = "mark"
+    const val PLACE_MARKED = "marked"
     /** Bytes: a small JPEG of the cover, by itself. */
     const val PLACE_COVER = "cover"
 

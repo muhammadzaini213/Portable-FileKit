@@ -42,8 +42,8 @@ object Viewer {
         return runCatching { context.packageManager.getActivityInfo(ComponentName(plugin.packageName, Protocol.BOOK_ACTIVITY), 0) }.isSuccess
     }
 
-    /** Opens the EPUB at [uri] where [spot] says; the plugin tells [place] every turn of a page. */
-    fun openBook(activity: Activity, uri: Uri, spot: Int, place: Uri): Boolean {
+    /** Opens the EPUB at [uri] where [spot] says, with its bookmarks; the plugin tells [place] every turn of a page and every change of [marks]. */
+    fun openBook(activity: Activity, uri: Uri, spot: Int, marks: List<Int>, place: Uri): Boolean {
         if (!readsBooks(activity)) return false
         val packageName = Registry.get(activity).installed[PLUGIN]?.packageName ?: return false
         val intent = Intent()
@@ -51,6 +51,7 @@ object Viewer {
             .setData(uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .putExtra(Protocol.EXTRA_SPOT, spot)
+            .putExtra(Protocol.EXTRA_MARKS, marks.toIntArray())
             .putExtra(Protocol.EXTRA_PLACE, place)
         dress(activity, intent)
         return runCatching {

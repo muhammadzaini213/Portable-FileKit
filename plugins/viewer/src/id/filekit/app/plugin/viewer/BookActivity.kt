@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
 
 /**
  * Reads an EPUB (spec/VIEWER.md#books). The plugin keeps nothing about a book: FileKit says where to
- * begin and lends an address, and every turn of a page is told there.
+ * begin and which bookmarks there are, and lends an address; every turn of a page and every bookmark is told there.
  */
 class BookActivity : Activity() {
 
@@ -45,6 +45,7 @@ class BookActivity : Activity() {
     private lateinit var seek: SeekBar
     private lateinit var smaller: TextView
     private lateinit var larger: TextView
+    private lateinit var marker: ImageButton
 
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var closed = false
@@ -61,12 +62,15 @@ class BookActivity : Activity() {
     private val left = ArrayList<Int>()
     private var turns = 0
     private var found: Hit? = null
+    /** Places like [place]; null if this FileKit cannot keep any. */
+    private var marks: List<Int>? = null
     private val sleepy = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent.data ?: return finish()
         place = savedInstanceState?.getInt(KEY_PLACE) ?: intent.getIntExtra(Protocol.EXTRA_SPOT, 0)
+        marks = (savedInstanceState ?: intent.extras)?.getIntArray(Protocol.EXTRA_MARKS)?.sorted()
         ui = themed()
         paintWindow(ui)
         setContentView(build(uri))
@@ -119,6 +123,7 @@ class BookActivity : Activity() {
         val page = made.pageAt(place)
         view.show(made, page)
         showWhere(page)
+        showMark(page)
         seek.progress = page
         showBars(top.visibility == View.VISIBLE)
         tell(page)
@@ -134,6 +139,7 @@ class BookActivity : Activity() {
             showBars(false)
         }
         showWhere(page)
+        showMark(page)
         seek.progress = page
         tell(page)
     }
@@ -159,10 +165,37 @@ class BookActivity : Activity() {
         val page = pages.pageAt(to)
         view.show(pages, page)
         showWhere(page)
+        showMark(page)
         seek.progress = page
         tell(page)
         showBars(false)
         showReturn(true)
+    }
+
+    // --- Bookmarks ---------------------------------------------------------------------------
+
+    /** Those on [page]: with smaller text there can be more than one. */
+    private fun marksOn(page: Int): List<Int> = pages?.let { pages -> marks?.filter { pages.pageAt(it) == page } }.orEmpty()
+
+    private fun toggleMark() {
+        val here = marksOn(view.page)
+        if (here.isEmpty()) mark(pages?.placeOf(view.page) ?: return, true) else here.forEach { mark(it, false) }
+    }
+
+    private fun mark(at: Int, set: Boolean) {
+        val now = marks ?: return
+        if (set && now.size >= MAX_MARKS) return
+        marks = if (set) (now + at).distinct().sorted() else now - at
+        send(ContentValues().apply { put(Protocol.PLACE_MARK, at); put(Protocol.PLACE_MARKED, set) })
+        showMark(view.page)
+    }
+
+    private fun showMark(page: Int) {
+        val set = marksOn(page).isNotEmpty()
+        marker.setImageResource(if (set) R.drawable.ic_bookmark else R.drawable.ic_bookmark_add)
+        marker.imageTintList = ColorStateList.valueOf(ui.tint(if (set) R.color.accent_text else R.color.text))
+        marker.contentDescription = ui.getString(if (set) R.string.book_unmark else R.string.book_mark)
+        marker.visibility = if (marks != null && (pages?.count ?: 0) > 1) View.VISIBLE else View.GONE
     }
 
     private fun showReturn(shown: Boolean) {
@@ -226,6 +259,7 @@ class BookActivity : Activity() {
         }
         smaller = sizeButton("A−", R.string.text_smaller, -1)
         larger = sizeButton("A+", R.string.text_larger, 1)
+        marker = iconButton(R.drawable.ic_bookmark_add, R.string.book_mark) { toggleMark() }.apply { visibility = View.GONE }
         top = LinearLayout(ui).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
@@ -233,6 +267,7 @@ class BookActivity : Activity() {
             isClickable = true
             addView(iconButton(R.drawable.ic_back, R.string.back) { finish() })
             addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(marker)
             addView(smaller)
             addView(larger)
             addView(iconButton(R.drawable.ic_open_with, R.string.open_with) { openWith(ui, uri, "application/epub+zip") })
@@ -258,7 +293,7 @@ class BookActivity : Activity() {
             setBackgroundColor(ui.tint(R.color.bg))
             isClickable = true
             visibility = View.GONE
-            addView(iconButton(R.drawable.ic_contents, R.string.book_contents) { lists.showContents() })
+            addView(iconButton(R.drawable.ic_contents, if (marks != null) R.string.book_lists else R.string.book_contents) { lists.showWays() })
             addView(iconButton(R.drawable.ic_search, R.string.book_search) { lists.showSearch() })
             addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(where)
@@ -281,7 +316,8 @@ class BookActivity : Activity() {
             visibility = View.GONE
             setOnClickListener { goBack() }
         }
-        lists = BookLists(this, ui, place = { place }, book = { book }, pageOf = { pages?.pageAt(it) ?: 0 }, onPick = ::leap)
+        lists = BookLists(this, ui, place = { place }, book = { book }, pageOf = { pages?.pageAt(it) ?: 0 },
+            marks = { marks }, onPick = ::leap, onUnmark = { mark(it, false) })
         stage = FrameLayout(ui).apply {
             val wide = FrameLayout.LayoutParams.MATCH_PARENT
             val high = FrameLayout.LayoutParams.WRAP_CONTENT
@@ -400,6 +436,7 @@ class BookActivity : Activity() {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putInt(KEY_PLACE, place)
+        marks?.let { out.putIntArray(Protocol.EXTRA_MARKS, it.toIntArray()) }
     }
 
     override fun onDestroy() {
@@ -417,6 +454,8 @@ class BookActivity : Activity() {
         const val KEY_PLACE = "place"
         const val KEY_SIZE = "text_size"
         const val COVER = 320
+        /** As many as FileKit keeps. */
+        const val MAX_MARKS = 1000
         const val AWAKE = 10 * 60 * 1000L
         /** Of the text, in sp. */
         val SIZES = listOf(14, 17, 20, 24, 30)

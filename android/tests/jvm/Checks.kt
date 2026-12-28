@@ -31,7 +31,10 @@ import id.filekit.app.core.media.FramesNoLength
 import id.filekit.app.core.media.FramesTooMany
 import id.filekit.app.core.pdf.P
 import id.filekit.app.core.pdf.PagePick
+import id.filekit.app.core.pdf.PdfChapter
 import id.filekit.app.core.pdf.PdfDoc
+import id.filekit.app.core.pdf.PdfLink
+import id.filekit.app.core.pdf.PdfNav
 import id.filekit.app.core.pdf.PdfOps
 import id.filekit.app.core.pdf.ImagePdf
 import id.filekit.app.core.pdf.PageOrientation
@@ -1114,6 +1117,64 @@ private fun transfer() {
     dir.deleteRecursively()
 }
 
+/** Links and chapters: on page 1 a contents page, on the others what is unusual. */
+private fun book(outline: Array<String>, vararg annots: String, page: String = "/MediaBox [0 0 200 400]"): PdfNav {
+    val first = 6 + annots.size
+    return PdfNav(file("nav.pdf", pdf(
+        "<< /Type /Catalog /Pages 2 0 R /Dests << /old [5 0 R /Fit] >> /Names << /Dests << /Names [(new) << /D [4 0 R /XYZ 0 0 0] >>] >> >>" +
+            (if (outline.isEmpty()) "" else " /Outlines << /First $first 0 R >>") + " >>",
+        "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+        "<< /Type /Page /Parent 2 0 R $page /Annots [${annots.indices.joinToString(" ") { "${6 + it} 0 R" }}] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 400] >>",
+        *annots, *outline.map { it.replace(Regex("#(\\d+)")) { m -> "${first + m.groupValues[1].toInt()} 0 R" } }.toTypedArray(),
+    )))
+}
+
+fun ways() {
+    fun link(rest: String, rect: String = "[20 40 120 60]") = "<< /Subtype /Link /Rect $rect $rest >>"
+    fun sides(l: PdfLink) = listOf(l.left, l.top, l.right, l.bottom).map { Math.round(it * 1000) / 1000.0 }
+    check("pdf links: each way to name a page, and nothing else") {
+        val nav = book(emptyArray(),
+            link("/Dest [4 0 R /Fit]"), link("/A << /S /GoTo /D [5 0 R /XYZ 0 0 0] >>"), link("/Dest /old"), link("/Dest (new)"), link("/A << /S /GoTo /D (new) >>"), link("/Dest [2 /Fit]"),
+            link("/A << /S /URI /URI (https://example.com) >>"), link("/A << /S /GoToR /F (b.pdf) /D [1 /Fit] >>"), link("/Dest (unknown)"), link("/Dest [99 0 R /Fit]"), link("/Dest [77 /Fit]"),
+            link("/Dest [3 0 R /Fit]"), link("/F 2 /Dest [4 0 R /Fit]"), link("/Dest [4 0 R /Fit]", "[1 2 3]"), "<< /Subtype /Text /Rect [0 0 9 9] /Dest [4 0 R /Fit] >>", "(no link)")
+        same(nav.pageCount, 3)
+        same(nav.links(0).map { it.to }, listOf(1, 2, 2, 1, 1, 2))
+        same(listOf(nav.links(1), nav.links(9), nav.links(-1)).map { it.size }, listOf(0, 0, 0))
+        same(PdfNav(file("in.pdf", SAMPLE)).let { n -> n.links(0).map { it.to } to n.chapters() }, listOf(1) to listOf(PdfChapter("Chapter", 1, 0)))
+    }
+    check("pdf links: where they are on the page as it is shown") {
+        fun of(page: String, rect: String = "[20 40 120 60]") = sides(book(emptyArray(), link("/Dest [4 0 R /Fit]", rect), page = page).links(0).single())
+        same(of("/MediaBox [0 0 200 400]"), listOf(0.1, 0.85, 0.6, 0.9))
+        same(of("/MediaBox [0 0 200 400]", "[120 60 20 40]"), listOf(0.1, 0.85, 0.6, 0.9))
+        same(of("/MediaBox [0 0 200 400] /Rotate 90"), listOf(0.1, 0.1, 0.15, 0.6))
+        same(of("/MediaBox [0 0 200 400] /Rotate 180"), listOf(0.4, 0.1, 0.9, 0.15))
+        same(of("/MediaBox [0 0 200 400] /Rotate -90"), listOf(0.85, 0.4, 0.9, 0.9))
+        same(of("/MediaBox [0 0 200 400] /CropBox [20 40 120 240]"), listOf(0.0, 0.9, 1.0, 1.0))
+    }
+    check("pdf links: the one under the finger, or the nearest") {
+        val lines = listOf(PdfLink(0.1, 0.1, 0.9, 0.12, 1), PdfLink(0.1, 0.13, 0.9, 0.15, 2), PdfLink(0.1, 0.13, 0.9, 0.15, 3))
+        fun at(x: Double, y: Double) = PdfNav.at(lines, x, y, 0.02, 0.01)?.to
+        same(listOf(at(0.5, 0.11), at(0.89, 0.123), at(0.5, 0.14), at(0.5, 0.155), at(0.5, 0.2), at(0.93, 0.11), at(0.0, 0.0)), listOf(1, 1, 3, 3, null, null, null))
+        same(PdfNav.at(emptyList(), 0.5, 0.5, 0.1, 0.1), null)
+    }
+    check("pdf chapters: in order, with parts, odd names and circles") {
+        val nav = book(arrayOf(
+            "<< /Title (Part \\(I\\)) /First #1 /Next #3 >>",
+            "<< /Title <FEFF00C4002000200062000D> /Dest (new) /Next #2 >>",
+            "<< /Title (What\\220s \\205 new) /A << /S /GoTo /D /old >> /Next #1 >>",
+            "<< /Title (   ) /First #4 /Next #5 >>",
+            "<< /Title (Below no name) /Dest [3 0 R /Fit] >>",
+            "<< /Title (Leads nowhere) /Next #6 >>",
+            "<< /Title (The end) /Dest [5 0 R /Fit] /First #0 /Next #99 >>",
+        ))
+        same(nav.chapters(), listOf(PdfChapter("Part (I)", 1, 0), PdfChapter("Ä b", 1, 1), PdfChapter("What’s – new", 2, 1), PdfChapter("Below no name", 0, 1), PdfChapter("The end", 2, 0)))
+        same(nav.chapters { true }.size, 0)
+        same(book(emptyArray()).chapters().size, 0)
+    }
+}
+
 fun books() {
     val dir = java.nio.file.Files.createTempDirectory("books").toFile()
     val books = Books(java.io.File(dir, "data"))
@@ -1163,6 +1224,31 @@ fun books() {
         same(books.list().first { it.id == "9-x" }.spot, 0)
         books.remove("5-e")
     }
+    check("books: bookmarks") {
+        val all = Books(java.io.File(dir, "marks"))
+        fun marks(id: String) = Books(java.io.File(dir, "marks")).byId(id)?.marks
+        val file = java.io.File("/s/m.pdf")
+        all.save(Book("4-m", file.path, 3, 90, 1))
+        for (page in listOf(40, 7, 40, 0)) all.mark("4-m", page, true)
+        same(marks("4-m"), listOf(0, 7, 40))
+        all.mark("4-m", 7, false); all.mark("4-m", 8, false); all.mark("4-m", -1, true); all.mark("4-none", 1, true)
+        all.save(Book("4-m", "/s/new name.pdf", 4, 90, 2)) // turning a page and a new name change nothing
+        same(marks("4-m"), listOf(0, 40))
+        same(all.list().single().let { it.page to it.spot }, 4 to 0)
+        // Changed by another app: another content at the same place.
+        same(all.marksOf("5-m", java.io.File("/s/new name.pdf"), 90) to all.marksOf("5-m", java.io.File("/s/new name.pdf"), 91), listOf(0, 40) to emptyList<Int>())
+        all.save(Book("5-m", "/s/new name.pdf", 4, 90, 3))
+        same(marks("5-m") to all.list().size, listOf(0, 40) to 1)
+        all.save(Book("6-m", "/s/new name.pdf", 4, 91, 3))
+        same(marks("6-m"), emptyList<Int>())
+        all.save(Book("7-e", "/s/n.epub", 1, 90, 4, 55)); all.mark("7-e", 5_000, true)
+        all.save(Book("8-e", "/s/n.epub", 1, 30, 5, 66))
+        same(all.byId("8-e")!!.let { it.spot to it.marks }, 66 to listOf(5_000))
+        for (i in 0..Books.MAX_MARKS + 5) all.mark("8-e", i, true)
+        same(marks("8-e")!!.size, Books.MAX_MARKS)
+        all.remove("8-e"); all.save(Book("8-e", "/s/n.epub", 1, 30, 6))
+        same(marks("8-e"), emptyList<Int>())
+    }
     check("books: found again after a move") {
         val old = pdf("gone.pdf", 7)
         val book = Book(Books.idOf(old), old.path, 1, 9, 0)
@@ -1187,6 +1273,7 @@ fun books() {
 
 fun main() {
     books()
+    ways()
     transfer()
     renames()
     together()

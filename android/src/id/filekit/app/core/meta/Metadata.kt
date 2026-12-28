@@ -423,9 +423,12 @@ object Metadata {
         return when {
             b.size >= 2 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte() -> String(b, 2, b.size - 2, Charsets.UTF_16BE)
             b.size >= 3 && b[0] == 0xEF.toByte() && b[1] == 0xBB.toByte() && b[2] == 0xBF.toByte() -> String(b, 3, b.size - 3, Charsets.UTF_8)
-            else -> String(b, Charsets.ISO_8859_1)
+            else -> String(b, Charsets.ISO_8859_1).map { if (it in '\u0080'..'\u009E') PDF_SIGNS[it - '\u0080'] else if (it == '\u00A0') '€' else it }.joinToString("")
         }
     }
+
+    /** Where PDFDocEncoding differs from Latin-1, from 0x80 on. */
+    private const val PDF_SIGNS = "•†‡…—–ƒ⁄‹›−‰„“”‘’‚™ﬁﬂŁŒŠŸŽıłœšž"
 
     /** EXIF "2024:12:31 23:59:59" → "2024-12-31 23:59". */
     private fun exifDate(s: String): String =

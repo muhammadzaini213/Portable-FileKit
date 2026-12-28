@@ -398,6 +398,53 @@ def reader():
     tile(L["tool_books"]); time.sleep(1); said("budget"); said("trip-report"); shot("books")
 
 
+def reader_ways():
+    """A PDF with links and chapters: there and back, and bookmarks that stay."""
+    names = ["Packing", "The hills", "Rain at the pass", "The coast road", "A boat to the island", "The way home"]
+    middle, ribbon = "input tap 540 1750", L["book_mark"]
+    with tempfile.TemporaryDirectory() as there:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.pdfgen import canvas
+        c = canvas.Canvas(there + "/walking-notes.pdf", pagesize=A4)
+        c.setFont("Helvetica-Bold", 30); c.drawString(60, 740, "Walking notes")
+        for i, name in enumerate(names):
+            y = 670 - 34 * i
+            c.setFont("Helvetica", 17); c.drawString(60, y, name); c.drawRightString(535, y, str(i + 2))
+            c.linkRect("", f"part{i}", (60, y - 8, 535, y + 20), Border="[0 0 0]")
+        c.showPage()
+        for i, name in enumerate(names):
+            c.bookmarkPage(f"part{i}"); c.addOutlineEntry(name, f"part{i}", int(i in (2, 4)))
+            c.setFont("Helvetica-Bold", 26); c.drawString(60, 740, name); c.setFont("Helvetica", 14)
+            for k in range(18):
+                c.drawString(60, 690 - 26 * k, "Notes about the route, the weather and the places we stopped at."[:64 - (k * 7) % 23])
+            c.showPage()
+        c.save()
+        adb("push", there + "/walking-notes.pdf", DIR + "/")
+    back = L["book_return"].split("%")[0].strip()
+    folder(); tap("walking-notes.pdf"); reads(1, 7)
+    x0, y0, x1, y1 = next(b for t, b in nodes() if plain(t) == plain(fill(L["book_page"], 1, 7)))
+    scale = min((x1 - x0) / 595, (y1 - y0) / 842)
+    # The number of the fourth line: at the edge that turns the page elsewhere.
+    sh(f"input tap {round((x0 + x1) / 2 + (531 - 297.5) * scale)} {round((y0 + y1) / 2 + (842 - 574 - 421) * scale)}")
+    reads(5, 7); time.sleep(1); shot("reader_link")
+    tap(back, prefix=True); reads(1, 7)
+    sh(middle); time.sleep(1); tap(L["book_lists"]); time.sleep(1); shot("reader_contents")
+    tap("Rain at the pass"); reads(4, 7)
+    sh(middle); time.sleep(1); tap(ribbon); time.sleep(0.6); said(L["book_unmark"]); shot("reader_marked")
+    sh("input keyevent 4"); reads(1, 7)
+    sh(middle); time.sleep(1); tap(ribbon); sh(middle); time.sleep(1); sh("input tap 1000 1750"); reads(2, 7)
+    sh(f"am force-stop {APP}")
+    folder(); tap("walking-notes.pdf"); reads(2, 7)
+    tap(L["book_lists"]); time.sleep(1); tap(L["book_marks"]); time.sleep(1)
+    said("Rain at the pass"); shot("reader_marks")
+    tap(L["book_unmark"]); time.sleep(1); said("Rain at the pass")  # the first one is that of page 1
+    if any(plain(t) == plain(fill(L["book_mark_page"], 1)) for t, _ in nodes()):
+        raise LookupError("a bookmark that was removed is gone")
+    tap("Rain at the pass"); reads(4, 7)
+    sh(middle); time.sleep(1); said(L["book_unmark"])
+    sh(f"rm {DIR}/walking-notes.pdf")
+
+
 def leaf(words):
     """The page of the EPUB on the screen holds these words."""
     for _ in range(12):
@@ -413,20 +460,36 @@ def epub():
     middle, on = "input tap 540 1750", "input swipe 900 1200 150 1200 150"
     folder(); tap("harbour-road.epub"); leaf("The Harbour Road")
     sh(on); leaf("left the city before the sun"); time.sleep(1); shot("epub_page")
-    sh(middle); time.sleep(1); tap(L["viewer_book_contents"]); time.sleep(1); shot("epub_contents")
+    sh(middle); time.sleep(1); tap(L["viewer_book_lists"]); time.sleep(1); shot("epub_contents")
     tap("Rain at the station"); leaf("long grey ropes")
     tap(L["viewer_book_return"].split("%")[0].strip(), prefix=True); leaf("left the city before the sun")
     sh(middle); time.sleep(1); tap(L["viewer_book_search"]); time.sleep(1); write("lamp"); time.sleep(2); sh("input keyevent 66"); time.sleep(1); shot("epub_search")
     tap("forty posts nineteen", inside=True); leaf("Of its forty posts"); time.sleep(1); shot("epub_found")
 
 
+def epub_marks():
+    """A bookmark in an EPUB stays at its words, with a larger text and after FileKit was killed."""
+    middle = "input tap 540 1750"
+    folder(); tap("harbour-road.epub"); leaf("They knew the weather")
+    tap(L["viewer_book_mark"]); time.sleep(0.6); said(L["viewer_book_unmark"]); shot("epub_marked")
+    tap(L["viewer_book_lists"]); time.sleep(1); tap("Rain at the station"); leaf("long grey ropes")
+    sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}")
+    folder(); tap("harbour-road.epub"); leaf("long grey ropes")
+    tap("A+", last=True); time.sleep(2)
+    tap(L["viewer_book_lists"]); time.sleep(1); tap(L["viewer_book_marks"]); time.sleep(1); said(L["viewer_book_unmark"]); shot("epub_marks")
+    x, y = pos(L["viewer_book_unmark"])
+    sh(f"input tap 400 {y}"); leaf("They knew the weather")
+    sh(middle); time.sleep(1); said(L["viewer_book_unmark"]); tap(L["viewer_book_unmark"]); time.sleep(0.6); said(L["viewer_book_mark"])
+    tap("A−"); time.sleep(2)
+
+
 def epub_again():
     """With a larger text and after it was killed, the book goes on at the same place."""
     # Android 5 says neither + nor −, so the last and the first of the two.
     folder(); tap("harbour-road.epub"); leaf(""); sh("input tap 540 1750"); time.sleep(1)
-    if not any(plain(t) == plain(L["viewer_book_contents"]) for t, _ in nodes()):
+    if not any(plain(t) == plain(L["viewer_book_lists"]) for t, _ in nodes()):
         sh("input tap 540 1750"); time.sleep(1)
-    tap(L["viewer_book_contents"]); time.sleep(1); tap("The way back"); leaf("The same driver")
+    tap(L["viewer_book_lists"]); time.sleep(1); tap("The way back"); leaf("The same driver")
     sh("input tap 540 1750"); time.sleep(1); tap("A+", last=True); time.sleep(2); leaf("The same driver"); shot("epub_larger")
     sh(f"am force-stop {APP}.plugin.viewer; am force-stop {APP}")
     start(); said("harbour-road"); shot("home_epub")
@@ -688,7 +751,7 @@ def locked():
 
 SCENES = [settings, home, files, select, convert, compress, images, images_to_pdf, merge, split, pages, pdf_to_images,
           compress_pdf, protect, unlock, archive, extract, audio, video, metadata, jobs, trash, rename_many, folders, sheets, number_pdf, watermark,
-          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher, open_from, epub_problems, epub, epub_again, reader_problems, reader]
+          redact, sign, ocr, scan, frames, slideshow, codes, viewer, transfer, plugins, cancel, launcher, open_from, epub_problems, epub, epub_marks, epub_again, reader_problems, reader, reader_ways]
 if API < 26:  # OCR and Media cannot be installed there
     SCENES = [old_zip, old_unzip, old_picture, old_locked, old_audio, old_frames, old_sound, old_clean] + [s for s in SCENES if s not in (ocr, slideshow, cancel, launcher)]
 
