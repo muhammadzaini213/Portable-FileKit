@@ -538,7 +538,7 @@
     <string name="job_error_plugin_failed">plugin tidak bisa menyelesaikan (%1$s)</string>
     <string name="settings_privacy">Privasi</string>
     <string name="clear_data">Hapus semua data FileKit</string>
-    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, posisi baca, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
+    <string name="clear_data_summary">%1$s · %2$s di sampah · %3$s file sementara, ditambah file terbaru, posisi baca, penanda buku, kode yang dipindai, dan tanda tangan tersimpan. Bahasa dan tema tetap.</string>
     <plurals name="clear_data_history">
         <item quantity="one">%1$d riwayat</item>
         <item quantity="other">%1$d riwayat</item>
@@ -548,7 +548,7 @@
         <item quantity="other">%1$d file (%2$s)</item>
     </plurals>
     <string name="clear_data_title">Hapus semua data FileKit?</string>
-    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, posisi baca, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
+    <string name="clear_data_message">Ini menghapus riwayat tugas, file terbaru, posisi baca, penanda buku, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah: file di sampah terhapus permanen dan tidak bisa dipulihkan. File kamu yang lain tidak tersentuh.</string>
     <string name="clear_data_confirm">Hapus semuanya</string>
     <string name="clear_data_done">Data FileKit sudah dihapus</string>
     <string name="clear_data_busy">Tunggu sampai tugas yang berjalan selesai.</string>

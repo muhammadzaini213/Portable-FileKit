@@ -141,8 +141,8 @@ fun main(books: Array<String>) {
     check("the words of a bookmark") {
         epub("META-INF/container.xml" to CONTAINER, "OEBPS/book.opf" to opf(item("one", "1.xhtml"), "<opf:itemref idref='one'/>"),
             "OEBPS/1.xhtml" to "<p>First words here.</p><img src='i.png'/><p>After it ${"filler ".repeat(40)}</p>") { b ->
-            same(b.textAt(0), "First words here.")
-            same(b.textAt(6), "words here.")
+            same(b.textAt(0).startsWith("First words here. · After it filler"), true)
+            same(b.textAt(6).startsWith("words here. · After it"), true)
             same(b.textAt(b.blocks[1].start).startsWith("After it filler"), true)
             val long = b.textAt(b.blocks[2].start)
             same(long.length <= 121 && long.endsWith("filler…"), true)

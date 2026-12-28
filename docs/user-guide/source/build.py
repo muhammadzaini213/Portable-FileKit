@@ -98,7 +98,7 @@ mk.setup(
     series=t("Offline file tools", "Alat file offline"),
     tagline=t(["Convert, compress and edit your files", "on your own device, without the internet"],
               ["Mengonversi, mengompres, dan mengedit file", "di perangkat sendiri, tanpa internet"]),
-    edition="2.3", date=t("December 2026", "Desember 2026"),
+    edition="2.4", date=t("December 2026", "Desember 2026"),
     url="muhammadzaini213.github.io/Portable-FileKit", author="Muhammad Zaini",
     subject=t("User Guide for Portable FileKit", "Panduan Pengguna Portable FileKit"))
 
@@ -541,13 +541,13 @@ story += [
     mk.H2(t("What FileKit remembers", "Yang diingat FileKit")),
     mk.table([[t("Data", "Data"), t("Where", "Tempat"), t("Kept", "Disimpan")],
               [t("Job history and recent files", "Riwayat tugas dan file terbaru"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
-              [t("Books and their last pages, scanned codes, saved signature", "Buku dan halaman terakhirnya, kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
+              [t("Books, their last pages and bookmarks, scanned codes, saved signature", "Buku, halaman terakhir dan penandanya, kode yang dipindai, tanda tangan tersimpan"), t("Inside the application", "Di dalam aplikasi"), t("Until you clear it", "Sampai kamu hapus")],
               [U("trash"), C(".FileKit"), t("30 days", "30 hari")],
               [t("Temporary files", "File sementara"), t("Inside the application", "Di dalam aplikasi"), t("Until the job ends", "Sampai tugas selesai")],
               [t("Language and theme", "Bahasa dan tema"), t("Inside the application", "Di dalam aplikasi"), t("Until FileKit is uninstalled", "Sampai FileKit dihapus")],
               [t("Passwords", "Kata sandi"), "–", t("Never stored", "Tidak pernah disimpan")]], [36, 34, 30]),
-    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, the last pages of your books, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
-           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, halaman terakhir bukumu, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
+    mk.P(t(f"{U('settings')} › {U('clear_data')} removes the history, recent files, the last pages and bookmarks of your books, scanned codes, the saved signature and temporary files, and empties the trash. Your other files and all results stay.",
+           f"{U('settings')} › {U('clear_data')} menghapus riwayat, file terbaru, halaman terakhir dan penanda bukumu, kode yang dipindai, tanda tangan tersimpan, dan file sementara, serta mengosongkan sampah. File lain dan semua hasil tetap ada.")),
     mk.note("caution", t("Clear the data before you uninstall FileKit if files in the trash should not remain on the phone.", "Hapus data dulu sebelum mencopot FileKit kalau file di sampah tidak boleh tertinggal di ponsel.")),
 ]
 
